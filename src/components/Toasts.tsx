@@ -1,7 +1,10 @@
 import { Check } from 'lucide-react'
 import { useEffect } from 'react'
 import { useI18n } from '../i18n/provider'
+import { MOTION } from '../lib/motion'
+import { usePresenceRows } from '../lib/presence'
 import { nextExpiry, type Toast } from '../lib/toast'
+import { PresenceRow } from './PresenceRow'
 
 /**
  * The receipt for an action whose own control already shows the result. It
@@ -19,6 +22,8 @@ export function Toasts({
   onResume: (id: string) => void
 }) {
   const { t } = useI18n()
+  // 到期的那条先收高度再卸载，和通知条、列表行同一套收尾。
+  const rows = usePresenceRows(toasts, MOTION.dialog)
 
   // One timer for the whole stack, aimed at the first toast that is still
   // counting down; paused toasts leave no timer behind.
@@ -29,21 +34,22 @@ export function Toasts({
     return () => window.clearTimeout(timer)
   }, [toasts, onExpire])
 
-  if (toasts.length === 0) return null
+  if (rows.length === 0) return null
 
   return (
     <div className="toasts" role="status">
-      {toasts.map((toast) => (
-        // biome-ignore lint/a11y/noStaticElementInteractions: pausing the countdown is not an action the toast offers
-        <div
-          key={toast.id}
-          className="toast"
-          onMouseEnter={() => onPause(toast.id)}
-          onMouseLeave={() => onResume(toast.id)}
-        >
-          <Check size={16} className="toast-icon" aria-hidden="true" />
-          <span>{t(toast.key, toast.values)}</span>
-        </div>
+      {rows.map(({ item: toast, state }) => (
+        <PresenceRow key={toast.id} state={state}>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: pausing the countdown is not an action the toast offers */}
+          <div
+            className="toast"
+            onMouseEnter={() => onPause(toast.id)}
+            onMouseLeave={() => onResume(toast.id)}
+          >
+            <Check size={16} className="toast-icon" aria-hidden="true" />
+            <span>{t(toast.key, toast.values)}</span>
+          </div>
+        </PresenceRow>
       ))}
     </div>
   )

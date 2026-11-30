@@ -1,16 +1,15 @@
 import type { MessageKey } from '../i18n'
 
 /**
- * Where an action's result belongs. There are three kinds of message, and only
- * the last two hold space on the page:
+ * A message that holds space on the page. Only two kinds do, and a receipt is
+ * not one of them: the control that acted already shows the outcome (a
+ * launching row turns into "running"), so a receipt is a toast instead — it
+ * removes itself and never keeps the top of the page.
  *
- * - a receipt: the control that acted already shows the outcome (a launching
- *   row turns into "running"), so it must not keep the top of the page. The
- *   transient toast is the one exception, because it removes itself.
  * - an instruction: it waits for the user to do something, so it stays where
  *   the work happens.
- * - an ambient problem: the state of the page itself, which keeps its own place
- *   at the top and is not a notice.
+ * - a failure: it names something to repair, so it stays until it is fixed or
+ *   dismissed.
  */
 export type NoticeTarget =
   | 'form'
@@ -35,7 +34,7 @@ export type Notice =
       projectId?: string
     }
   | {
-      tone: 'success'
+      tone: 'instruction'
       target: NoticeTarget
       key: MessageKey
       values?: Record<string, string | number>

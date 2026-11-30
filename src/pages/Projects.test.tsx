@@ -898,7 +898,7 @@ it('a_notice_brings_itself_into_view', async () => {
   expect(scrolled).toHaveBeenCalled()
 })
 
-it('a_saved_project_reports_on_the_page_once_the_form_closes', async () => {
+it('a_saved_project_reports_in_a_toast_once_the_form_closes', async () => {
   const user = userEvent.setup()
   renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
     sasuser_candidates: () => [],
@@ -910,7 +910,9 @@ it('a_saved_project_reports_on_the_page_once_the_form_closes', async () => {
 
   const status = await screen.findByRole('status')
   expect(status).toHaveTextContent('项目已保存')
-  expect(status.classList.contains('page-notice')).toBe(true)
+  // 回执不占页面顶部：保存完表单已经收起，列表本身就说明了结果。
+  expect(status.classList.contains('toasts')).toBe(true)
+  expect(document.querySelector('.page-notice')).toBeNull()
   // 表单收起要播完动画才卸载，所以“已经看不见”是异步成立的。
   await waitFor(() => expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument())
 })
@@ -941,7 +943,7 @@ it('reports a launch in a toast, not in the page banner', async () => {
   expect(document.querySelector('.page-notice')).toBeNull()
 })
 
-it('a_toast_leaves_after_five_seconds', async () => {
+it('a_toast_folds_away_after_five_seconds', async () => {
   renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
     launch_project: () => makeSession({ id: 's1', projectId: 'p1', name: '项目 A' }),
   })
@@ -955,7 +957,14 @@ it('a_toast_leaves_after_five_seconds', async () => {
     await act(async () => vi.advanceTimersByTime(4999))
     expect(screen.getByText('已启动「项目 A」。')).toBeInTheDocument()
 
+    // 到期先收高度再卸载，读屏与键盘当场就够不到它了。
     await act(async () => vi.advanceTimersByTime(1))
+    const slot = document.querySelector('.toasts .row-slot[data-state="exit"]')
+    expect(slot).not.toBeNull()
+    expect(slot).toHaveAttribute('aria-hidden', 'true')
+    expect(slot).toHaveTextContent('已启动「项目 A」。')
+
+    await act(async () => vi.advanceTimersByTime(300))
     expect(screen.queryByText('已启动「项目 A」。')).toBeNull()
   } finally {
     vi.useRealTimers()
@@ -980,6 +989,7 @@ it('keeps_a_toast_on_screen_while_it_is_hovered', async () => {
 
     await act(async () => fireEvent.mouseLeave(toast as Element))
     await act(async () => vi.advanceTimersByTime(5000))
+    await act(async () => vi.advanceTimersByTime(300))
     expect(screen.queryByText('已启动「项目 A」。')).toBeNull()
   } finally {
     vi.useRealTimers()

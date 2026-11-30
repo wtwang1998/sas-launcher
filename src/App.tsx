@@ -152,12 +152,15 @@ export function App() {
     }
   }, [])
 
+  /**
+   * One backend write. A success is a receipt — the surface already shows the
+   * new state — so it never takes the page banner; only a failure stays on
+   * screen, in the place that caused it.
+   */
   async function mutate(
     action: () => Promise<View>,
     success?: MessageKey,
     target: NoticeTarget = 'page',
-    /** Where a success shows: dialog and form surfaces disappear on success. */
-    successTarget: NoticeTarget = target,
   ): Promise<View | null> {
     if (saving.current) return null
     saving.current = true
@@ -167,7 +170,7 @@ export function App() {
     try {
       const next = await action()
       if (next) setView(next)
-      if (success) setNotice({ tone: 'success', target: successTarget, key: success })
+      if (success) showToast(success)
       return next ?? null
     } catch (failure) {
       setNotice({ tone: 'error', target, error: failure })
@@ -271,7 +274,6 @@ export function App() {
         ),
       'notice.projectSaved',
       'form',
-      'page',
     )
     if (updated) setDraft(null)
   }
@@ -444,7 +446,6 @@ export function App() {
       () => api.updateConfiguration(id, encoding, locale),
       'notice.configurationSaved',
       'dialog',
-      'page',
     )
     return next !== null
   }
@@ -460,15 +461,16 @@ export function App() {
           () => api.deleteConfiguration(id),
           'notice.configurationDeleted',
           'dialog',
-          'page',
         )
         return next !== null
       },
     )
   }
 
+  /** The next step is the user's own, so this one is an instruction: it stays on the page. */
   async function startConfigSetup(id: string) {
-    await mutate(() => api.startConfigSetup(id), 'notice.setupStarted', 'page')
+    const next = await mutate(() => api.startConfigSetup(id), undefined, 'page')
+    if (next) setNotice({ tone: 'instruction', target: 'page', key: 'notice.setupStarted' })
   }
 
   async function finishConfigSetup(id: string, save: boolean) {
@@ -485,12 +487,7 @@ export function App() {
       t('sessions.clearRecordsDetail'),
       t('sessions.clearRecordsAction'),
       async () => {
-        const next = await mutate(
-          () => api.clearDiagnostics(),
-          'notice.recordsCleared',
-          'dialog',
-          'page',
-        )
+        const next = await mutate(() => api.clearDiagnostics(), 'notice.recordsCleared', 'dialog')
         return next !== null
       },
     )

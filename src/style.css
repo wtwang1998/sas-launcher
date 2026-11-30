@@ -712,9 +712,23 @@ details[open] .disclosure {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
   max-width: calc(100vw - 40px);
   pointer-events: none;
+}
+/* 间距跟着折叠一起收：用 margin 而不是 gap，退场时缝隙才会同步消失。 */
+.toasts > .row-slot {
+  margin-top: 8px;
+  transition-duration: var(--motion-dialog);
+}
+.toasts > .row-slot:first-child {
+  margin-top: 0;
+}
+.toasts > .row-slot[data-state="exit"] {
+  margin-top: 0;
+}
+/* 进场已经由 .toast 的 toast-in 负责，这里不再叠一层位移。 */
+.toasts .row-slot[data-state="enter"] > .row-slot-clip {
+  animation: none;
 }
 .toast {
   display: flex;
@@ -2271,11 +2285,13 @@ details[open] .disclosure {
   grid-template-rows: 1fr;
   transition:
     grid-template-rows var(--motion-base) var(--motion-ease),
+    margin-top var(--motion-base) var(--motion-ease),
     margin-bottom var(--motion-base) var(--motion-ease),
     opacity var(--motion-base) var(--motion-ease);
 }
 .row-slot[data-state="exit"] {
   grid-template-rows: 0fr;
+  margin-top: 0;
   margin-bottom: 0;
   opacity: 0;
 }

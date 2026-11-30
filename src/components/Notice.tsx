@@ -5,8 +5,9 @@ import type { Notice } from '../lib/notice'
 import { useI18n } from '../i18n/provider'
 
 /**
- * The result of the action the user just took, rendered by the page next to
- * that action. Errors are alerts so assistive tech announces them.
+ * A message that has to stay on the page: an instruction waiting for the user,
+ * or a failure that names something to repair. Errors are alerts so assistive
+ * tech announces them; a receipt never lands here, it is a toast.
  */
 export function NoticeBanner({
   notice,
@@ -40,7 +41,7 @@ export function NoticeBanner({
   return (
     <div
       ref={ref}
-      className={`banner ${failed ? 'error' : 'success'} notice-block ${compact ? 'notice-compact' : ''} ${className}`.trim()}
+      className={`banner ${failed ? 'error' : 'instruction'} notice-block ${compact ? 'notice-compact' : ''} ${className}`.trim()}
       role={failed ? 'alert' : 'status'}
     >
       {failed ? (
