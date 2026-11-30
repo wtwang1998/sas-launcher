@@ -86,7 +86,7 @@ export function ProjectCard({
             type="button"
             className="icon-button delete"
             aria-label={t('project.deleteNamed', { name: project.name })}
-            disabled={busy}
+            disabled={busy || running}
             onClick={onDelete}
           >
             <Trash2 size={16} aria-hidden="true" />

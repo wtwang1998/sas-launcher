@@ -103,7 +103,7 @@ it('names_each_interface_language_in_its_own_words', () => {
 
 it('writes every issue code in every interface language', () => {
   for (const [code, entry] of Object.entries(issues)) {
-    for (const language of ['zh-Hans', 'zh-Hant', 'en'] as const) {
+    for (const language of ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko', 'de', 'es', 'fr'] as const) {
       expect(
         (entry as Partial<Record<string, string>>)[language],
         `${code} in ${language}`,

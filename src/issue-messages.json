@@ -649,6 +649,16 @@
     "es": "La sesión de SAS de este proyecto sigue en marcha. Ciérrela y vuelva a iniciarlo.",
     "fr": "La session SAS de ce projet est encore en cours. Fermez-la, puis relancez."
   },
+  "projectDeleteRunning": {
+    "zh-Hans": "该项目的 SAS 会话仍在运行，请先关闭它再删除。",
+    "en": "This project's SAS session is still running. Close it before deleting.",
+    "zh-Hant": "該專案的 SAS 工作階段仍在執行，請先關閉它再刪除。",
+    "ja": "このプロジェクトの SAS セッションがまだ実行中です。閉じてから削除してください。",
+    "ko": "이 프로젝트의 SAS 세션이 아직 실행 중입니다. 닫은 뒤 삭제하세요.",
+    "de": "Die SAS-Sitzung des Projekts läuft noch. Schließen Sie sie, bevor Sie löschen.",
+    "es": "La sesión de SAS de este proyecto sigue en marcha. Ciérrela antes de eliminarlo.",
+    "fr": "La session SAS de ce projet est encore en cours. Fermez-la avant de supprimer."
+  },
   "openLinkFailed": {
     "zh-Hans": "无法在浏览器中打开链接。",
     "en": "Could not open the link in your browser.",

@@ -432,6 +432,16 @@ impl App {
         self.store.delete_configuration(id)
     }
 
+    /// A running session owns the snapshot the project would take with it, so
+    /// deleting waits until that session closes. `records` refreshes liveness
+    /// first, so a session that has just exited does not keep the project locked.
+    fn delete_project(&mut self, id: Uuid) -> Result<(), Issue> {
+        if project_running(&self.sessions.records(), id) {
+            return Err(Issue::new("projectDeleteRunning"));
+        }
+        self.store.delete_project(id)
+    }
+
     fn start_config_setup(&mut self, id: Uuid) -> Result<(), Issue> {
         self.refresh();
         let config = self
@@ -1212,7 +1222,7 @@ async fn sasuser_candidates(
 #[tauri::command]
 async fn delete_project(state: State<'_, AppState>, id: Uuid) -> Result<View, Issue> {
     with_app(&state, |app| {
-        app.store.delete_project(id)?;
+        app.delete_project(id)?;
         Ok(app.view())
     })
 }
@@ -1651,6 +1661,43 @@ mod tests {
         app.maintenance();
 
         assert_eq!(running_sessions(&app), 1);
+    }
+
+    #[test]
+    fn deleting_a_running_project_is_refused() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
+        let mut app = app_with_install(temp.path(), &exe);
+        let project = save_project(&mut app, "项目 A");
+        let snapshot = app.store.project_dir(project);
+        std::fs::create_dir_all(&snapshot).unwrap();
+        std::fs::write(snapshot.join("profile.sas7bcat"), b"snapshot").unwrap();
+        record_session(&app, Purpose::Project { id: Some(project) }, Status::Running, 30);
+
+        let error = app.delete_project(project).unwrap_err();
+
+        assert_eq!(error.code, "projectDeleteRunning");
+        assert!(app.store.projects().iter().any(|entry| entry.id == project));
+        assert!(
+            snapshot.join("profile.sas7bcat").exists(),
+            "the snapshot waits for the session to close"
+        );
+    }
+
+    #[test]
+    fn an_idle_project_is_deleted_with_its_snapshot() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
+        let mut app = app_with_install(temp.path(), &exe);
+        let project = save_project(&mut app, "项目 A");
+        let snapshot = app.store.project_dir(project);
+        std::fs::create_dir_all(&snapshot).unwrap();
+        std::fs::write(snapshot.join("profile.sas7bcat"), b"snapshot").unwrap();
+
+        app.delete_project(project).unwrap();
+
+        assert!(!app.store.projects().iter().any(|entry| entry.id == project));
+        assert!(!snapshot.exists(), "the snapshot goes with the project");
     }
 
     fn app_with_install(root: &Path, exe: &Path) -> App {

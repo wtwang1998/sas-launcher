@@ -963,3 +963,38 @@ it('a_failed_launch_stays_on_its_row_and_raises_no_toast', async () => {
   expect(alert.classList.contains('card-notice')).toBe(true)
   expect(document.querySelectorAll('.toast')).toHaveLength(0)
 })
+
+
+it('a_running_project_cannot_be_deleted', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(
+    makeView({
+      projects: [projectRow('p1', '项目 A')],
+      sessions: [makeSession({ id: 's1', name: '项目 A', projectId: 'p1', status: 'running' })],
+    }),
+  )
+
+  const remove = await screen.findByRole('button', { name: '删除 项目 A' })
+  expect(remove).toBeDisabled()
+  await user.click(remove)
+  expect(backend.calls.filter((call) => call.cmd === 'delete_project')).toHaveLength(0)
+  // A running session blocks deleting, not editing.
+  expect(screen.getByRole('button', { name: '编辑 项目 A' })).toBeEnabled()
+})
+
+it('an_idle_project_deletes_from_its_row', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    delete_project: (_args, current) => {
+      current.setView({ ...current.view, projects: [] })
+      return current.view
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: '删除 项目 A' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: '删除' }))
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: '删除 项目 A' })).toBeNull())
+  expect(backend.calls.find((call) => call.cmd === 'delete_project')?.args).toEqual({ id: 'p1' })
+})
