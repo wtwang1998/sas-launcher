@@ -379,8 +379,11 @@ h2 {
   inset: 0;
   border-radius: inherit;
 }
+/* 纯装饰：点击要穿到盖住整行的伪元素上，否则展开后旋转出的新层
+   叠上下文会让它挡住自己那次“收起”的点击。src/style.test.ts 守着。 */
 .project-chevron {
   flex-shrink: 0;
+  pointer-events: none;
   color: var(--muted);
   transition:
     transform var(--motion-fast) var(--motion-ease),
