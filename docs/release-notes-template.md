@@ -68,7 +68,7 @@ Remove it from this template on the day the installer is signed.
 
 ### 已知限制
 
-- <本版确实做不到的事，最多 4 条>
+- <本版新引入或最容易踩到的边界；没有就删掉这一节>
 
 > [!IMPORTANT]
 > 安装包未签名。Windows SmartScreen 会拦截首次运行：只有在信任本次构建时才选「更多信息」→「仍要运行」。
@@ -108,7 +108,7 @@ Rolling back: <how to go back, and how the data is recovered>
 
 ### Known limitations
 
-- <what this release genuinely cannot do, at most 4>
+- <new in this release, or the edge a reader is most likely to trip over; delete the section when there is nothing>
 
 > [!IMPORTANT]
 > This installer is unsigned. Windows SmartScreen will warn when you run it: choose "More info" and then "Run anyway" only if you trust this build.
@@ -155,3 +155,7 @@ The full commit list is at the end.
   changes, limitations, unsigned note.
 - Delete a block instead of leaving `<...>` behind: an unfilled placeholder ships
   as a broken note.
+- Known limitations are optional: list only what this release newly introduces
+  or a reader is most likely to trip over, with no fixed count, and delete the
+  section when there is nothing to say. A limit that outlives the release
+  belongs in the `docs/` page that owns it, not in every note.
