@@ -91,6 +91,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'notice.projectSaved': 'Projekt gespeichert.',
   'notice.projectDeleted': 'Projekt gelöscht.',
   'notice.launched': '„{name}“ gestartet.',
+  'notice.launchedMany': '{count} Projekte gestartet.',
   'project.noProjects': 'Noch keine gespeicherten Projekte',
   'project.noProjectsHelp':
     'Speichern Sie einen Projektnamen und eine Konfiguration, um es beim nächsten Mal zu starten.',

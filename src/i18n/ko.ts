@@ -86,6 +86,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'notice.projectSaved': '프로젝트를 저장했습니다.',
   'notice.projectDeleted': '프로젝트를 삭제했습니다.',
   'notice.launched': '"{name}"을(를) 시작했습니다.',
+  'notice.launchedMany': '프로젝트 {count}개를 시작했습니다.',
   'project.noProjects': '저장된 프로젝트가 아직 없습니다',
   'project.noProjectsHelp': '프로젝트 이름과 구성을 저장하면 다음부터 바로 시작할 수 있습니다.',
   'project.firstProject': '첫 프로젝트 추가',

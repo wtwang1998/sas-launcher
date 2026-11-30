@@ -1,0 +1,62 @@
+import { Check, X } from 'lucide-react'
+import { useEffect } from 'react'
+import { useI18n } from '../i18n/provider'
+import { nextExpiry, type Toast } from '../lib/toast'
+
+/**
+ * The receipt for an action whose own control already shows the result. It
+ * leaves on its own instead of holding the top of the page.
+ */
+export function Toasts({
+  toasts,
+  onExpire,
+  onDismiss,
+  onPause,
+  onResume,
+}: {
+  toasts: Toast[]
+  onExpire: () => void
+  onDismiss: (id: string) => void
+  onPause: (id: string) => void
+  onResume: (id: string) => void
+}) {
+  const { t } = useI18n()
+
+  // One timer for the whole stack, aimed at the first toast that is still
+  // counting down; paused toasts leave no timer behind.
+  useEffect(() => {
+    const deadline = nextExpiry(toasts)
+    if (deadline === null) return
+    const timer = window.setTimeout(onExpire, Math.max(0, deadline - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [toasts, onExpire])
+
+  if (toasts.length === 0) return null
+
+  return (
+    <div className="toasts" role="status">
+      {toasts.map((toast) => (
+        // biome-ignore lint/a11y/noStaticElementInteractions: pausing the countdown is not an action the toast offers
+        <div
+          key={toast.id}
+          className="toast"
+          onMouseEnter={() => onPause(toast.id)}
+          onMouseLeave={() => onResume(toast.id)}
+          onFocus={() => onPause(toast.id)}
+          onBlur={() => onResume(toast.id)}
+        >
+          <Check size={16} className="toast-icon" aria-hidden="true" />
+          <span>{t(toast.key, toast.values)}</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('notice.closeMessage')}
+            onClick={() => onDismiss(toast.id)}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}

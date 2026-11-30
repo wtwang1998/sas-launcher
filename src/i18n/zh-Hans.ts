@@ -84,6 +84,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'notice.projectSaved': '项目已保存。',
   'notice.projectDeleted': '项目已删除。',
   'notice.launched': '已启动「{name}」。',
+  'notice.launchedMany': '已启动 {count} 个项目。',
   'project.noProjects': '还没有保存的项目',
   'project.noProjectsHelp': '保存常用项目的名称和配置，下次直接启动。',
   'project.firstProject': '添加第一个项目',

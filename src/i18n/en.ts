@@ -85,6 +85,7 @@ export const messages = {
   'notice.projectSaved': 'Project saved.',
   'notice.projectDeleted': 'Project deleted.',
   'notice.launched': 'Started “{name}”.',
+  'notice.launchedMany': 'Started {count} projects.',
   'project.noProjects': 'No saved projects yet',
   'project.noProjectsHelp': 'Save a project name and configuration to start it next time.',
   'project.firstProject': 'Add your first project',

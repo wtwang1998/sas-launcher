@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { BatchResult } from '../api'
@@ -833,4 +833,135 @@ it('a_saved_project_reports_on_the_page_once_the_form_closes', async () => {
   expect(status).toHaveTextContent('项目已保存')
   expect(status.classList.contains('page-notice')).toBe(true)
   expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument()
+})
+
+const projectRow = (id: string, name: string) => ({
+  id,
+  name,
+  note: null,
+  config: null,
+  profile: null,
+  startupFile: null,
+  startupExposesPath: false,
+  startupNeedsMigration: false,
+})
+
+it('reports a launch in a toast, not in the page banner', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    launch_project: () => makeSession({ id: 's1', projectId: 'p1', name: '项目 A' }),
+  })
+
+  await user.click(await screen.findByRole('button', { name: '启动' }))
+
+  const status = await screen.findByRole('status')
+  expect(status).toHaveTextContent('已启动「项目 A」。')
+  expect(status.classList.contains('toasts')).toBe(true)
+  expect(document.querySelector('.page-notice')).toBeNull()
+})
+
+it('a_toast_leaves_after_five_seconds', async () => {
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    launch_project: () => makeSession({ id: 's1', projectId: 'p1', name: '项目 A' }),
+  })
+  const launch = await screen.findByRole('button', { name: '启动' })
+
+  vi.useFakeTimers()
+  try {
+    await act(async () => launch.click())
+    expect(screen.getByText('已启动「项目 A」。')).toBeInTheDocument()
+
+    await act(async () => vi.advanceTimersByTime(4999))
+    expect(screen.getByText('已启动「项目 A」。')).toBeInTheDocument()
+
+    await act(async () => vi.advanceTimersByTime(1))
+    expect(screen.queryByText('已启动「项目 A」。')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('keeps_a_toast_on_screen_while_it_is_hovered', async () => {
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    launch_project: () => makeSession({ id: 's1', projectId: 'p1', name: '项目 A' }),
+  })
+  const launch = await screen.findByRole('button', { name: '启动' })
+
+  vi.useFakeTimers()
+  try {
+    await act(async () => launch.click())
+    const toast = screen.getByText('已启动「项目 A」。').closest('.toast')
+    expect(toast).not.toBeNull()
+
+    await act(async () => fireEvent.mouseEnter(toast as Element))
+    await act(async () => vi.advanceTimersByTime(6000))
+    expect(screen.getByText('已启动「项目 A」。')).toBeInTheDocument()
+
+    await act(async () => fireEvent.mouseLeave(toast as Element))
+    await act(async () => vi.advanceTimersByTime(5000))
+    expect(screen.queryByText('已启动「项目 A」。')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('a_toast_can_be_closed_by_hand', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    launch_project: () => makeSession({ id: 's1', projectId: 'p1', name: '项目 A' }),
+  })
+
+  await user.click(await screen.findByRole('button', { name: '启动' }))
+  const toast = (await screen.findByText('已启动「项目 A」。')).closest('.toast')
+  expect(toast).not.toBeNull()
+
+  await user.click(within(toast as HTMLElement).getByRole('button'))
+
+  expect(screen.queryByText('已启动「项目 A」。')).toBeNull()
+})
+
+it('one_batch_launch_sums_up_how_many_projects_started', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A'), projectRow('p2', '项目 B')] }), {
+    launch_batch: () =>
+      [
+        { id: 'p1', name: '项目 A', status: 'started', reason: null },
+        { id: 'p2', name: '项目 B', status: 'started', reason: null },
+      ] as BatchResult[],
+  })
+
+  await user.click(await screen.findByRole('checkbox', { name: '选择项目 项目 A' }))
+  await user.click(screen.getByRole('checkbox', { name: '选择项目 项目 B' }))
+  await user.click(screen.getByRole('button', { name: /启动所选/ }))
+
+  expect(await screen.findByText('已启动 2 个项目。')).toBeInTheDocument()
+  expect(document.querySelectorAll('.toast')).toHaveLength(1)
+})
+
+it('a_batch_that_started_one_project_names_it', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    launch_batch: () =>
+      [{ id: 'p1', name: '项目 A', status: 'started', reason: null }] as BatchResult[],
+  })
+
+  await user.click(await screen.findByRole('checkbox', { name: '选择项目 项目 A' }))
+  await user.click(screen.getByRole('button', { name: /启动所选/ }))
+
+  expect(await screen.findByText('已启动「项目 A」。')).toBeInTheDocument()
+})
+
+it('a_failed_launch_stays_on_its_row_and_raises_no_toast', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    launch_project: () => {
+      throw { code: 'unexpected', detail: 'exe missing' }
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: '启动' }))
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.classList.contains('card-notice')).toBe(true)
+  expect(document.querySelectorAll('.toast')).toHaveLength(0)
 })

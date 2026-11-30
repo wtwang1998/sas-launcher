@@ -12,7 +12,7 @@ import {
   Settings as SettingsIcon,
   SquareTerminal,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
   type ConfigBase,
@@ -25,12 +25,22 @@ import {
 } from './api'
 import { useConfirmation } from './components/confirmation'
 import { emptyProjectDraft, type ProjectDraft } from './components/ProjectForm'
+import { Toasts } from './components/Toasts'
 import { browserLanguage, issueText, type MessageKey, pluralKey, translate } from './i18n'
 import { I18nProvider } from './i18n/provider'
 import type { Notice, NoticeTarget } from './lib/notice'
 import { onHostEvent } from './lib/host'
 import { profileChoiceFor } from './lib/profile'
 import { themeAttribute } from './lib/settings'
+import {
+  dismissToast,
+  expireToasts,
+  pauseToast,
+  pushToast,
+  resumeToast,
+  TOAST_LIFETIME_MS,
+  type Toast,
+} from './lib/toast'
 import { About } from './pages/About'
 import { Configurations } from './pages/Configurations'
 import { Diagnostics } from './pages/Diagnostics'
@@ -62,12 +72,45 @@ export function App() {
    * own row instead of at the top of the page. A batch can fail several at once.
    */
   const [projectNotices, setProjectNotices] = useState<Record<string, Notice>>({})
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const toastId = useRef(0)
   const [fallbackLanguage] = useState<Language>(browserLanguage)
   const saving = useRef(false)
   const revision = useRef(0)
   const language = view?.language ?? fallbackLanguage
   const t = translate(language)
   const dismissNotice = () => setNotice(null)
+  const dropExpiredToasts = useCallback(
+    () => setToasts((current) => expireToasts(current, Date.now())),
+    [],
+  )
+  const dismissToastById = useCallback(
+    (id: string) => setToasts((current) => dismissToast(current, id)),
+    [],
+  )
+  const pauseToastById = useCallback(
+    (id: string) => setToasts((current) => pauseToast(current, id, Date.now())),
+    [],
+  )
+  const resumeToastById = useCallback(
+    (id: string) => setToasts((current) => resumeToast(current, id, Date.now())),
+    [],
+  )
+
+  /** A receipt that leaves on its own: the control that produced it already shows the result. */
+  function showToast(key: MessageKey, values?: Record<string, string | number>) {
+    const now = Date.now()
+    toastId.current += 1
+    setToasts((current) =>
+      pushToast(current, {
+        id: String(toastId.current),
+        key,
+        values,
+        expiresAt: now + TOAST_LIFETIME_MS,
+        pausedAt: null,
+      }),
+    )
+  }
   const { confirm, confirmation } = useConfirmation({
     t,
     notice,
@@ -176,7 +219,7 @@ export function App() {
     try {
       const session = await action()
       if (projectId) clearProjectFailure(projectId)
-      setNotice({ tone: 'success', target: 'page', key: success, values: { name: session.name } })
+      showToast(success, { name: session.name })
       const next = await api.snapshot()
       if (next) setView(next)
     } catch (failure) {
@@ -358,6 +401,11 @@ export function App() {
         if (result.status === 'started') clearProjectFailure(result.id)
         else if (result.reason) reportProjectFailure(result.id, result.reason)
       }
+      const started = results.filter((result) => result.status === 'started')
+      const [firstStarted] = started
+      if (started.length === 1 && firstStarted?.name)
+        showToast('notice.launched', { name: firstStarted.name })
+      else if (started.length > 0) showToast('notice.launchedMany', { count: started.length })
       const next = await api.snapshot()
       if (next) setView(next)
     } catch (failure) {
@@ -664,6 +712,13 @@ export function App() {
           </div>
         </main>
         {confirmation}
+        <Toasts
+          toasts={toasts}
+          onExpire={dropExpiredToasts}
+          onDismiss={dismissToastById}
+          onPause={pauseToastById}
+          onResume={resumeToastById}
+        />
       </div>
     </I18nProvider>
   )
