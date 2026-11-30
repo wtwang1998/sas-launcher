@@ -13,10 +13,23 @@ const hostEvent = (name: string) =>
     document.dispatchEvent(new Event(name))
   })
 
+/**
+ * The heading proves the view reached the DOM, but the handler that reads the
+ * view is assigned in a passive effect, one flush behind that render. Firing
+ * the event in that gap hands the dialog the fallback language and a count of
+ * zero. `documentElement.lang` is written by an effect of the very same commit,
+ * so it settles only once that flush is over.
+ */
+async function readyApp() {
+  const app = renderApp(makeView({ sessions: [makeSession({ id: 's1' })] }))
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(document.documentElement.lang).toBe('zh-Hans'))
+  return app
+}
+
 it('quitting_while_sas_is_running_asks_before_it_exits', async () => {
   const user = userEvent.setup()
-  const { backend } = renderApp(makeView({ sessions: [makeSession({ id: 's1' })] }))
-  await screen.findByRole('heading', { name: '项目' })
+  const { backend } = await readyApp()
 
   hostEvent('quit-requested')
 
@@ -29,8 +42,7 @@ it('quitting_while_sas_is_running_asks_before_it_exits', async () => {
 
 it('cancelling_the_quit_keeps_the_launcher_open', async () => {
   const user = userEvent.setup()
-  const { backend } = renderApp(makeView({ sessions: [makeSession({ id: 's1' })] }))
-  await screen.findByRole('heading', { name: '项目' })
+  const { backend } = await readyApp()
 
   hostEvent('quit-requested')
   const dialog = await screen.findByRole('dialog')
