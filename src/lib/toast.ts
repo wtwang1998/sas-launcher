@@ -11,7 +11,7 @@ export type Toast = {
   key: MessageKey
   values?: Record<string, string | number>
   expiresAt: number
-  /** When the pointer or the keyboard is on this toast, `expiresAt` stands still. */
+  /** When the pointer rests on this toast, `expiresAt` stands still. */
   pausedAt: number | null
 }
 
@@ -56,9 +56,6 @@ export const resumeToast = (queue: Toast[], id: string, now: number): Toast[] =>
       ? { ...item, expiresAt: item.expiresAt + (now - item.pausedAt), pausedAt: null }
       : item,
   )
-
-export const dismissToast = (queue: Toast[], id: string): Toast[] =>
-  queue.filter((item) => item.id !== id)
 
 /** The earliest deadline the host must arm a timer for, if any toast is running. */
 export const nextExpiry = (queue: Toast[]): number | null => {

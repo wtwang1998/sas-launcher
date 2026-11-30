@@ -33,7 +33,6 @@ import { onHostEvent } from './lib/host'
 import { profileChoiceFor } from './lib/profile'
 import { themeAttribute } from './lib/settings'
 import {
-  dismissToast,
   expireToasts,
   pauseToast,
   pushToast,
@@ -82,10 +81,6 @@ export function App() {
   const dismissNotice = () => setNotice(null)
   const dropExpiredToasts = useCallback(
     () => setToasts((current) => expireToasts(current, Date.now())),
-    [],
-  )
-  const dismissToastById = useCallback(
-    (id: string) => setToasts((current) => dismissToast(current, id)),
     [],
   )
   const pauseToastById = useCallback(
@@ -715,7 +710,6 @@ export function App() {
         <Toasts
           toasts={toasts}
           onExpire={dropExpiredToasts}
-          onDismiss={dismissToastById}
           onPause={pauseToastById}
           onResume={resumeToastById}
         />

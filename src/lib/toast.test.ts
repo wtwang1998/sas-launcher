@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Toast } from './toast'
-import { dismissToast, expireToasts, nextExpiry, pauseToast, pushToast, resumeToast } from './toast'
+import { expireToasts, nextExpiry, pauseToast, pushToast, resumeToast } from './toast'
 
 const toast = (id: string, expiresAt: number, pausedAt: number | null = null): Toast => ({
   id,
@@ -60,12 +60,6 @@ it('keeps at most three and drops the oldest one that is not paused', () => {
     toast('d', 100),
   )
   expect(firstPaused.map((item) => item.id)).toEqual(['a', 'c', 'd'])
-})
-
-it('dismisses one toast by id', () => {
-  const queue = [toast('a', 100), toast('b', 100)]
-
-  expect(dismissToast(queue, 'a').map((item) => item.id)).toEqual(['b'])
 })
 
 it('points the timer at the earliest deadline that is not paused', () => {

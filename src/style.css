@@ -641,39 +641,37 @@ details[open] .disclosure {
   z-index: 15;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 8px;
-  width: min(360px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
   pointer-events: none;
 }
 .toast {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 9px 10px;
+  width: fit-content;
+  max-width: min(360px, calc(100vw - 40px));
+  padding: 9px 12px;
   border: 1px solid var(--ok-border);
   border-radius: 8px;
   background: var(--paper);
   box-shadow: 0 6px 18px var(--shadow-menu);
   font-size: 13px;
   pointer-events: auto;
-  animation: toast-in 140ms ease-out;
+  animation: toast-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .toast-icon {
   color: var(--ok-text);
   flex-shrink: 0;
-  margin-top: 1px;
 }
 .toast > span {
-  flex: 1;
   overflow-wrap: anywhere;
-}
-.toast .icon-button {
-  flex-shrink: 0;
 }
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(16px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

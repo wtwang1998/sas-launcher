@@ -905,7 +905,7 @@ it('keeps_a_toast_on_screen_while_it_is_hovered', async () => {
   }
 })
 
-it('a_toast_can_be_closed_by_hand', async () => {
+it('a_toast_offers_nothing_to_click', async () => {
   const user = userEvent.setup()
   renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
     launch_project: () => makeSession({ id: 's1', projectId: 'p1', name: '项目 A' }),
@@ -915,9 +915,7 @@ it('a_toast_can_be_closed_by_hand', async () => {
   const toast = (await screen.findByText('已启动「项目 A」。')).closest('.toast')
   expect(toast).not.toBeNull()
 
-  await user.click(within(toast as HTMLElement).getByRole('button'))
-
-  expect(screen.queryByText('已启动「项目 A」。')).toBeNull()
+  expect(within(toast as HTMLElement).queryByRole('button')).toBeNull()
 })
 
 it('one_batch_launch_sums_up_how_many_projects_started', async () => {

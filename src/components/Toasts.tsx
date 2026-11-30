@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useEffect } from 'react'
 import { useI18n } from '../i18n/provider'
 import { nextExpiry, type Toast } from '../lib/toast'
@@ -10,13 +10,11 @@ import { nextExpiry, type Toast } from '../lib/toast'
 export function Toasts({
   toasts,
   onExpire,
-  onDismiss,
   onPause,
   onResume,
 }: {
   toasts: Toast[]
   onExpire: () => void
-  onDismiss: (id: string) => void
   onPause: (id: string) => void
   onResume: (id: string) => void
 }) {
@@ -42,19 +40,9 @@ export function Toasts({
           className="toast"
           onMouseEnter={() => onPause(toast.id)}
           onMouseLeave={() => onResume(toast.id)}
-          onFocus={() => onPause(toast.id)}
-          onBlur={() => onResume(toast.id)}
         >
           <Check size={16} className="toast-icon" aria-hidden="true" />
           <span>{t(toast.key, toast.values)}</span>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('notice.closeMessage')}
-            onClick={() => onDismiss(toast.id)}
-          >
-            <X size={15} />
-          </button>
         </div>
       ))}
     </div>
