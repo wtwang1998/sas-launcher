@@ -14,6 +14,7 @@ import { issueText } from '../i18n'
 import { chainLines } from '../lib/config'
 import { formatArgv, formatStartedAt } from '../lib/format'
 import { useI18n } from '../i18n/provider'
+import { Collapsible } from './Collapsible'
 
 const statusKeys: Record<SessionStatus, MessageKey> = {
   running: 'session.statusRunning',
@@ -149,7 +150,7 @@ export function SessionRow({
   }
 
   return (
-    <li className="session-row panel">
+    <div className="session-row panel">
       <div className="session-summary">
         <button
           type="button"
@@ -193,116 +194,122 @@ export function SessionRow({
           )}
         </div>
       </div>
-      {expanded && (
-        <div className="session-detail" id={detailId}>
-          <h3>
-            {t('session.chainHeading')}
-            {session.chain.label ? ` · ${session.chain.label}` : ''}
-          </h3>
-          <dl className="chain-list">
-            {chainLines(session.chain, language, t).map((line) => (
-              <div className="chain-row" key={line.key}>
-                <dt>{t(line.key)}</dt>
-                <dd>{line.value ?? t('session.chainNone')}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3>{t('session.argvHeading')}</h3>
-          {session.argv.length > 0 ? (
-            <code className="argv">{formatArgv(session.argv)}</code>
-          ) : (
-            <p className="muted">{t('session.noArgv')}</p>
-          )}
-          {session.failure && (
-            <p className="session-failure" role="status">
-              {issueText(language, session.failure)}
-            </p>
-          )}
-          <p className="session-meta">
-            {t('session.startedAt', { time: formatStartedAt(session.startedAt, language) })}
-            {' · '}
-            {session.sasuserWritable ? t('session.sasuserWritable') : t('session.sasuserReadOnly')}
-            {' · '}
-            {t(
-              session.kind === 'setup' ? 'session.sessionKindSetup' : 'session.sessionKindProject',
+      <Collapsible open={expanded} id={detailId}>
+        {expanded ? (
+          <div className="session-detail">
+            <h3>
+              {t('session.chainHeading')}
+              {session.chain.label ? ` · ${session.chain.label}` : ''}
+            </h3>
+            <dl className="chain-list">
+              {chainLines(session.chain, language, t).map((line) => (
+                <div className="chain-row" key={line.key}>
+                  <dt>{t(line.key)}</dt>
+                  <dd>{line.value ?? t('session.chainNone')}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3>{t('session.argvHeading')}</h3>
+            {session.argv.length > 0 ? (
+              <code className="argv">{formatArgv(session.argv)}</code>
+            ) : (
+              <p className="muted">{t('session.noArgv')}</p>
             )}
-          </p>
-          {session.chain.log === null ? (
-            <p className="session-log-empty muted">{t('session.logNoLog')}</p>
-          ) : (
-            chipCounts[0] + chipCounts[1] > 0 && (
-              <div className="session-log-counts" ref={chipsRef}>
-                {chipCounts[0] > 0 && (
-                  <button
-                    type="button"
-                    className="log-chip error"
-                    aria-pressed={requested === 'error'}
-                    onClick={() => onShowLog('error')}
-                  >
-                    {t('session.logErrors', { count: chipCounts[0] })}
-                  </button>
-                )}
-                {chipCounts[1] > 0 && (
-                  <button
-                    type="button"
-                    className="log-chip warning"
-                    aria-pressed={requested === 'warning'}
-                    onClick={() => onShowLog('warning')}
-                  >
-                    {t('session.logWarnings', { count: chipCounts[1] })}
-                  </button>
-                )}
-              </div>
-            )
-          )}
-          {requested && report && (
-            <section className="session-log">
-              {report.state === 'unreadable' ? (
-                <p className="session-log-empty muted">{t('session.logUnreadable')}</p>
-              ) : (
-                <>
-                  {report.truncated && (
-                    <p className="session-log-note muted">
-                      {t('session.logTruncated', { count: LOG_ENTRY_CAP })}
-                    </p>
-                  )}
-                  <ol className="session-log-entries" ref={listRef}>
-                    {report.entries.map((entry) => (
-                      <li
-                        key={`${entry.line}-${entry.severity}`}
-                        className={`session-log-entry ${entry.severity}`}
-                        data-severity={entry.severity}
-                        tabIndex={-1}
-                      >
-                        <span className="session-log-line">{entry.line}</span>
-                        <span className="session-log-text">{entry.text}</span>
-                        <button
-                          type="button"
-                          className={copyClass(entry.line)}
-                          aria-label={copyLabel(entry.line)}
-                          onClick={() => void copyEntry(entry)}
-                        >
-                          {copyIcon(entry.line)}
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                </>
+            {session.failure && (
+              <p className="session-failure" role="status">
+                {issueText(language, session.failure)}
+              </p>
+            )}
+            <p className="session-meta">
+              {t('session.startedAt', { time: formatStartedAt(session.startedAt, language) })}
+              {' · '}
+              {session.sasuserWritable
+                ? t('session.sasuserWritable')
+                : t('session.sasuserReadOnly')}
+              {' · '}
+              {t(
+                session.kind === 'setup'
+                  ? 'session.sessionKindSetup'
+                  : 'session.sessionKindProject',
               )}
-            </section>
-          )}
-          {session.hints.length > 0 && (
-            <>
-              <h3>{t('session.hintsHeading')}</h3>
-              <ul className="session-hints">
-                {session.hints.map((hint) => (
-                  <li key={hint.code}>{issueText(language, hint)}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
-    </li>
+            </p>
+            {session.chain.log === null ? (
+              <p className="session-log-empty muted">{t('session.logNoLog')}</p>
+            ) : (
+              chipCounts[0] + chipCounts[1] > 0 && (
+                <div className="session-log-counts" ref={chipsRef}>
+                  {chipCounts[0] > 0 && (
+                    <button
+                      type="button"
+                      className="log-chip error"
+                      aria-pressed={requested === 'error'}
+                      onClick={() => onShowLog('error')}
+                    >
+                      {t('session.logErrors', { count: chipCounts[0] })}
+                    </button>
+                  )}
+                  {chipCounts[1] > 0 && (
+                    <button
+                      type="button"
+                      className="log-chip warning"
+                      aria-pressed={requested === 'warning'}
+                      onClick={() => onShowLog('warning')}
+                    >
+                      {t('session.logWarnings', { count: chipCounts[1] })}
+                    </button>
+                  )}
+                </div>
+              )
+            )}
+            {requested && report && (
+              <section className="session-log">
+                {report.state === 'unreadable' ? (
+                  <p className="session-log-empty muted">{t('session.logUnreadable')}</p>
+                ) : (
+                  <>
+                    {report.truncated && (
+                      <p className="session-log-note muted">
+                        {t('session.logTruncated', { count: LOG_ENTRY_CAP })}
+                      </p>
+                    )}
+                    <ol className="session-log-entries" ref={listRef}>
+                      {report.entries.map((entry) => (
+                        <li
+                          key={`${entry.line}-${entry.severity}`}
+                          className={`session-log-entry ${entry.severity}`}
+                          data-severity={entry.severity}
+                          tabIndex={-1}
+                        >
+                          <span className="session-log-line">{entry.line}</span>
+                          <span className="session-log-text">{entry.text}</span>
+                          <button
+                            type="button"
+                            className={copyClass(entry.line)}
+                            aria-label={copyLabel(entry.line)}
+                            onClick={() => void copyEntry(entry)}
+                          >
+                            {copyIcon(entry.line)}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </section>
+            )}
+            {session.hints.length > 0 && (
+              <>
+                <h3>{t('session.hintsHeading')}</h3>
+                <ul className="session-hints">
+                  {session.hints.map((hint) => (
+                    <li key={hint.code}>{issueText(language, hint)}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        ) : null}
+      </Collapsible>
+    </div>
   )
 }

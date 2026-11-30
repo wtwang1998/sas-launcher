@@ -4,6 +4,7 @@ import type { Config, Project } from '../api'
 import { configLabel } from '../lib/config'
 import { Chips } from './Chips'
 import { Collapsible } from './Collapsible'
+import { NoticeArea } from './NoticeArea'
 import { pluralKey } from '../i18n'
 import { useI18n } from '../i18n/provider'
 
@@ -144,7 +145,7 @@ export function ProjectCard({
           </button>
         </div>
       </div>
-      {notice}
+      <NoticeArea open={Boolean(notice)}>{notice}</NoticeArea>
       <Collapsible open={editing} id={editorId} className="inline-project-editor">
         {children ? <div className="inline-project-editor-content">{children}</div> : null}
       </Collapsible>

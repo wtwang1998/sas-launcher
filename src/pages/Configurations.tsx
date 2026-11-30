@@ -1,8 +1,9 @@
 import { Layers3 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Config, ConfigBase, ConfigRef, View } from '../api'
 import { ConfigRow } from '../components/ConfigRow'
 import { NoticeBanner } from '../components/Notice'
+import { NoticeArea } from '../components/NoticeArea'
 import {
   configLabel,
   factoryPresets,
@@ -12,7 +13,9 @@ import {
   optionsWarning,
   usageCount,
 } from '../lib/config'
+import { MOTION } from '../lib/motion'
 import type { Notice } from '../lib/notice'
+import { usePresence } from '../lib/presence'
 import { useI18n } from '../i18n/provider'
 
 export type ConfigurationsProps = {
@@ -48,6 +51,15 @@ export function Configurations({
   const presets = factoryPresets(view.configs)
   const [editing, setEditing] = useState<Editing | null>(null)
   const [setupPrompt, setSetupPrompt] = useState<Config | null>(null)
+  const editPresence = usePresence(editing !== null, MOTION.dialog)
+  const setupPresence = usePresence(setupPrompt !== null, MOTION.dialog)
+  // 收起动画期间状态已经清空了，但画面还得有内容可画，所以留一份最近一次的。
+  const editShown = useRef<Editing | null>(null)
+  if (editing) editShown.current = editing
+  const edit = editing ?? editShown.current
+  const setupShown = useRef<Config | null>(null)
+  if (setupPrompt) setupShown.current = setupPrompt
+  const setup = setupPrompt ?? setupShown.current
   const dialogTitleId = useId()
   const fieldId = useId()
 
@@ -72,18 +84,14 @@ export function Configurations({
     if (saved) setEditing(null)
   }
 
-  const changedOptions = editing
-    ? editing.encoding.trim() !== (editing.config.encoding ?? '') ||
-      editing.locale.trim() !== (editing.config.locale ?? '')
+  const changedOptions = edit
+    ? edit.encoding.trim() !== (edit.config.encoding ?? '') ||
+      edit.locale.trim() !== (edit.config.locale ?? '')
     : false
-  const check = editing
-    ? optionsWarning(
-        editing.encoding,
-        editing.locale,
-        changedOptions ? 'unverified' : editing.config.preset,
-      )
+  const check = edit
+    ? optionsWarning(edit.encoding, edit.locale, changedOptions ? 'unverified' : edit.config.preset)
     : null
-  const currentPreset = editing ? matchPreset(presets, editing.encoding, editing.locale) : null
+  const currentPreset = edit ? matchPreset(presets, edit.encoding, edit.locale) : null
 
   return (
     <>
@@ -99,9 +107,11 @@ export function Configurations({
         )}
       </header>
 
-      {notice?.target === 'page' && (
-        <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="page-notice" />
-      )}
+      <NoticeArea open={notice?.target === 'page'}>
+        {notice?.target === 'page' ? (
+          <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="page-notice" />
+        ) : null}
+      </NoticeArea>
 
       <section className="config-group" aria-labelledby={`${fieldId}-users`}>
         <h2 id={`${fieldId}-users`}>{t('configurations.userConfigurations')}</h2>
@@ -164,11 +174,15 @@ export function Configurations({
         )}
       </section>
 
-      {editing && (
+      {editPresence.mounted && edit && (
         <div
-          className="modal-backdrop"
+          className={`modal-backdrop${editPresence.closing ? ' is-closing' : ''}`}
+          inert={editPresence.closing}
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setEditing(null)
+            if (event.target === event.currentTarget && !editPresence.closing) setEditing(null)
+          }}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && editPresence.closing) editPresence.finish()
           }}
         >
           <div
@@ -178,7 +192,7 @@ export function Configurations({
             aria-labelledby={dialogTitleId}
           >
             <h2 id={dialogTitleId}>
-              {t('configurations.editSettingsTitle', { name: configLabel(t, editing.config) })}
+              {t('configurations.editSettingsTitle', { name: configLabel(t, edit.config) })}
             </h2>
             <div className="field">
               <label htmlFor={`${fieldId}-preset`}>{t('config.presetCombination')}</label>
@@ -210,27 +224,37 @@ export function Configurations({
               <label htmlFor={`${fieldId}-encoding`}>{t('config.encoding')}</label>
               <input
                 id={`${fieldId}-encoding`}
-                value={editing.encoding}
+                value={edit.encoding}
                 disabled={busy}
                 placeholder={t('config.encodingHint')}
-                onChange={(event) => setEditing({ ...editing, encoding: event.target.value })}
+                onChange={(event) =>
+                  setEditing((current) =>
+                    current ? { ...current, encoding: event.target.value } : current,
+                  )
+                }
               />
             </div>
             <div className="field">
               <label htmlFor={`${fieldId}-locale`}>{t('config.locale')}</label>
               <input
                 id={`${fieldId}-locale`}
-                value={editing.locale}
+                value={edit.locale}
                 disabled={busy}
                 placeholder={t('config.localeHint')}
-                onChange={(event) => setEditing({ ...editing, locale: event.target.value })}
+                onChange={(event) =>
+                  setEditing((current) =>
+                    current ? { ...current, locale: event.target.value } : current,
+                  )
+                }
               />
             </div>
             {check?.warning && <p className="option-warning">{t(check.warning)}</p>}
             <p className="field-hint">{t('config.editorSettingsNotIncluded')}</p>
-            {notice?.target === 'dialog' && (
-              <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="form-notice" />
-            )}
+            <NoticeArea open={notice?.target === 'dialog'}>
+              {notice?.target === 'dialog' ? (
+                <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="form-notice" />
+              ) : null}
+            </NoticeArea>
             <div className="form-actions">
               <button
                 type="button"
@@ -253,11 +277,16 @@ export function Configurations({
         </div>
       )}
 
-      {setupPrompt && (
+      {setupPresence.mounted && setup && (
         <div
-          className="modal-backdrop"
+          className={`modal-backdrop${setupPresence.closing ? ' is-closing' : ''}`}
+          inert={setupPresence.closing}
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSetupPrompt(null)
+            if (event.target === event.currentTarget && !setupPresence.closing) setSetupPrompt(null)
+          }}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget && setupPresence.closing)
+              setupPresence.finish()
           }}
         >
           <div
@@ -267,7 +296,7 @@ export function Configurations({
             aria-labelledby={`${dialogTitleId}-setup`}
           >
             <h2 id={`${dialogTitleId}-setup`}>
-              {t('configurations.setupDialogTitle', { name: configLabel(t, setupPrompt) })}
+              {t('configurations.setupDialogTitle', { name: configLabel(t, setup) })}
             </h2>
             <p className="modal-body">{t('configurations.setupDialogBody')}</p>
             <p className="field-hint">{t('config.editorSettingsNotIncluded')}</p>
@@ -285,7 +314,7 @@ export function Configurations({
                 className="button primary"
                 disabled={busy}
                 onClick={() => {
-                  const id = idOf(setupPrompt.reference)
+                  const id = idOf(setup.reference)
                   setSetupPrompt(null)
                   void onStartSetup(id)
                 }}

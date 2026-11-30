@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import type { Preference, ThemePreference, View } from '../api'
 import { NoticeBanner } from '../components/Notice'
+import { NoticeArea } from '../components/NoticeArea'
 import { Switch } from '../components/Switch'
 import { localeLanguageName } from '../lib/config'
 import type { Notice } from '../lib/notice'
@@ -124,9 +125,11 @@ export function Settings({
             })}
           </p>
         )}
-        {notice?.target === 'interface' && (
-          <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
-        )}
+        <NoticeArea open={notice?.target === 'interface'}>
+          {notice?.target === 'interface' ? (
+            <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
+          ) : null}
+        </NoticeArea>
       </section>
 
       <section className="settings-group panel" aria-labelledby={`${id}-sas`}>
@@ -173,9 +176,11 @@ export function Settings({
           </div>
         </div>
         <p className="setting-hint">{t('settings.sasPathHint')}</p>
-        {notice?.target === 'sas' && (
-          <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
-        )}
+        <NoticeArea open={notice?.target === 'sas'}>
+          {notice?.target === 'sas' ? (
+            <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
+          ) : null}
+        </NoticeArea>
       </section>
 
       <section className="settings-group panel" aria-labelledby={`${id}-window`}>
@@ -228,9 +233,11 @@ export function Settings({
             />
           </div>
         </div>
-        {notice?.target === 'window' && (
-          <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
-        )}
+        <NoticeArea open={notice?.target === 'window'}>
+          {notice?.target === 'window' ? (
+            <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
+          ) : null}
+        </NoticeArea>
       </section>
     </>
   )

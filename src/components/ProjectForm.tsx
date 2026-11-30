@@ -8,6 +8,7 @@ import { Switch } from './Switch'
 import { Tooltip } from './Tooltip'
 import { UserFolderChoice } from './UserFolderChoice'
 import { useT } from '../i18n/provider'
+import { NoticeArea } from './NoticeArea'
 
 export type ProjectDraft = {
   id: string | null
@@ -252,7 +253,7 @@ export function ProjectForm({
           onChange={(event) => onChange({ ...draft, note: event.target.value })}
         />
       </div>
-      {notice}
+      <NoticeArea open={Boolean(notice)}>{notice}</NoticeArea>
       <div className="form-actions">
         {onCancel && (
           <button type="button" className="button" disabled={busy} onClick={onCancel}>

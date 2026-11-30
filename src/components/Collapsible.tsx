@@ -1,7 +1,6 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { MOTION, MOTION_FALLBACK_MS, prefersReducedMotion } from '../lib/motion'
-
-type Phase = 'closed' | 'opening' | 'open' | 'closing'
+import { type ReactNode, useRef } from 'react'
+import { MOTION } from '../lib/motion'
+import { usePresence } from '../lib/presence'
 
 /**
  * 内容高度未知的展开容器：外层走 0fr → 1fr 的网格行过渡，内层裁切并淡入，
@@ -15,6 +14,7 @@ export function Collapsible({
   id,
   className = '',
   contentClassName = '',
+  duration = MOTION.base,
   children,
 }: {
   open: boolean
@@ -23,46 +23,16 @@ export function Collapsible({
   className?: string
   /** 内层被裁切的内容的类名，放边框与内边距。 */
   contentClassName?: string
+  /** 收起时长（毫秒），必须与样式里那条过渡对齐；只影响兜底定时器。 */
+  duration?: number
   children: ReactNode
 }) {
-  const [phase, setPhase] = useState<Phase>(open ? 'opening' : 'closed')
+  const { phase, mounted, closing, finish } = usePresence(open, duration)
   const retained = useRef<ReactNode>(null)
   if (open) retained.current = children
   const content = open ? children : retained.current
 
-  useEffect(() => {
-    setPhase((current) => {
-      if (open) return current === 'open' ? current : 'opening'
-      return current === 'closed' ? current : 'closing'
-    })
-  }, [open])
-
-  // opening 只活一帧：先以 0fr 上屏，再切到 1fr，过渡才有起点。
-  useEffect(() => {
-    if (phase !== 'opening') return
-    if (prefersReducedMotion()) {
-      setPhase('open')
-      return
-    }
-    const frame = window.requestAnimationFrame(() => setPhase('open'))
-    return () => window.cancelAnimationFrame(frame)
-  }, [phase])
-
-  const finish = useCallback(() => setPhase('closed'), [])
-
-  useEffect(() => {
-    if (phase !== 'closing') return
-    if (prefersReducedMotion()) {
-      finish()
-      return
-    }
-    const timer = window.setTimeout(finish, MOTION.base + MOTION_FALLBACK_MS)
-    return () => window.clearTimeout(timer)
-  }, [phase, finish])
-
-  if (phase === 'closed') return null
-
-  const closing = phase === 'closing'
+  if (!mounted) return null
 
   return (
     <div

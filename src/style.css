@@ -326,7 +326,12 @@ h2 {
 }
 .cards {
   display: grid;
-  gap: 10px;
+}
+.cards > .row-slot {
+  margin-bottom: 10px;
+}
+.cards > .row-slot:last-child {
+  margin-bottom: 0;
 }
 .project-summary,
 .install {
@@ -1824,7 +1829,12 @@ details[open] .disclosure {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+}
+.session-list > .row-slot {
+  margin-bottom: 6px;
+}
+.session-list > .row-slot:last-child {
+  margin-bottom: 0;
 }
 .session-row {
   padding: 0;
@@ -2172,4 +2182,96 @@ details[open] .disclosure {
 }
 .collapsible[data-state="open"] .collapsible-clip {
   opacity: 1;
+}
+/* 通知槽位收得比表单快一档，横幅再自上方 6px 落下，读起来像一句话浮现。 */
+.notice-slot {
+  transition-duration: var(--motion-dialog);
+}
+.notice-slot > .collapsible-clip {
+  transform: translateY(-6px);
+  transition-property: opacity, transform;
+  transition-duration: var(--motion-dialog);
+}
+.notice-slot[data-state="open"] > .collapsible-clip {
+  transform: none;
+}
+
+/* 对话框进出场：进场 8px 下沉并轻微放大，退场更浅更快；遮罩同步淡入淡出。
+   forwards 让退场停在最后一帧，React 卸载时才不会回弹。 */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+.app-dialog[open] {
+  animation: dialog-in var(--motion-dialog) var(--motion-ease);
+}
+.app-dialog[open]::backdrop {
+  animation: backdrop-in var(--motion-dialog) var(--motion-ease);
+}
+.app-dialog.is-closing {
+  animation: dialog-out var(--motion-dialog) var(--motion-ease) forwards;
+}
+.app-dialog.is-closing::backdrop {
+  animation: backdrop-out var(--motion-dialog) var(--motion-ease) forwards;
+}
+.modal-backdrop {
+  animation: backdrop-in var(--motion-dialog) var(--motion-ease);
+}
+.modal-backdrop .modal {
+  animation: dialog-in var(--motion-dialog) var(--motion-ease);
+}
+.modal-backdrop.is-closing {
+  animation: backdrop-out var(--motion-dialog) var(--motion-ease) forwards;
+}
+.modal-backdrop.is-closing .modal {
+  animation: dialog-out var(--motion-dialog) var(--motion-ease) forwards;
+}
+
+/* 列表行：进场从上方 4px 落下，退场把行压平、连同它的间距一起收走。
+   margin 跟着动画归零，所以最后一行摘掉时不会留下一条缝。 */
+.row-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--motion-base) var(--motion-ease),
+    margin-bottom var(--motion-base) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease);
+}
+.row-slot[data-state="exit"] {
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+  opacity: 0;
+}
+.row-slot[data-state="exit"] > .row-slot-clip {
+  overflow: hidden;
+}
+.row-slot-clip {
+  min-height: 0;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.row-slot[data-state="enter"] > .row-slot-clip {
+  animation: row-in var(--motion-base) var(--motion-ease);
 }

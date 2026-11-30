@@ -2,8 +2,11 @@ import { Activity, Eraser } from 'lucide-react'
 import { useState } from 'react'
 import type { LogSeverity, SessionLog, View } from '../api'
 import { NoticeBanner } from '../components/Notice'
+import { NoticeArea } from '../components/NoticeArea'
+import { PresenceRow } from '../components/PresenceRow'
 import { SessionRow } from '../components/SessionRow'
 import type { Notice } from '../lib/notice'
+import { usePresenceRows } from '../lib/presence'
 import { useT } from '../i18n/provider'
 
 export type DiagnosticsProps = {
@@ -28,6 +31,7 @@ export function Diagnostics({
   onLoadLog,
 }: DiagnosticsProps) {
   const t = useT()
+  const sessionRows = usePresenceRows(view.sessions)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
   const [logs, setLogs] = useState<Readonly<Record<string, SessionLog | 'loading'>>>({})
   const [requested, setRequested] = useState<Readonly<Record<string, LogSeverity>>>({})
@@ -96,9 +100,11 @@ export function Diagnostics({
         </button>
       </header>
 
-      {notice?.target === 'page' && (
-        <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="page-notice" />
-      )}
+      <NoticeArea open={notice?.target === 'page'}>
+        {notice?.target === 'page' ? (
+          <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="page-notice" />
+        ) : null}
+      </NoticeArea>
 
       {view.sessions.length === 0 ? (
         <div className="empty panel">
@@ -110,18 +116,19 @@ export function Diagnostics({
         </div>
       ) : (
         <ul className="session-list">
-          {view.sessions.map((session) => (
-            <SessionRow
-              key={session.id}
-              session={session}
-              expanded={expanded.has(session.id)}
-              log={logs[session.id]}
-              requested={requested[session.id] ?? null}
-              onToggle={() => toggle(session.id)}
-              onOpenLog={() => onOpenLog(session.id)}
-              onOpenSasuser={() => onOpenSasuser(session.id)}
-              onShowLog={(severity) => void showLog(session.id, severity)}
-            />
+          {sessionRows.map(({ item: session, state }) => (
+            <PresenceRow key={session.id} as="li" state={state}>
+              <SessionRow
+                session={session}
+                expanded={expanded.has(session.id)}
+                log={logs[session.id]}
+                requested={requested[session.id] ?? null}
+                onToggle={() => toggle(session.id)}
+                onOpenLog={() => onOpenLog(session.id)}
+                onOpenSasuser={() => onOpenSasuser(session.id)}
+                onShowLog={(severity) => void showLog(session.id, severity)}
+              />
+            </PresenceRow>
           ))}
         </ul>
       )}

@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Project, SasuserCandidate, View } from '../api'
 import { Collapsible } from '../components/Collapsible'
 import { NoticeBanner } from '../components/Notice'
+import { NoticeArea } from '../components/NoticeArea'
+import { PresenceRow } from '../components/PresenceRow'
 import { ProjectCard } from '../components/ProjectCard'
 import { type ProjectDraft, ProjectForm } from '../components/ProjectForm'
 import { configsByRef } from '../lib/config'
 import type { Notice } from '../lib/notice'
+import { usePresenceRows } from '../lib/presence'
 import { profileDraftFrom } from '../lib/profile'
 import { useT } from '../i18n/provider'
 
@@ -55,6 +58,7 @@ export function Projects({
   onDismissProjectNotice,
 }: ProjectsProps) {
   const t = useT()
+  const projectRows = usePresenceRows(view.projects)
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set())
   const newProjectButton = useRef<HTMLButtonElement>(null)
   const selected = view.projects
@@ -140,14 +144,16 @@ export function Projects({
         </button>
       </header>
 
-      {notice?.target === 'page' && (
-        <NoticeBanner
-          notice={notice}
-          onDismiss={onDismissNotice}
-          onMigrateStartup={onMigrateStartup}
-          className="page-notice"
-        />
-      )}
+      <NoticeArea open={notice?.target === 'page'}>
+        {notice?.target === 'page' ? (
+          <NoticeBanner
+            notice={notice}
+            onDismiss={onDismissNotice}
+            onMigrateStartup={onMigrateStartup}
+            className="page-notice"
+          />
+        ) : null}
+      </NoticeArea>
 
       <Collapsible open={newProjectOpen} className="new-project-slot">
         {draft && draft.id === null ? (
@@ -224,70 +230,71 @@ export function Projects({
       )}
 
       <div className="cards">
-        {view.projects.map((project) => (
-          <ProjectCard
-            key={project.id}
-            project={project}
-            config={
-              project.config
-                ? (configsByRef(view.configs, project.config) ?? null)
-                : view.defaultConfig
-            }
-            busy={busy}
-            running={running.has(project.id)}
-            checked={checked.has(project.id)}
-            editing={editing(project)}
-            onCheck={() => toggle(project.id)}
-            onToggle={() => toggleEditor(project)}
-            onDelete={() => void onDeleteProject(project.id)}
-            onLaunch={() => void onLaunchProject(project.id)}
-            notice={
-              projectNotices[project.id] ? (
-                <NoticeBanner
-                  notice={projectNotices[project.id]}
-                  compact
-                  onDismiss={() => onDismissProjectNotice(project.id)}
-                  onMigrateStartup={onMigrateStartup}
-                  className="card-notice"
+        {projectRows.map(({ item: project, state }) => (
+          <PresenceRow key={project.id} state={state}>
+            <ProjectCard
+              project={project}
+              config={
+                project.config
+                  ? (configsByRef(view.configs, project.config) ?? null)
+                  : view.defaultConfig
+              }
+              busy={busy}
+              running={running.has(project.id)}
+              checked={checked.has(project.id)}
+              editing={editing(project)}
+              onCheck={() => toggle(project.id)}
+              onToggle={() => toggleEditor(project)}
+              onDelete={() => void onDeleteProject(project.id)}
+              onLaunch={() => void onLaunchProject(project.id)}
+              notice={
+                projectNotices[project.id] ? (
+                  <NoticeBanner
+                    notice={projectNotices[project.id]}
+                    compact
+                    onDismiss={() => onDismissProjectNotice(project.id)}
+                    onMigrateStartup={onMigrateStartup}
+                    className="card-notice"
+                  />
+                ) : null
+              }
+            >
+              {editing(project) && draft && (
+                <ProjectForm
+                  draft={draft}
+                  configs={view.configs}
+                  defaultConfig={view.defaultConfig}
+                  profileCandidates={profileCandidates}
+                  busy={busy}
+                  running={running.has(project.id)}
+                  submitLabel={t('project.saveProject')}
+                  onChange={onDraft}
+                  onCancel={() => onDraft(null)}
+                  onCreateConfiguration={() => onCreateConfiguration(draft)}
+                  onBrowseProfile={onBrowseProfile}
+                  onBrowseFolder={onBrowseFolder}
+                  onBrowseStartupFile={onBrowseStartupFile}
+                  startupNeedsMigration={
+                    view.projects.find((project) => project.id === draft.id)
+                      ?.startupNeedsMigration ?? false
+                  }
+                  onMigrateStartup={() => onMigrateStartup(draft.id ?? '')}
+                  onSubmit={(next) => void onSaveProject(next)}
+                  notice={
+                    notice?.target === 'form' ? (
+                      <NoticeBanner
+                        notice={notice}
+                        onDismiss={onDismissNotice}
+                        onRetry={() => void onSaveProject(draft)}
+                        onMigrateStartup={onMigrateStartup}
+                        className="form-notice"
+                      />
+                    ) : null
+                  }
                 />
-              ) : null
-            }
-          >
-            {editing(project) && draft && (
-              <ProjectForm
-                draft={draft}
-                configs={view.configs}
-                defaultConfig={view.defaultConfig}
-                profileCandidates={profileCandidates}
-                busy={busy}
-                running={running.has(project.id)}
-                submitLabel={t('project.saveProject')}
-                onChange={onDraft}
-                onCancel={() => onDraft(null)}
-                onCreateConfiguration={() => onCreateConfiguration(draft)}
-                onBrowseProfile={onBrowseProfile}
-                onBrowseFolder={onBrowseFolder}
-                onBrowseStartupFile={onBrowseStartupFile}
-                startupNeedsMigration={
-                  view.projects.find((project) => project.id === draft.id)?.startupNeedsMigration ??
-                  false
-                }
-                onMigrateStartup={() => onMigrateStartup(draft.id ?? '')}
-                onSubmit={(next) => void onSaveProject(next)}
-                notice={
-                  notice?.target === 'form' ? (
-                    <NoticeBanner
-                      notice={notice}
-                      onDismiss={onDismissNotice}
-                      onRetry={() => void onSaveProject(draft)}
-                      onMigrateStartup={onMigrateStartup}
-                      className="form-notice"
-                    />
-                  ) : null
-                }
-              />
-            )}
-          </ProjectCard>
+              )}
+            </ProjectCard>
+          </PresenceRow>
         ))}
       </div>
     </>

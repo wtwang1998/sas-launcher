@@ -1079,6 +1079,32 @@ it('an_idle_project_deletes_from_its_row', async () => {
   expect(backend.calls.find((call) => call.cmd === 'delete_project')?.args).toEqual({ id: 'p1' })
 })
 
+it('a_deleted_row_fades_out_before_it_leaves_the_list', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ projects: [projectRow('p1', '项目 A')] }), {
+    delete_project: (_args, current) => {
+      current.setView({ ...current.view, projects: [] })
+      return current.view
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: '删除 项目 A' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: '删除' }))
+
+  const leaving = await waitFor(() => {
+    const slot = document.querySelector('.row-slot[data-state="exit"]')
+    expect(slot).not.toBeNull()
+    return slot as HTMLElement
+  })
+  // 退场的行还在画，但已经对键盘和读屏关门了。
+  expect(leaving).toHaveAttribute('aria-hidden', 'true')
+  expect(leaving.textContent).toContain('项目 A')
+  expect(screen.queryByRole('button', { name: '删除 项目 A' })).toBeNull()
+
+  await waitFor(() => expect(document.querySelector('.row-slot[data-state="exit"]')).toBeNull())
+})
+
 it('a_running_project_locks_the_profile_choice_but_not_the_name', async () => {
   const user = userEvent.setup()
   const folder = 'C:/Users/me/Documents/My SAS Files/9.4'

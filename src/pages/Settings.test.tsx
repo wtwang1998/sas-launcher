@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { builtIn, makeView } from '../test/fixtures'
@@ -209,6 +209,28 @@ it('a_failed_switch_reports_inside_its_own_group', async () => {
   expect(alert.closest('.settings-group')).not.toBeNull()
   expect(alert.closest('.panel')?.textContent).toContain('关闭时最小化到托盘')
   expect(document.querySelector('.content > .banner')).toBeNull()
+})
+
+it('a_dismissed_notice_collapses_before_it_leaves_the_document', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ closeToTray: true }), {
+    set_close_to_tray: () => {
+      throw { code: 'unexpected', detail: 'registry locked' }
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  await user.click(screen.getByRole('switch', { name: '关闭时最小化到托盘' }))
+  const alert = await screen.findByRole('alert')
+
+  await user.click(within(alert).getByRole('button', { name: '关闭错误' }))
+
+  // 横幅还在页面上收高度，只是读屏与键盘已经碰不到它。
+  const slot = document.querySelector('.notice-slot')
+  expect(slot).toHaveAttribute('data-state', 'closing')
+  expect(slot?.querySelector('.banner')).not.toBeNull()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await waitFor(() => expect(document.querySelector('.notice-slot')).toBeNull())
 })
 
 it('names_each_language_in_its_own_words', async () => {
