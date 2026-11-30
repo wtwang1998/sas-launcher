@@ -25,7 +25,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sasPathHint':
     'Apunte directamente a sas.exe; Detección automática borra la ruta manual.',
   'settings.savePath': 'Ruta de guardado',
-  'common.browse': 'Examinar…',
+  'common.browse': 'Examinar',
   'common.autoDetect': 'Detección automática',
   'settings.installationAutoDetected': 'Detección automática restaurada.',
   'settings.systemResolved': 'Sigue el sistema — actualmente {language}',
@@ -57,7 +57,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.name': 'Nombre del proyecto',
   'project.example': 'p. ej., Proyecto A',
   'form.requiredField': 'Obligatorio',
-  'form.optionalField': 'Opcional',
+  'form.requiredLegend': 'Los campos con * son obligatorios.',
   'project.nameRequired': 'Escriba un nombre de proyecto',
   'project.note': 'Notas',
   'project.noteHint': 'Añada un propósito u otros detalles',
@@ -68,7 +68,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.startupFile': 'Archivo de código de inicio',
   'project.startupFileHint':
     'Archivo autoexec que SAS ejecuta al iniciar. Déjelo vacío para no ejecutar ninguno',
-  'dialog.browseStartupFile': 'Elegir archivo…',
+  'dialog.browseStartupFile': 'Elegir archivo',
   'common.clearStartupFile': 'Borrar',
   'dialog.pickStartupFile': 'Seleccionar el archivo de código de inicio',
   'project.sasProgram': 'Programa SAS',
@@ -128,7 +128,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'profile.profileLayersEnvironmentHint':
     'Traslada las bibliotecas, los accesos directos y la configuración de impresión registrados ahora, que pueden apuntar a otro proyecto',
   'profile.profileLayersTemplates': 'Plantillas y estilos ODS personalizados',
-  'dialog.browseFolder': 'Examinar otra carpeta…',
+  'dialog.browseFolder': 'Elegir carpeta',
   'configChoice.followDefaultOption': 'Seguir la configuración predeterminada',
   'configChoice.followDefaultOptionHint':
     'Lee el valor predeterminado de la instalación de SAS al iniciar',

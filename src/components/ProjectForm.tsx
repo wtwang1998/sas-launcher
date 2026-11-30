@@ -97,9 +97,10 @@ export function ProjectForm({
 
   return (
     <form className="editor" noValidate onSubmit={submit}>
+      <p className="form-legend">{t('form.requiredLegend')}</p>
       <div className="field">
         <label htmlFor={nameId}>
-          <FieldLabel label={t('project.name')} marker={t('form.requiredField')} />
+          <FieldLabel label={t('project.name')} required />
         </label>
         <input
           id={nameId}
@@ -144,15 +145,17 @@ export function ProjectForm({
         />
       </div>
       <div className="field">
-        <label htmlFor={folderId}>
-          <FieldLabel label={t('project.folder')} marker={t('form.optionalField')} />
-        </label>
+        <div className="field-label-with-help">
+          <label htmlFor={folderId}>
+            <FieldLabel label={t('project.folder')} />
+          </label>
+          <Tooltip label={t('common.helpHint')} text={t('project.folderHint')} />
+        </div>
         <div className="field-path">
           <input
             id={folderId}
             name="folder"
             value={draft.folder}
-            placeholder={t('project.folderHint')}
             spellCheck={false}
             disabled={busy}
             onChange={(event) => onChange({ ...draft, folder: event.target.value })}
@@ -176,7 +179,7 @@ export function ProjectForm({
       </div>
       <div className="field">
         <label htmlFor={startupId}>
-          <FieldLabel label={t('project.startupFile')} marker={t('form.optionalField')} />
+          <FieldLabel label={t('project.startupFile')} />
         </label>
         <div className="field-path">
           <input
@@ -234,7 +237,7 @@ export function ProjectForm({
       </div>
       <div className="field">
         <label htmlFor={noteId}>
-          <FieldLabel label={t('project.note')} marker={t('form.optionalField')} />
+          <FieldLabel label={t('project.note')} />
         </label>
         <textarea
           id={noteId}

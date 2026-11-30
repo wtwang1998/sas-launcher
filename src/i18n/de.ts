@@ -26,7 +26,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sasPathHint':
     'Direkt auf sas.exe zeigen; Automatisch erkennen hebt die manuelle Auswahl auf.',
   'settings.savePath': 'Speicherort',
-  'common.browse': 'Durchsuchen…',
+  'common.browse': 'Durchsuchen',
   'common.autoDetect': 'Automatisch erkennen',
   'settings.installationAutoDetected': 'Automatische Erkennung wiederhergestellt.',
   'settings.systemResolved': 'Systemeinstellung folgen — aktuell {language}',
@@ -59,7 +59,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.name': 'Projektname',
   'project.example': 'z. B. Projekt A',
   'form.requiredField': 'Pflichtfeld',
-  'form.optionalField': 'Optional',
+  'form.requiredLegend': 'Mit * markierte Felder sind Pflichtfelder.',
   'project.nameRequired': 'Geben Sie einen Projektnamen ein',
   'project.note': 'Notizen',
   'project.noteHint': 'Zweck oder weitere Angaben ergänzen',
@@ -70,7 +70,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.startupFile': 'Startcodedatei',
   'project.startupFileHint':
     'Autoexec-Datei, die SAS beim Start ausführt. Leer lassen, um keine auszuführen',
-  'dialog.browseStartupFile': 'Datei auswählen…',
+  'dialog.browseStartupFile': 'Datei auswählen',
   'common.clearStartupFile': 'Leeren',
   'dialog.pickStartupFile': 'Startcodedatei auswählen',
   'project.sasProgram': 'SAS-Programm',
@@ -130,7 +130,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'profile.profileLayersEnvironmentHint':
     'Übernimmt die jetzt registrierten Bibliotheken, Dateiverknüpfungen und Druckeinstellungen, die auf ein anderes Projekt zeigen können',
   'profile.profileLayersTemplates': 'Eigene ODS-Vorlagen und -Stile',
-  'dialog.browseFolder': 'Anderen Ordner durchsuchen…',
+  'dialog.browseFolder': 'Ordner auswählen',
   'configChoice.followDefaultOption': 'Standardkonfiguration folgen',
   'configChoice.followDefaultOptionHint':
     'Liest beim Start die Standardeinstellung der SAS-Installation',

@@ -296,6 +296,37 @@ it('exposing_the_startup_path_is_opt_in_and_travels_with_the_project', async () 
   })
 })
 
+it('marks_the_required_field_and_drops_the_optional_labels', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
+    sasuser_candidates: () => [],
+  })
+
+  await user.click(await screen.findByRole('button', { name: '新建项目' }))
+
+  expect(screen.getByText(/带 \* 的为必填项/)).toBeInTheDocument()
+  expect(screen.getAllByText('*')).toHaveLength(1)
+  expect(screen.getByLabelText(/项目名称/)).toHaveAccessibleName(/项目名称.*必填/)
+  expect(screen.queryByText('选填')).toBeNull()
+})
+
+it('explains_the_project_folder_beside_its_label_instead_of_in_the_field', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
+    sasuser_candidates: () => [],
+  })
+
+  await user.click(await screen.findByRole('button', { name: '新建项目' }))
+
+  const folder = screen.getByLabelText(/项目文件夹/)
+  expect(folder).not.toHaveAttribute('placeholder')
+
+  const field = folder.closest('.field') as HTMLElement
+  const help = within(field).getByRole('button', { name: '说明' })
+  const bubble = document.getElementById(help.getAttribute('aria-describedby') ?? '')
+  expect(bubble?.textContent).toMatch(/SASUSER 文件夹/)
+})
+
 it('a_typed_project_folder_is_sent_and_clears_back_to_sasuser', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
@@ -502,7 +533,7 @@ it('a_user_folder_card_without_candidates_offers_browsing_inside_the_card', asyn
   await user.click(card)
 
   expect(within(card).getByText('未找到 My SAS Files 下的用户偏好目录')).toBeInTheDocument()
-  expect(within(card).getByRole('button', { name: '浏览其他文件夹…' })).toBeInTheDocument()
+  expect(within(card).getByRole('button', { name: '选择文件夹' })).toBeInTheDocument()
 })
 
 it('the_layer_choices_belong_to_the_inheriting_card_only', async () => {

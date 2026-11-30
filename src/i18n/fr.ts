@@ -25,7 +25,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sasPathHint':
     'Pointez directement sur sas.exe ; Détection automatique annule la saisie manuelle.',
   'settings.savePath': 'Emplacement d’enregistrement',
-  'common.browse': 'Parcourir…',
+  'common.browse': 'Parcourir',
   'common.autoDetect': 'Détection automatique',
   'settings.installationAutoDetected': 'Détection automatique rétablie.',
   'settings.systemResolved': 'Suit le système — actuellement {language}',
@@ -59,7 +59,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.name': 'Nom du projet',
   'project.example': 'ex. Projet A',
   'form.requiredField': 'Obligatoire',
-  'form.optionalField': 'Facultatif',
+  'form.requiredLegend': 'Les champs marqués d’un * sont obligatoires.',
   'project.nameRequired': 'Saisissez un nom de projet',
   'project.note': 'Notes',
   'project.noteHint': 'Ajoutez un objectif ou d’autres précisions',
@@ -70,7 +70,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.startupFile': 'Fichier de code de démarrage',
   'project.startupFileHint':
     'Fichier autoexec que SAS exécute au lancement. Laissez vide pour n’en exécuter aucun',
-  'dialog.browseStartupFile': 'Choisir un fichier…',
+  'dialog.browseStartupFile': 'Choisir un fichier',
   'common.clearStartupFile': 'Effacer',
   'dialog.pickStartupFile': 'Sélectionner le fichier de code de démarrage',
   'project.sasProgram': 'Programme SAS',
@@ -130,7 +130,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'profile.profileLayersEnvironmentHint':
     'Reprend les bibliothèques, raccourcis de fichiers et réglages d’impression enregistrés, qui peuvent pointer vers un autre projet',
   'profile.profileLayersTemplates': 'Modèles et styles ODS personnalisés',
-  'dialog.browseFolder': 'Parcourir un autre dossier…',
+  'dialog.browseFolder': 'Choisir un dossier',
   'configChoice.followDefaultOption': 'Suivre la configuration par défaut',
   'configChoice.followDefaultOptionHint':
     'Lit la valeur par défaut de l’installation SAS au démarrage',

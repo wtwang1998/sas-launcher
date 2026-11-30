@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { useId } from 'react'
 
 /** The small ⓘ affordance that explains what an option means. */
@@ -13,7 +13,7 @@ export function Tooltip({ label, text }: { label: string; text: string }) {
         aria-describedby={id}
         onClick={(event) => event.stopPropagation()}
       >
-        <Info size={10} aria-hidden="true" />
+        <CircleHelp size={12} aria-hidden="true" />
       </button>
       <span className="tooltip-bubble" role="tooltip" id={id}>
         {text}
