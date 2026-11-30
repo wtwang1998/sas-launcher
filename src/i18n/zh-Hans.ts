@@ -58,6 +58,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.nameRequired': '请填写项目名称',
   'project.note': '备注',
   'project.noteHint': '可补充项目用途或其他说明',
+  'project.folder': '项目文件夹',
+  'project.folderHint':
+    'SAS 启动时所在的文件夹，也是打开与另存为对话框的起始位置；留空则使用 SASUSER 文件夹',
+  'common.clearFolder': '清除',
   'project.startupFile': '启动代码文件',
   'project.startupFileHint': 'SAS 启动时自动执行的 autoexec 文件，可留空',
   'dialog.browseStartupFile': '选择文件…',
@@ -192,6 +196,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.profileIncomplete.one': '还有 {count} 个设置文件没带过来，保存后会补齐',
   'session.profileIncomplete.other': '还有 {count} 个设置文件没带过来，保存后会补齐',
   'session.chainSasuser': 'SASUSER',
+  'session.chainFolder': '项目文件夹',
   'session.chainProfile': '偏好',
   'session.layerInterface': '界面设置',
   'session.layerEnvironment': '环境设置',

@@ -61,6 +61,7 @@ export function makeSession(patch: Partial<Session> & { id: string }): Session {
       encoding: 'UTF-8',
       locale: 'zh_CN',
       profile: null,
+      folder: null,
       sasuser: 'C:\\data\\sessions\\s1\\sasuser',
       log: 'C:\\data\\sessions\\s1\\SAS.LOG',
     },

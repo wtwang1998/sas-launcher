@@ -15,6 +15,8 @@ export type ProjectDraft = {
   note: string
   config: ConfigRef | null
   profile: ProfileDraft
+  /** The project folder SAS starts in; an empty string means "use SASUSER". */
+  folder: string
   /** The project's own autoexec file; an empty string means "run none". */
   startupFile: string
   /** Whether the session is told where that file is (`SAS_EXECFILEPATH`). */
@@ -27,6 +29,7 @@ export const emptyProjectDraft: ProjectDraft = {
   note: '',
   config: null,
   profile: emptyProfileDraft,
+  folder: '',
   startupFile: '',
   startupExposesPath: false,
 }
@@ -47,6 +50,7 @@ export function ProjectForm({
   onCancel,
   onCreateConfiguration,
   onBrowseProfile,
+  onBrowseFolder,
   onBrowseStartupFile,
   startupNeedsMigration = false,
   onMigrateStartup,
@@ -63,6 +67,7 @@ export function ProjectForm({
   onCancel?: () => void
   onCreateConfiguration?: () => void
   onBrowseProfile?: () => void
+  onBrowseFolder?: () => void
   onBrowseStartupFile?: () => void
   /** The stored script still reads the variable the session cannot fill. */
   startupNeedsMigration?: boolean
@@ -74,6 +79,7 @@ export function ProjectForm({
   const nameId = useId()
   const noteId = useId()
   const startupId = useId()
+  const folderId = useId()
   const exposeId = useId()
   const errorId = useId()
   const [nameMissing, setNameMissing] = useState(false)
@@ -136,6 +142,37 @@ export function ProjectForm({
           onBrowse={onBrowseProfile}
           onChange={(profile) => onChange({ ...draft, profile })}
         />
+      </div>
+      <div className="field">
+        <label htmlFor={folderId}>
+          <FieldLabel label={t('project.folder')} marker={t('form.optionalField')} />
+        </label>
+        <div className="field-path">
+          <input
+            id={folderId}
+            name="folder"
+            value={draft.folder}
+            placeholder={t('project.folderHint')}
+            spellCheck={false}
+            disabled={busy}
+            onChange={(event) => onChange({ ...draft, folder: event.target.value })}
+          />
+          {onBrowseFolder && (
+            <button type="button" className="button small" disabled={busy} onClick={onBrowseFolder}>
+              {t('dialog.browseFolder')}
+            </button>
+          )}
+          {draft.folder !== '' && (
+            <button
+              type="button"
+              className="button small"
+              disabled={busy}
+              onClick={() => onChange({ ...draft, folder: '' })}
+            >
+              {t('common.clearFolder')}
+            </button>
+          )}
+        </div>
       </div>
       <div className="field">
         <label htmlFor={startupId}>

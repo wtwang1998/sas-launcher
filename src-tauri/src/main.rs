@@ -67,6 +67,8 @@ struct Resolved {
     factory: PathBuf,
     thin: Option<PathBuf>,
     profile: Option<PathBuf>,
+    /// The project folder the file dialogs should open in (`-SASINITIALFOLDER`).
+    folder: Option<PathBuf>,
     /// A project's own autoexec file; only `resolved_for` ever fills it in.
     startup: Option<PathBuf>,
     /// Whether the launch tells the session where that file is.
@@ -222,6 +224,7 @@ impl App {
                         .store
                         .profile_revision_dir(config)
                         .filter(|directory| profile::has_catalog_files(directory)),
+                    folder: None,
                     startup: None,
                     startup_exposes_path: false,
                 })
@@ -245,6 +248,7 @@ impl App {
             factory: built.cfg,
             thin,
             profile,
+            folder: None,
             startup: None,
             startup_exposes_path: false,
         })
@@ -273,6 +277,7 @@ impl App {
             factory_cfg: resolved.factory,
             encoding: encoding.clone(),
             locale: resolved.locale.clone(),
+            folder: resolved.folder,
             profile: resolved.profile,
             startup: resolved.startup,
             expose_startup_path: resolved.startup_exposes_path,
@@ -472,6 +477,7 @@ impl App {
                 .filter(|directory| profile::has_catalog_files(directory)),
             // A settings session builds a clean snapshot: the project's own
             // autoexec file must never run here.
+            folder: None,
             startup: None,
             startup_exposes_path: false,
         };
@@ -495,6 +501,7 @@ impl App {
             resolved.profile = self.store.project_profile_source(project);
         }
         resolved.startup = validate_startup_file(project.startup_file.clone())?;
+        resolved.folder = project.folder.clone();
         ensure_startup_path_available(resolved.startup.as_deref(), project.startup_exposes_path)?;
         resolved.startup_exposes_path = project.startup_exposes_path;
         Ok(resolved)
@@ -810,6 +817,30 @@ fn validate_startup_file(path: Option<PathBuf>) -> Result<Option<PathBuf>, Issue
     Ok(Some(path))
 }
 
+/// A project folder has to be one SAS can enter, and it must still be there
+/// when the project is saved: the file dialogs silently fall back to SASUSER
+/// for a path that no longer exists, which is the surprise this setting exists
+/// to remove. The canonical form is what SAS gets, so the launcher never hands
+/// it the extended-length prefix `dunce` strips.
+fn validate_project_folder(path: Option<PathBuf>) -> Result<Option<PathBuf>, Issue> {
+    let Some(path) = path else { return Ok(None) };
+    if !path.is_absolute() {
+        return Err(Issue::with_detail(
+            "folderNotAbsolute",
+            path.display().to_string(),
+        ));
+    }
+    if !path.is_dir() {
+        return Err(Issue::with_detail(
+            "folderMissing",
+            path.display().to_string(),
+        ));
+    }
+    dunce::canonicalize(&path)
+        .map(Some)
+        .map_err(|error| Issue::with_detail("folderMissing", error))
+}
+
 /// SAS fills `SAS_EXECFILEPATH` only for programs the Enhanced Editor submits,
 /// so a startup file that reads it gets an empty value unless the launch also
 /// passes `-SET`. Refuse the launch rather than open a session whose paths are
@@ -1016,6 +1047,7 @@ async fn save_project(
     note: Option<String>,
     config: Option<ConfigRef>,
     profile: Option<ProfileChoice>,
+    folder: Option<PathBuf>,
     startup_file: Option<PathBuf>,
     startup_exposes_path: bool,
 ) -> Result<View, Issue> {
@@ -1026,6 +1058,7 @@ async fn save_project(
             note,
             config,
             profile,
+            folder,
             startup_file,
             startup_exposes_path,
         )?;
@@ -1073,11 +1106,13 @@ impl App {
         note: Option<String>,
         config: Option<ConfigRef>,
         choice: Option<ProfileChoice>,
+        folder: Option<PathBuf>,
         startup_file: Option<PathBuf>,
         startup_exposes_path: bool,
     ) -> Result<(), Issue> {
         let name = validate_name(&name)?;
         let note = validate_note(note)?;
+        let folder = validate_project_folder(folder)?;
         let startup_file = validate_startup_file(startup_file)?;
         let id = match id {
             Some(id) if self.store.projects().iter().any(|project| project.id == id) => id,
@@ -1173,6 +1208,7 @@ impl App {
             note,
             config,
             profile,
+            folder,
             startup_file,
             startup_exposes_path,
         })?;
@@ -1672,7 +1708,12 @@ mod tests {
         let snapshot = app.store.project_dir(project);
         std::fs::create_dir_all(&snapshot).unwrap();
         std::fs::write(snapshot.join("profile.sas7bcat"), b"snapshot").unwrap();
-        record_session(&app, Purpose::Project { id: Some(project) }, Status::Running, 30);
+        record_session(
+            &app,
+            Purpose::Project { id: Some(project) },
+            Status::Running,
+            30,
+        );
 
         let error = app.delete_project(project).unwrap_err();
 
@@ -1741,6 +1782,8 @@ mod tests {
             factory_cfg: PathBuf::from(r"C:\SAS\sasv9.cfg"),
             encoding: Some("UTF-8".into()),
             locale: Some("zh_CN".into()),
+            folder: None,
+            folder_unavailable: None,
             failure: None,
         };
         // A manifest is the flattened record plus the liveness identity; a
@@ -1764,6 +1807,7 @@ mod tests {
                 note: None,
                 config: None,
                 profile: None,
+                folder: None,
                 startup_file: None,
                 startup_exposes_path: false,
             })
@@ -1958,6 +2002,7 @@ mod tests {
                 note: None,
                 config: Some(ConfigRef::User { id }),
                 profile: None,
+                folder: None,
                 startup_file: None,
                 startup_exposes_path: false,
             })
@@ -1974,6 +2019,7 @@ mod tests {
                 note: None,
                 config: None,
                 profile: None,
+                folder: None,
                 startup_file: None,
                 startup_exposes_path: false,
             })
@@ -2079,6 +2125,7 @@ mod tests {
                     code: "missing".into(),
                 }),
                 profile: None,
+                folder: None,
                 startup_file: None,
                 startup_exposes_path: false,
             })
@@ -2110,6 +2157,7 @@ mod tests {
             None,
             None,
             None,
+            None,
             Some(setup.clone()),
             false,
         )
@@ -2123,8 +2171,17 @@ mod tests {
         assert!(records[0].argv.is_empty(), "{:?}", records[0].argv);
 
         // Allowing the exposure carries the same project past the guard.
-        app.save_project(Some(id), "P".into(), None, None, None, Some(setup), true)
-            .unwrap();
+        app.save_project(
+            Some(id),
+            "P".into(),
+            None,
+            None,
+            None,
+            None,
+            Some(setup),
+            true,
+        )
+        .unwrap();
         let later = app.launch_project(id).unwrap_err();
         assert_ne!(later.code, "startupNeedsPath");
     }
@@ -2138,7 +2195,7 @@ mod tests {
         // SAS resets that variable during a windowed start, so instructing the
         // project to expose the path cannot make this script work.
         std::fs::write(&setup, b"%let DIR = %sysget(SAS_EXECFILEPATH);\n").unwrap();
-        app.save_project(None, "P".into(), None, None, None, Some(setup), true)
+        app.save_project(None, "P".into(), None, None, None, None, Some(setup), true)
             .unwrap();
         let id = app.store.projects()[0].id;
 
@@ -2158,6 +2215,7 @@ mod tests {
         app.save_project(
             None,
             "P".into(),
+            None,
             None,
             None,
             None,
@@ -2205,6 +2263,7 @@ mod tests {
             None,
             None,
             None,
+            None,
             Some(setup.clone()),
             true,
         )
@@ -2228,6 +2287,7 @@ mod tests {
         app.save_project(
             None,
             "P".into(),
+            None,
             None,
             None,
             None,
@@ -2279,6 +2339,7 @@ mod tests {
             None,
             None,
             None,
+            None,
             Some(setup.clone()),
             false,
         )
@@ -2314,7 +2375,16 @@ mod tests {
 
         let missing = temp.path().join("setup.sas");
         let error = app
-            .save_project(None, "P".into(), None, None, None, Some(missing), false)
+            .save_project(
+                None,
+                "P".into(),
+                None,
+                None,
+                None,
+                None,
+                Some(missing),
+                false,
+            )
             .unwrap_err();
         assert_eq!(error.code, "startupFileMissing");
         assert!(
@@ -2338,6 +2408,7 @@ mod tests {
                 None,
                 None,
                 None,
+                None,
                 Some("setup.sas".into()),
                 false,
             )
@@ -2355,6 +2426,7 @@ mod tests {
         app.save_project(
             None,
             "P".into(),
+            None,
             None,
             None,
             None,
@@ -2389,6 +2461,7 @@ mod tests {
         app.save_project(
             None,
             "P".into(),
+            None,
             None,
             None,
             None,
@@ -2534,6 +2607,7 @@ mod tests {
                 layers: interface_only,
             }),
             None,
+            None,
             false,
         )
         .unwrap();
@@ -2551,6 +2625,7 @@ mod tests {
             None,
             None,
             Some(ProfileChoice::Keep),
+            None,
             None,
             false,
         )
@@ -2583,6 +2658,7 @@ mod tests {
                     layers: Layers::DEFAULT,
                 }),
                 None,
+                None,
                 false,
             )
             .unwrap_err();
@@ -2611,6 +2687,7 @@ mod tests {
                     path: empty,
                     layers: Layers::DEFAULT,
                 }),
+                None,
                 None,
                 false,
             )
@@ -2643,6 +2720,7 @@ mod tests {
                     layers: Layers::DEFAULT,
                 }),
                 None,
+                None,
                 false,
             )
             .unwrap_err();
@@ -2669,6 +2747,7 @@ mod tests {
                 path: source.clone(),
                 layers: Layers::DEFAULT,
             }),
+            None,
             None,
             false,
         )
@@ -2713,6 +2792,7 @@ mod tests {
                 layers: Layers::DEFAULT,
             }),
             None,
+            None,
             false,
         )
         .unwrap();
@@ -2753,6 +2833,7 @@ mod tests {
                     layers: Layers::DEFAULT,
                 }),
                 None,
+                None,
                 false,
             )
             .unwrap_err();
@@ -2777,6 +2858,7 @@ mod tests {
                 path: first.clone(),
                 layers: Layers::DEFAULT,
             }),
+            None,
             None,
             false,
         )
@@ -2804,6 +2886,7 @@ mod tests {
                     path: second.clone(),
                     layers: Layers::DEFAULT,
                 }),
+                None,
                 None,
                 false,
             )

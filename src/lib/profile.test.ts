@@ -17,6 +17,7 @@ const project = (profile: ProjectProfile | null): Project => ({
   note: null,
   config: null,
   profile,
+  folder: null,
   startupFile: null,
   startupExposesPath: false,
   startupNeedsMigration: false,

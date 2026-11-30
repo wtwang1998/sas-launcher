@@ -70,6 +70,15 @@ pub struct Record {
     pub factory_cfg: PathBuf,
     pub encoding: Option<String>,
     pub locale: Option<String>,
+    /// The folder SAS starts in: both its current folder and where its Open/Save
+    /// As dialogs begin. Absent when the project named none, in which case SAS
+    /// keeps its own SASUSER folder.
+    #[serde(default)]
+    pub folder: Option<PathBuf>,
+    /// The folder the project asked for when the launch could not use it, so the
+    /// session page can say it fell back instead of silently ignoring the field.
+    #[serde(default)]
+    pub folder_unavailable: Option<PathBuf>,
     /// Set when the launch failed before a process existed (exe/cfg/profile).
     #[serde(default)]
     pub failure: Option<FailureNote>,
@@ -83,6 +92,10 @@ pub struct LaunchRequest {
     pub factory_cfg: PathBuf,
     pub encoding: String,
     pub locale: Option<String>,
+    /// The project's folder, passed to SAS as `-SASINITIALFOLDER`. A folder that
+    /// no longer exists is dropped here rather than refused: the launch still has
+    /// to happen, and the record says what went wrong.
+    pub folder: Option<PathBuf>,
     /// Snapshot directory whose catalog files seed the new sasuser folder.
     pub profile: Option<PathBuf>,
     /// The project's own autoexec file, appended to the site's autoexec chain.
@@ -157,6 +170,18 @@ fn project_of(record: &Record) -> Option<Uuid> {
     }
 }
 
+/// Splits the folder a project asked for into the one the launch uses and the
+/// one it could not use. A folder that vanished must never stop a launch: SAS
+/// then starts in its own SASUSER folder, and the record keeps the reason so the
+/// session page can say it fell back instead of pretending the field was empty.
+fn usable_folder(requested: Option<PathBuf>) -> (Option<PathBuf>, Option<PathBuf>) {
+    match requested {
+        Some(folder) if folder.is_dir() => (Some(folder), None),
+        Some(folder) => (None, Some(folder)),
+        None => (None, None),
+    }
+}
+
 impl Sessions {
     pub fn new(root: PathBuf) -> Self {
         Self {
@@ -220,11 +245,13 @@ impl Sessions {
             }
             _ => None,
         };
+        let (folder, folder_unavailable) = usable_folder(request.folder.clone());
         let arguments = process::arguments(
             &request.cfg,
             &sasuser,
             &title,
             &directory,
+            folder.as_deref(),
             request.startup.as_deref(),
             prelude.as_deref(),
         );
@@ -249,6 +276,8 @@ impl Sessions {
             factory_cfg: request.factory_cfg.clone(),
             encoding: Some(request.encoding.clone()),
             locale: request.locale.clone(),
+            folder,
+            folder_unavailable,
             failure: None,
         };
         let prepared = (|| -> Result<(), Issue> {
@@ -545,6 +574,8 @@ impl Sessions {
             factory_cfg: request.factory_cfg.unwrap_or_default(),
             encoding: request.encoding,
             locale: request.locale,
+            folder: None,
+            folder_unavailable: None,
             failure: Some(FailureNote::from(&request.failure)),
         };
         let manifest = Manifest {
@@ -681,6 +712,18 @@ mod tests {
     use super::*;
     use std::os::windows::fs::OpenOptionsExt;
 
+    #[test]
+    fn a_vanished_project_folder_falls_back_instead_of_blocking_the_launch() {
+        let temp = tempfile::tempdir().unwrap();
+        let present = temp.path().join("project");
+        std::fs::create_dir(&present).unwrap();
+        let missing = temp.path().join("moved");
+
+        assert_eq!(usable_folder(Some(present.clone())), (Some(present), None));
+        assert_eq!(usable_folder(Some(missing.clone())), (None, Some(missing)));
+        assert_eq!(usable_folder(None), (None, None));
+    }
+
     fn test_manifest(
         root: &Path,
         id: Uuid,
@@ -707,6 +750,8 @@ mod tests {
             factory_cfg: PathBuf::from(r"C:\SAS\sasv9.cfg"),
             encoding: Some("utf-8".into()),
             locale: Some("zh_CN".into()),
+            folder: None,
+            folder_unavailable: None,
             failure: None,
         };
         let manifest = Manifest {
@@ -927,6 +972,7 @@ mod tests {
                 note: None,
                 config: None,
                 profile,
+                folder: None,
                 startup_file: None,
                 startup_exposes_path: false,
             }],

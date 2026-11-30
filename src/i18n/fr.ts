@@ -63,6 +63,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.nameRequired': 'Saisissez un nom de projet',
   'project.note': 'Notes',
   'project.noteHint': 'Ajoutez un objectif ou d’autres précisions',
+  'project.folder': 'Dossier du projet',
+  'project.folderHint':
+    'Dossier dans lequel SAS démarre et dans lequel s’ouvrent les boîtes Ouvrir et Enregistrer sous. Laissez-le vide pour utiliser le dossier SASUSER',
+  'common.clearFolder': 'Effacer',
   'project.startupFile': 'Fichier de code de démarrage',
   'project.startupFileHint':
     'Fichier autoexec que SAS exécute au lancement. Laissez vide pour n’en exécuter aucun',
@@ -218,6 +222,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.profileIncomplete.other':
     '{count} fichiers de réglages manquent ; l’enregistrement les complète',
   'session.chainSasuser': 'SASUSER',
+  'session.chainFolder': 'Dossier du projet',
   'session.chainProfile': 'Préférences',
   'session.layerInterface': 'Réglages d’interface',
   'session.layerEnvironment': 'Réglages d’environnement',

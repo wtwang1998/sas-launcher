@@ -181,6 +181,7 @@ describe('ordering and lookups', () => {
         note: null,
         config: { kind: 'user' as const, id: 'cfg-1' },
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -191,6 +192,7 @@ describe('ordering and lookups', () => {
         note: null,
         config: { kind: 'user' as const, id: 'cfg-2' },
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -201,6 +203,7 @@ describe('ordering and lookups', () => {
         note: null,
         config: { kind: 'user' as const, id: 'cfg-1' },
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -242,6 +245,22 @@ describe('resolution chain', () => {
     ])
     expect(lines[0].value).toBe('C:\\data\\configurations\\cfg-1\\sasv9.cfg')
     expect(lines[1].value).toBe('C:\\SAS\\nls\\u8\\sasv9.cfg')
+  })
+
+  it('chain_names_the_project_folder_the_session_started_in', () => {
+    const session = makeSession({ id: 's1' })
+    const lines = chainLines({ ...session.chain, folder: 'D:/项目/分析' }, 'zh-Hans', zh)
+    expect(lines.map((line) => line.key)).toEqual([
+      'session.chainThinCfg',
+      'session.chainFactoryCfg',
+      'session.chainEncoding',
+      'session.chainLocale',
+      'session.chainSasuser',
+      'session.chainFolder',
+      'session.chainProfile',
+      'session.chainLog',
+    ])
+    expect(lines.find((line) => line.key === 'session.chainFolder')?.value).toBe('D:/项目/分析')
   })
 
   it('a missing thin config stays a null line for the chainNone copy', () => {

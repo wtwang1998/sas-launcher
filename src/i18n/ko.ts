@@ -58,6 +58,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.nameRequired': '프로젝트 이름을 입력하세요',
   'project.note': '메모',
   'project.noteHint': '용도나 추가 정보를 적습니다',
+  'project.folder': '프로젝트 폴더',
+  'project.folderHint':
+    'SAS가 시작되는 폴더이며 열기 및 다른 이름으로 저장 대화 상자의 시작 위치이기도 합니다. 비워 두면 SASUSER 폴더를 사용합니다',
+  'common.clearFolder': '지우기',
   'project.startupFile': '시작 코드 파일',
   'project.startupFileHint':
     'SAS가 시작할 때 실행하는 Autoexec 파일입니다. 비워 두면 아무것도 실행하지 않습니다',
@@ -203,6 +207,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.profileIncomplete.one': '설정 파일 {count}개가 없습니다. 저장하면 채워집니다',
   'session.profileIncomplete.other': '설정 파일 {count}개가 없습니다. 저장하면 채워집니다',
   'session.chainSasuser': 'SASUSER',
+  'session.chainFolder': '프로젝트 폴더',
   'session.chainProfile': '기본 설정',
   'session.layerInterface': '인터페이스 설정',
   'session.layerEnvironment': '환경 설정',

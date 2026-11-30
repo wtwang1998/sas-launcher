@@ -402,6 +402,7 @@ mod tests {
             encoding: Some("utf-8".into()),
             locale: Some("zh_CN".into()),
             sasuser,
+            folder: None,
             log: None,
             profile: None,
         }

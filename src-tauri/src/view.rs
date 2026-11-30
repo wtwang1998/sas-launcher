@@ -50,6 +50,8 @@ pub struct ProjectView {
     pub config: Option<ConfigRef>,
     /// Absent for projects that still follow their configuration.
     pub profile: Option<ProjectProfileView>,
+    /// The project folder SAS starts in; `None` opens in its SASUSER folder.
+    pub folder: Option<PathBuf>,
     /// The project's own autoexec file; `None` runs no project initialization.
     pub startup_file: Option<PathBuf>,
     /// Whether the launch tells the session where that file is.
@@ -67,6 +69,9 @@ pub struct ChainView {
     pub encoding: Option<String>,
     pub locale: Option<String>,
     pub sasuser: PathBuf,
+    /// The folder this session actually started in, so the page shows where the
+    /// file dialogs opened instead of what the project asked for.
+    pub folder: Option<PathBuf>,
     pub log: Option<PathBuf>,
     /// Which catalogs seeded `sasuser`, so the page can answer "whose settings
     /// did this launch get". `None` means a clean environment.
@@ -284,6 +289,7 @@ fn project_view(app: &App, project: &Project) -> ProjectView {
         name: project.name.clone(),
         note: project.note.clone(),
         config: project.config.clone(),
+        folder: project.folder.clone(),
         startup_file: project.startup_file.clone(),
         startup_exposes_path: project.startup_exposes_path,
         startup_needs_migration: project
@@ -399,13 +405,20 @@ pub fn build_session_view(app: &App, record: &Record) -> SessionView {
         encoding: record.encoding.clone(),
         locale: record.locale.clone(),
         sasuser: record.sasuser.clone(),
+        folder: record.folder.clone(),
         log,
         profile: (!record.profile_files.is_empty()).then(|| ProfileSeedView {
             files: record.profile_files.len(),
             layers: crate::profile::layers_of(&record.profile_files),
         }),
     };
-    let hints = diagnostics::self_check(&chain);
+    let mut hints = diagnostics::self_check(&chain);
+    if let Some(folder) = &record.folder_unavailable {
+        hints.push(Issue::with_detail(
+            "folderUnavailable",
+            folder.display().to_string(),
+        ));
+    }
     SessionView {
         id: record.id,
         name: record.name.clone(),
@@ -464,6 +477,8 @@ mod tests {
             factory_cfg: temp.path().join("missing-sasv9.cfg"),
             encoding: Some("utf-8".into()),
             locale: Some("zh_CN".into()),
+            folder: None,
+            folder_unavailable: None,
             failure: None,
         };
 
@@ -473,6 +488,72 @@ mod tests {
         assert!(codes.contains(&"profileNotWritable"), "{codes:?}");
         let json = serde_json::to_value(&view).unwrap();
         assert_eq!(json["hints"].as_array().map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn a_session_shows_the_folder_it_started_in_and_why_it_fell_back() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = Store::open(temp.path().join("data")).unwrap();
+        let sessions = Sessions::new(store.sessions_dir());
+        let app = App {
+            store,
+            sessions,
+            installation: None,
+            scan_error: None,
+            system_language: "en".into(),
+            autostart: false,
+        };
+        let project = temp.path().join("project");
+        std::fs::create_dir(&project).unwrap();
+        let record = Record {
+            id: Uuid::new_v4(),
+            name: "p".into(),
+            title: "p".into(),
+            purpose: Purpose::Project { id: None },
+            stage: Stage::Started,
+            status: Status::Running,
+            exit_code: None,
+            started_at: 0,
+            argv: vec!["sas.exe".into()],
+            sasuser: temp.path().join("sasuser"),
+            sasuser_writable: true,
+            profile_files: Vec::new(),
+            thin_cfg: None,
+            factory_cfg: temp.path().join("sasv9.cfg"),
+            encoding: Some("utf-8".into()),
+            locale: Some("zh_CN".into()),
+            folder: Some(project.clone()),
+            folder_unavailable: None,
+            failure: None,
+        };
+        let view = build_session_view(&app, &record);
+        let json = serde_json::to_value(&view).unwrap();
+        assert_eq!(
+            json["chain"]["folder"].as_str(),
+            Some(project.to_string_lossy().as_ref())
+        );
+        assert!(
+            !view
+                .hints
+                .iter()
+                .any(|issue| issue.code == "folderUnavailable")
+        );
+
+        // The launch that could not use the folder says so, and stops claiming a
+        // folder it never started in.
+        let missing = temp.path().join("moved");
+        let record = Record {
+            folder: None,
+            folder_unavailable: Some(missing.clone()),
+            ..record
+        };
+        let view = build_session_view(&app, &record);
+        assert!(
+            view.hints
+                .iter()
+                .any(|issue| issue.code == "folderUnavailable")
+        );
+        assert!(view.chain.folder.is_none());
     }
 
     #[test]
@@ -504,6 +585,8 @@ mod tests {
             factory_cfg: temp.path().join("sasv9.cfg"),
             encoding: Some("utf-8".into()),
             locale: Some("zh_CN".into()),
+            folder: None,
+            folder_unavailable: None,
             failure: None,
             profile_files: vec!["profile.sas7bcat".into(), "regstry.sas7bitm".into()],
         };

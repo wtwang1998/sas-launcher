@@ -135,15 +135,19 @@ export type ChainLine = { key: MessageKey; value: string | null }
 
 /** Thin config → factory config → effective options → what seeded the SASUSER. */
 export function chainLines(chain: Chain, language: Language, t: Translator): ChainLine[] {
-  return [
+  const lines: ChainLine[] = [
     { key: 'session.chainThinCfg', value: chain.thinCfg },
     { key: 'session.chainFactoryCfg', value: chain.factoryCfg },
     { key: 'session.chainEncoding', value: chain.encoding },
     { key: 'session.chainLocale', value: chain.locale },
     { key: 'session.chainSasuser', value: chain.sasuser },
+    { key: 'session.chainFolder', value: chain.folder },
     { key: 'session.chainProfile', value: preferenceValue(chain.profile, language, t) },
     { key: 'session.chainLog', value: chain.log },
   ]
+  // A session that starts in SASUSER used no project folder, so the row would
+  // only say "none": leave it out instead of adding a line of noise.
+  return chain.folder === null ? lines.filter((line) => line.key !== 'session.chainFolder') : lines
 }
 
 /**

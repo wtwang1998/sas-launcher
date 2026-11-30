@@ -32,6 +32,7 @@ it('a project card says when its snapshot misses a declared layer', async () => 
     makeView({
       projects: [
         {
+          folder: null,
           startupFile: null,
           startupExposesPath: false,
           startupNeedsMigration: false,
@@ -85,6 +86,7 @@ it('editing a project shows where its preference comes from', async () => {
       configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
       projects: [
         {
+          folder: null,
           startupFile: null,
           startupExposesPath: false,
           startupNeedsMigration: false,
@@ -128,6 +130,7 @@ it('editing a project can turn the environment layer on', async () => {
       configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
       projects: [
         {
+          folder: null,
           startupFile: null,
           startupExposesPath: false,
           startupNeedsMigration: false,
@@ -172,6 +175,7 @@ it('a failed save while editing the card explains itself there', async () => {
       configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
       projects: [
         {
+          folder: null,
           startupFile: null,
           startupExposesPath: false,
           startupNeedsMigration: false,
@@ -231,6 +235,7 @@ it('submitting_default_following_project_sends_null_config', async () => {
     note: null,
     config: null,
     profile: { kind: 'fresh', layers: { interface: true, environment: true, templates: false } },
+    folder: null,
     startupFile: null,
     startupExposesPath: false,
   })
@@ -256,6 +261,7 @@ it('a_typed_startup_file_is_sent_with_the_project', async () => {
     note: null,
     config: null,
     profile: { kind: 'fresh', layers: { interface: true, environment: true, templates: false } },
+    folder: null,
     startupFile: 'D:/项目/setup.sas',
     startupExposesPath: false,
   })
@@ -284,8 +290,36 @@ it('exposing_the_startup_path_is_opt_in_and_travels_with_the_project', async () 
     expect(backend.calls.filter((call) => call.cmd === 'save_project')).toHaveLength(1),
   )
   expect(backend.calls.find((call) => call.cmd === 'save_project')?.args).toMatchObject({
+    folder: null,
     startupFile: 'D:/项目/setup.sas',
     startupExposesPath: true,
+  })
+})
+
+it('a_typed_project_folder_is_sent_and_clears_back_to_sasuser', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
+    sasuser_candidates: () => [],
+  })
+
+  await user.click(await screen.findByRole('button', { name: '新建项目' }))
+  await user.type(screen.getByLabelText(/项目名称/), '项目 A')
+
+  const folder = screen.getByLabelText(/项目文件夹/)
+  expect(folder).toHaveValue('')
+  await user.type(folder, 'D:/项目/分析')
+  expect(folder).toHaveValue('D:/项目/分析')
+
+  await user.click(screen.getByRole('button', { name: '清除' }))
+  expect(screen.getByLabelText(/项目文件夹/)).toHaveValue('')
+
+  await user.type(screen.getByLabelText(/项目文件夹/), 'D:/项目/分析')
+  await user.click(screen.getByRole('button', { name: '保存项目' }))
+  await waitFor(() =>
+    expect(backend.calls.filter((call) => call.cmd === 'save_project')).toHaveLength(1),
+  )
+  expect(backend.calls.find((call) => call.cmd === 'save_project')?.args).toMatchObject({
+    folder: 'D:/项目/分析',
   })
 })
 
@@ -300,6 +334,7 @@ it('a_launch_refused_because_the_file_locates_itself_says_what_to_change', async
           note: null,
           config: null,
           profile: null,
+          folder: null,
           startupFile: 'D:/项目/setup.sas',
           startupExposesPath: false,
           startupNeedsMigration: false,
@@ -329,6 +364,7 @@ it('a_refused_launch_offers_to_migrate_the_startup_script', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: 'D:/项目/setup.sas',
         startupExposesPath: false,
         startupNeedsMigration: true,
@@ -387,6 +423,7 @@ it('a_new_project_inherits_the_detected_user_folder_by_default', async () => {
       path: folder,
       layers: { interface: true, environment: true, templates: false },
     },
+    folder: null,
     startupFile: null,
     startupExposesPath: false,
   })
@@ -531,6 +568,7 @@ it('name_is_required_and_trimmed', async () => {
     note: null,
     config: null,
     profile: { kind: 'fresh', layers: { interface: true, environment: true, templates: false } },
+    folder: null,
     startupFile: null,
     startupExposesPath: false,
   })
@@ -547,11 +585,13 @@ it('batch_launch_sends_selected_ids', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
       },
       {
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -587,6 +627,7 @@ it('a_running_project_is_marked_and_cannot_be_launched_again', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -614,6 +655,7 @@ it('an_idle_project_still_launches_from_its_row', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -660,6 +702,7 @@ it('a_failed_launch_explains_itself_on_the_project_row', async () => {
     note: null,
     config: null,
     profile: null,
+    folder: null,
     startupFile: null,
     startupExposesPath: false,
     startupNeedsMigration: false,
@@ -689,6 +732,7 @@ it('a_failed_batch_marks_each_row_and_leaves_the_page_clear', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -699,6 +743,7 @@ it('a_failed_batch_marks_each_row_and_leaves_the_page_clear', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -736,6 +781,7 @@ it('another_projects_success_keeps_a_rows_error', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -746,6 +792,7 @@ it('another_projects_success_keeps_a_rows_error', async () => {
         note: null,
         config: null,
         profile: null,
+        folder: null,
         startupFile: null,
         startupExposesPath: false,
         startupNeedsMigration: false,
@@ -781,6 +828,7 @@ it('a_failed_delete_keeps_the_confirmation_open_and_says_why', async () => {
     note: null,
     config: null,
     profile: null,
+    folder: null,
     startupFile: null,
     startupExposesPath: false,
     startupNeedsMigration: false,
@@ -841,6 +889,7 @@ const projectRow = (id: string, name: string) => ({
   note: null,
   config: null,
   profile: null,
+  folder: null,
   startupFile: null,
   startupExposesPath: false,
   startupNeedsMigration: false,
@@ -963,7 +1012,6 @@ it('a_failed_launch_stays_on_its_row_and_raises_no_toast', async () => {
   expect(alert.classList.contains('card-notice')).toBe(true)
   expect(document.querySelectorAll('.toast')).toHaveLength(0)
 })
-
 
 it('a_running_project_cannot_be_deleted', async () => {
   const user = userEvent.setup()

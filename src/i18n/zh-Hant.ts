@@ -60,6 +60,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.nameRequired': '請填寫專案名稱',
   'project.note': '備註',
   'project.noteHint': '可補充專案用途或其他說明',
+  'project.folder': '專案資料夾',
+  'project.folderHint':
+    'SAS 啟動時所在的資料夾，也是開啟與另存新檔對話框的起始位置；留空則使用 SASUSER 資料夾',
+  'common.clearFolder': '清除',
   'project.startupFile': '啟動程式碼檔案',
   'project.startupFileHint': 'SAS 啟動時自動執行的 autoexec 檔案，可留空',
   'dialog.browseStartupFile': '選擇檔案…',
@@ -198,6 +202,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.profileIncomplete.one': '還有 {count} 個設定檔沒帶過來，儲存後會補齊',
   'session.profileIncomplete.other': '還有 {count} 個設定檔沒帶過來，儲存後會補齊',
   'session.chainSasuser': 'SASUSER',
+  'session.chainFolder': '專案資料夾',
   'session.chainProfile': '偏好',
   'session.layerInterface': '介面設定',
   'session.layerEnvironment': '環境設定',

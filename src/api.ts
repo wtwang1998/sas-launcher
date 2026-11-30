@@ -57,6 +57,8 @@ export type Project = {
   note: string | null
   config: ConfigRef | null
   profile: ProjectProfile | null
+  /** The project folder SAS starts in; null opens in its own SASUSER folder. */
+  folder: string | null
   /** A project's own autoexec file SAS runs at launch; null when it has none. */
   startupFile: string | null
   /** Whether the launch also tells the session where that file is. */
@@ -75,6 +77,8 @@ export type Chain = {
   encoding: string | null
   locale: string | null
   sasuser: string
+  /** The folder this session actually started in; null when it used SASUSER. */
+  folder: string | null
   profile: ProfileSeed | null
   log: string | null
 }
@@ -176,6 +180,7 @@ export const api = {
     note: string | null,
     config: ConfigRef | null,
     profile: ProfileChoice | null,
+    folder: string | null,
     startupFile: string | null,
     startupExposesPath: boolean,
   ) =>
@@ -185,6 +190,7 @@ export const api = {
       note,
       config,
       profile,
+      folder,
       startupFile,
       startupExposesPath,
     }),

@@ -33,6 +33,7 @@ it('chain_lists_thin_factory_and_effective_options', async () => {
     encoding: 'UTF-8',
     locale: 'zh_CN',
     profile: null,
+    folder: null,
     sasuser: 'C:\\data\\sessions\\s1\\sasuser',
     log: 'C:\\data\\sessions\\s1\\SAS.LOG',
   }

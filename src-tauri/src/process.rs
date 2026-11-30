@@ -60,11 +60,17 @@ pub fn startup_path_file(startup: &Path) -> String {
 /// `-APPEND AUTOEXEC`: on Windows that adds it to the autoexec chain the factory
 /// cfg already declares instead of replacing the site's file. Projects whose
 /// script locates itself get the prelude in front of that file.
+///
+/// `-SASINITIALFOLDER` is the one lever that moves both the session's current
+/// folder and the folder the Open/Save As dialogs start in. Without it SAS falls
+/// back to the SASUSER folder, which is exactly the path users then have to
+/// navigate away from, so it is emitted only when a project names a folder.
 pub fn arguments(
     cfg: &Path,
     sasuser: &Path,
     title: &str,
     altlog_dir: &Path,
+    folder: Option<&Path>,
     startup: Option<&Path>,
     prelude: Option<&Path>,
 ) -> Vec<OsString> {
@@ -81,6 +87,10 @@ pub fn arguments(
         "-LOGPARM".into(),
         "WRITE=IMMEDIATE".into(),
     ];
+    if let Some(folder) = folder {
+        arguments.push("-SASINITIALFOLDER".into());
+        arguments.push(folder.as_os_str().into());
+    }
     if let Some(startup) = startup {
         if let Some(prelude) = prelude {
             arguments.push("-APPEND".into());
@@ -171,6 +181,7 @@ mod tests {
             Path::new(r"C:\用户设置\会话"),
             None,
             None,
+            None,
         );
         assert_eq!(
             arguments,
@@ -198,14 +209,38 @@ mod tests {
     }
 
     #[test]
+    fn arguments_open_the_file_dialogs_in_the_projects_folder() {
+        let cfg = Path::new("C:/配置/sasv9.cfg");
+        let sasuser = Path::new("C:/会话/sasuser");
+        let altlog = Path::new("C:/会话");
+        let folder = Path::new("C:/项目/分析");
+
+        let plain = arguments(cfg, sasuser, "项目一", altlog, None, None, None);
+        let located = arguments(cfg, sasuser, "项目一", altlog, Some(folder), None, None);
+
+        let tail: Vec<String> = located[plain.len()..]
+            .iter()
+            .map(|argument| argument.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            tail,
+            ["-SASINITIALFOLDER", "C:/项目/分析"].map(str::to_owned)
+        );
+        // The folder must not displace the log copy or the window title, and a
+        // project without one stays byte-identical to the old command line.
+        assert_eq!(&located[..plain.len()], plain);
+        assert!(!plain.iter().any(|argument| argument == "-SASINITIALFOLDER"));
+    }
+
+    #[test]
     fn arguments_append_the_projects_startup_file_after_the_log_copy() {
         let cfg = Path::new("C:/用户设置/配置 一/sasv9.cfg");
         let sasuser = Path::new("C:/用户设置/会话/sasuser");
         let altlog = Path::new("C:/用户设置/会话");
         let startup = Path::new("C:/程序/setup.sas");
 
-        let plain = arguments(cfg, sasuser, "项目一", altlog, None, None);
-        let appended = arguments(cfg, sasuser, "项目一", altlog, Some(startup), None);
+        let plain = arguments(cfg, sasuser, "项目一", altlog, None, None, None);
+        let appended = arguments(cfg, sasuser, "项目一", altlog, None, Some(startup), None);
 
         let tail: Vec<String> = appended[plain.len()..]
             .iter()
@@ -231,8 +266,16 @@ mod tests {
         let startup = Path::new("C:/程序/setup.sas");
         let prelude = Path::new("C:/会话/startup-prelude.sas");
 
-        let hidden = arguments(cfg, sasuser, "项目一", altlog, Some(startup), None);
-        let bridged = arguments(cfg, sasuser, "项目一", altlog, Some(startup), Some(prelude));
+        let hidden = arguments(cfg, sasuser, "项目一", altlog, None, Some(startup), None);
+        let bridged = arguments(
+            cfg,
+            sasuser,
+            "项目一",
+            altlog,
+            None,
+            Some(startup),
+            Some(prelude),
+        );
 
         let tail = |arguments: &[OsString], from: usize| -> Vec<String> {
             arguments[from..]

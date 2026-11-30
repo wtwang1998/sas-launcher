@@ -58,6 +58,10 @@ export const messages = {
   'project.nameRequired': 'Enter a project name',
   'project.note': 'Notes',
   'project.noteHint': 'Add a purpose or other details',
+  'project.folder': 'Project folder',
+  'project.folderHint':
+    'Folder SAS starts in and the one its Open and Save As dialogs open in. Leave it empty to use the SASUSER folder',
+  'common.clearFolder': 'Clear',
   'project.startupFile': 'Startup code file',
   'project.startupFileHint': 'Autoexec file SAS runs at launch. Leave it empty to run none',
   'dialog.browseStartupFile': 'Choose file…',
@@ -206,6 +210,7 @@ export const messages = {
   'session.profileIncomplete.one': 'Missing {count} settings file; saving fills it in',
   'session.profileIncomplete.other': 'Missing {count} settings files; saving fills them in',
   'session.chainSasuser': 'SASUSER',
+  'session.chainFolder': 'Project folder',
   'session.chainProfile': 'Preference',
   'session.layerInterface': 'Interface settings',
   'session.layerEnvironment': 'Environment settings',

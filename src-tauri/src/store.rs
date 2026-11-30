@@ -86,6 +86,10 @@ pub struct Project {
     /// programs the Enhanced Editor submits.
     #[serde(default)]
     pub startup_exposes_path: bool,
+    /// The project folder SAS starts in: its current folder and the folder the
+    /// file dialogs open in. Absent leaves SAS in its own SASUSER folder.
+    #[serde(default)]
+    pub folder: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -775,6 +779,32 @@ mod tests {
     }
 
     #[test]
+    fn a_project_saved_before_the_folder_existed_loads_without_one() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(temp.path().join("data")).unwrap();
+        let id = Uuid::new_v4();
+        fs::write(
+            store.data_dir().join("projects.json"),
+            format!(r#"[{{"id":"{id}","name":"Old project"}}]"#),
+        )
+        .unwrap();
+        store.reload().unwrap();
+        assert_eq!(store.projects().len(), 1);
+        assert!(store.projects()[0].folder.is_none());
+
+        let expected = temp.path().join("project");
+        fs::create_dir(&expected).unwrap();
+        let mut project = store.projects()[0].clone();
+        project.folder = Some(expected.clone());
+        store.save_project(project).unwrap();
+        store.reload().unwrap();
+        assert_eq!(
+            store.projects()[0].folder.as_deref(),
+            Some(expected.as_path())
+        );
+    }
+
+    #[test]
     fn archives_legacy_entries_once_and_keeps_webview_profile() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("data");
@@ -878,6 +908,7 @@ mod tests {
                     layers: Layers::DEFAULT,
                     fresh: false,
                 }),
+                folder: None,
                 startup_file: None,
                 startup_exposes_path: false,
             }],

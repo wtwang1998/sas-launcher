@@ -265,6 +265,7 @@ export function App() {
           next.note.trim() || null,
           next.config,
           profileChoiceFor(project, next.profile),
+          next.folder.trim() || null,
           next.startupFile.trim() || null,
           next.startupExposesPath,
         ),
@@ -351,6 +352,17 @@ export function App() {
       })
       if (typeof picked !== 'string' || !picked) return
       setDraft((current) => (current ? { ...current, startupFile: picked } : current))
+    } catch (failure) {
+      setNotice({ tone: 'error', target: 'form', error: failure })
+    }
+  }
+
+  /** The project folder stays typeable; picking one only fills the field in. */
+  async function browseProjectFolder() {
+    try {
+      const picked = await open({ directory: true, title: t('dialog.browseFolder') })
+      if (typeof picked !== 'string' || !picked) return
+      setDraft((current) => (current ? { ...current, folder: picked } : current))
     } catch (failure) {
       setNotice({ tone: 'error', target: 'form', error: failure })
     }
@@ -626,6 +638,7 @@ export function App() {
                 notice={notice}
                 onDismissNotice={dismissNotice}
                 onBrowseProfile={() => void browseProfile()}
+                onBrowseFolder={() => void browseProjectFolder()}
                 onBrowseStartupFile={() => void browseStartupFile()}
                 onMigrateStartup={(projectId) => void migrateStartup(projectId)}
                 busy={busy}

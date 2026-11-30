@@ -109,6 +109,36 @@
     "es": "No se encontró la configuración de usuario.",
     "fr": "La configuration utilisateur est introuvable."
   },
+  "folderMissing": {
+    "zh-Hans": "项目文件夹不存在，请重新选择文件夹后再保存。",
+    "en": "The project folder does not exist. Choose a folder again before saving.",
+    "zh-Hant": "專案資料夾不存在，請重新選擇資料夾後再儲存。",
+    "ja": "プロジェクトフォルダが存在しません。保存する前にフォルダを選び直してください。",
+    "ko": "프로젝트 폴더가 없습니다. 저장하기 전에 폴더를 다시 선택하세요.",
+    "de": "Der Projektordner existiert nicht. Wählen Sie ihn vor dem Speichern erneut aus.",
+    "es": "La carpeta del proyecto no existe. Vuelva a elegirla antes de guardar.",
+    "fr": "Le dossier du projet n’existe pas. Choisissez-le à nouveau avant d’enregistrer."
+  },
+  "folderNotAbsolute": {
+    "zh-Hans": "项目文件夹需要一个绝对路径。",
+    "en": "The project folder needs an absolute path.",
+    "zh-Hant": "專案資料夾需要絕對路徑。",
+    "ja": "プロジェクトフォルダには絶対パスが必要です。",
+    "ko": "프로젝트 폴더는 절대 경로여야 합니다.",
+    "de": "Der Projektordner muss ein absoluter Pfad sein.",
+    "es": "La carpeta del proyecto debe ser una ruta absoluta.",
+    "fr": "Le dossier du projet doit être un chemin absolu."
+  },
+  "folderUnavailable": {
+    "zh-Hans": "项目文件夹已不存在，本次会话在 SAS 自己的 SASUSER 文件夹中启动。",
+    "en": "The project folder no longer exists, so this session started in SAS's own SASUSER folder.",
+    "zh-Hant": "專案資料夾已不存在，本次工作階段在 SAS 自己的 SASUSER 資料夾中啟動。",
+    "ja": "プロジェクトフォルダが存在しないため、このセッションは SAS 自身の SASUSER フォルダで開始しました。",
+    "ko": "프로젝트 폴더가 더 이상 없어 이 세션은 SAS 자체의 SASUSER 폴더에서 시작되었습니다.",
+    "de": "Der Projektordner existiert nicht mehr, daher startete diese Sitzung in SAS’ eigenem SASUSER-Ordner.",
+    "es": "La carpeta del proyecto ya no existe, así que esta sesión se inició en la propia carpeta SASUSER de SAS.",
+    "fr": "Le dossier du projet n’existe plus : cette session a démarré dans le dossier SASUSER de SAS."
+  },
   "startupFileMissing": {
     "zh-Hans": "项目的启动代码文件不存在，请重新选择文件后再启动。",
     "en": "The project's startup code file is missing. Choose a file again before launching.",

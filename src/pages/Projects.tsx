@@ -14,6 +14,7 @@ export type ProjectsProps = {
   draft: ProjectDraft | null
   profileCandidates: SasuserCandidate[]
   onBrowseProfile: () => void
+  onBrowseFolder: () => void
   onBrowseStartupFile: () => void
   busy: boolean
   notice: Notice | null
@@ -36,6 +37,7 @@ export function Projects({
   draft,
   profileCandidates,
   onBrowseProfile,
+  onBrowseFolder,
   onBrowseStartupFile,
   busy,
   notice,
@@ -128,6 +130,7 @@ export function Projects({
             onCancel={() => onDraft(null)}
             onCreateConfiguration={() => onCreateConfiguration(draft)}
             onBrowseProfile={onBrowseProfile}
+            onBrowseFolder={onBrowseFolder}
             onBrowseStartupFile={onBrowseStartupFile}
             onSubmit={(next) => void onSaveProject(next)}
             notice={
@@ -207,6 +210,7 @@ export function Projects({
                 note: project.note ?? '',
                 config: project.config,
                 profile: profileDraftFrom(project.profile),
+                folder: project.folder ?? '',
                 startupFile: project.startupFile ?? '',
                 startupExposesPath: project.startupExposesPath,
               })
@@ -237,6 +241,7 @@ export function Projects({
                 onCancel={() => onDraft(null)}
                 onCreateConfiguration={() => onCreateConfiguration(draft)}
                 onBrowseProfile={onBrowseProfile}
+                onBrowseFolder={onBrowseFolder}
                 onBrowseStartupFile={onBrowseStartupFile}
                 startupNeedsMigration={
                   view.projects.find((project) => project.id === draft.id)?.startupNeedsMigration ??
