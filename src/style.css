@@ -6,6 +6,12 @@
   --fs-entry: 13px;
   --fs-evidence: 12px;
   --fs-label: 11px;
+  /* 动效只走这四个令牌。src/lib/motion.ts 存同一组毫秒数，供 JS 等动画
+     结束时使用；motion.test.ts 比对两边，改一处漏一处会红。 */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-dialog: 140ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light dark;
   font:
     14px / 1.55 "Segoe UI Variable",
@@ -328,6 +334,62 @@ h2 {
   align-items: center;
   gap: 13px;
   padding: 13px 15px;
+}
+.project-summary {
+  /* 标题按钮的 ::after 会铺满这一行，让图标、标题、标签与空白都成为命中区。 */
+  position: relative;
+  border-radius: 11px 11px 0 0;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.project-card:not(.is-open) .project-summary {
+  border-radius: 11px;
+}
+.project-summary:hover {
+  background: var(--hover-soft);
+}
+.project-summary > .project-checkbox,
+.project-summary > .card-actions {
+  /* 抬到覆盖层之上：勾选、编辑、删除、启动都不该顺手展开表单。 */
+  position: relative;
+  z-index: 1;
+}
+.card-title {
+  font-size: 15px;
+}
+.project-toggle {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.project-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.project-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+.project-chevron.expanded {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+/* 打开时左侧一道浅色竖线，不重新描边整张卡。 */
+.project-card.is-open {
+  box-shadow:
+    inset 3px 0 0 var(--accent-line),
+    0 1px 2px var(--shadow-panel);
 }
 .card-icon {
   display: grid;
@@ -675,8 +737,15 @@ details[open] .disclosure {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .toast {
-    animation: none;
+  /* 只留 1ms 而不是 none：动画几乎瞬时完成，但 transitionend 仍会派发，
+     等过渡结束的收起逻辑不必再走另一条分支。 */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -893,11 +962,12 @@ details[open] .disclosure {
   }
 }
 
-.inline-project-editor {
+/* 边框与内边距放在内容层：外层只负责收放高度，收到底时不会留下一条线。 */
+.inline-project-editor-content {
   border-top: 1px solid var(--line);
   padding: 14px 15px;
 }
-.inline-project-editor h3 {
+.inline-project-editor-content h3 {
   margin: 0 0 10px;
   font-size: 14px;
 }
@@ -2081,4 +2151,25 @@ details[open] .disclosure {
 }
 .config-row.tile .chips {
   gap: 5px;
+}
+
+/* ---------- 展开与收起 ---------- */
+/* 高度未知也能动画：网格行 0fr ↔ 1fr，外层定高度，内层裁切并淡入淡出。
+   0fr 时内容高度归零，因此收起的最后一帧不会留下一条边框。 */
+.collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-base) var(--motion-ease);
+}
+.collapsible[data-state="open"] {
+  grid-template-rows: 1fr;
+}
+.collapsible-clip {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.collapsible[data-state="open"] .collapsible-clip {
+  opacity: 1;
 }

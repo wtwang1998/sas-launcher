@@ -85,6 +85,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.deleteTitle': '프로젝트 삭제',
   'project.deletePrompt': '프로젝트 "{name}"을(를) 삭제할까요?',
   'project.deleteNamed': '{name} 삭제',
+  'project.expandNamed': '{name} 펼치기',
+  'project.collapseNamed': '{name} 접기',
   'project.editNamed': '{name} 편집',
   'project.selectNamed': '프로젝트 {name} 선택',
   'notice.projectSaved': '프로젝트를 저장했습니다.',

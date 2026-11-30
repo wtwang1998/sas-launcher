@@ -911,7 +911,8 @@ it('a_saved_project_reports_on_the_page_once_the_form_closes', async () => {
   const status = await screen.findByRole('status')
   expect(status).toHaveTextContent('项目已保存')
   expect(status.classList.contains('page-notice')).toBe(true)
-  expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument()
+  // 表单收起要播完动画才卸载，所以“已经看不见”是异步成立的。
+  await waitFor(() => expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument())
 })
 
 const projectRow = (id: string, name: string) => ({
@@ -1121,4 +1122,124 @@ it('a_running_project_locks_the_profile_choice_but_not_the_name', async () => {
   expect(screen.getByRole('checkbox', { name: /^ODS 模板/ })).toBeDisabled()
   expect(screen.getByLabelText(/项目名称/)).toBeEnabled()
   expect(screen.getByRole('button', { name: '保存项目' })).toBeEnabled()
+})
+
+function nameFields() {
+  return document.querySelectorAll('.inline-project-editor-content input[name="name"]')
+}
+
+it('clicking_a_project_row_opens_its_form_and_clicking_it_again_closes_it', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A')],
+    }),
+    { sasuser_candidates: () => [] },
+  )
+
+  const open = await screen.findByRole('button', { name: '展开 项目 A' })
+  expect(open).toHaveAttribute('aria-expanded', 'false')
+
+  await user.click(open)
+
+  expect(await screen.findByLabelText(/项目名称/)).toHaveDisplayValue('项目 A')
+  // 标题与铅笔是同一个开关的两个入口，状态必须一致。
+  const collapse = screen.getByRole('button', { name: '收起 项目 A' })
+  expect(collapse).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: '编辑 项目 A' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+
+  await user.click(collapse)
+
+  expect(collapse).toHaveAttribute('aria-expanded', 'false')
+  await waitFor(() => expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument())
+  expect(screen.getByRole('button', { name: '展开 项目 A' })).toHaveFocus()
+})
+
+it('opening_another_project_closes_the_one_before_it', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A'), projectRow('p2', '项目 B')],
+    }),
+    { sasuser_candidates: () => [] },
+  )
+
+  await user.click(await screen.findByRole('button', { name: '展开 项目 A' }))
+  expect(await screen.findByLabelText(/项目名称/)).toHaveDisplayValue('项目 A')
+
+  await user.click(screen.getByRole('button', { name: '展开 项目 B' }))
+
+  // 单开手风琴：那张卡收起要播完动画，所以同一时刻会短暂存在两份表单。
+  await waitFor(() => expect(nameFields()).toHaveLength(1))
+  expect(screen.getByLabelText(/项目名称/)).toHaveDisplayValue('项目 B')
+  expect(screen.getByRole('button', { name: '展开 项目 A' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+})
+
+it('collapsing_a_row_throws_away_the_unsaved_edits', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A')],
+    }),
+    { sasuser_candidates: () => [] },
+  )
+
+  await user.click(await screen.findByRole('button', { name: '展开 项目 A' }))
+  const name = await screen.findByLabelText(/项目名称/)
+  await user.clear(name)
+  await user.type(name, '改过的名字')
+  expect(name).toHaveDisplayValue('改过的名字')
+
+  await user.click(screen.getByRole('button', { name: '收起 项目 A' }))
+  await waitFor(() => expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument())
+
+  await user.click(screen.getByRole('button', { name: '展开 项目 A' }))
+  expect(await screen.findByLabelText(/项目名称/)).toHaveDisplayValue('项目 A')
+})
+
+it('cancelling_from_the_form_returns_focus_to_the_row_toggle', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A')],
+    }),
+    { sasuser_candidates: () => [] },
+  )
+
+  await user.click(await screen.findByRole('button', { name: '展开 项目 A' }))
+  await screen.findByLabelText(/项目名称/)
+
+  await user.click(screen.getByRole('button', { name: '取消' }))
+
+  await waitFor(() => expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument())
+  expect(screen.getByRole('button', { name: '展开 项目 A' })).toHaveFocus()
+})
+
+it('the_row_checkbox_selects_without_opening_the_form', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A')],
+    }),
+    { sasuser_candidates: () => [] },
+  )
+
+  await user.click(await screen.findByRole('checkbox', { name: '选择项目 项目 A' }))
+
+  expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '展开 项目 A' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
 })

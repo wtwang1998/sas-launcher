@@ -1,8 +1,9 @@
-import { Folders, Pencil, Play, Trash2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronDown, Folders, Pencil, Play, Trash2 } from 'lucide-react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 import type { Config, Project } from '../api'
 import { configLabel } from '../lib/config'
 import { Chips } from './Chips'
+import { Collapsible } from './Collapsible'
 import { pluralKey } from '../i18n'
 import { useI18n } from '../i18n/provider'
 
@@ -14,7 +15,7 @@ export function ProjectCard({
   checked,
   editing,
   onCheck,
-  onEdit,
+  onToggle,
   onDelete,
   onLaunch,
   notice,
@@ -28,7 +29,8 @@ export function ProjectCard({
   checked: boolean
   editing: boolean
   onCheck: () => void
-  onEdit: () => void
+  /** Opens the form under this card, or closes it when it is already open. */
+  onToggle: () => void
   onDelete: () => void
   onLaunch: () => void
   /** A result about this project, shown under its summary either way. */
@@ -36,8 +38,29 @@ export function ProjectCard({
   children?: ReactNode
 }) {
   const { language, t } = useI18n()
+  const editorId = useId()
+  const cardRef = useRef<HTMLElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(editing)
+
+  // 收起会卸载焦点所在的表单（取消、保存成功都走这条路），所以把焦点还给
+  // 行上的开关。别人抢走焦点时不插手：切到另一张卡时焦点已经在那一行。
+  useEffect(() => {
+    if (wasEditing.current && !editing) {
+      const active = document.activeElement
+      if (!active || active === document.body || cardRef.current?.contains(active)) {
+        toggleRef.current?.focus({ preventScroll: true })
+      }
+    }
+    wasEditing.current = editing
+  }, [editing])
+
   return (
-    <article className="panel project-card">
+    <article
+      ref={cardRef}
+      className={`panel project-card${editing ? ' is-open' : ''}`.trim()}
+      data-editing={editing}
+    >
       <div className="project-summary">
         <input
           type="checkbox"
@@ -51,7 +74,21 @@ export function ProjectCard({
           <Folders size={20} strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className="card-info">
-          <h2>{project.name}</h2>
+          <h2 className="card-title">
+            <button
+              ref={toggleRef}
+              type="button"
+              className="project-toggle"
+              aria-expanded={editing}
+              aria-controls={editing ? editorId : undefined}
+              aria-label={t(editing ? 'project.collapseNamed' : 'project.expandNamed', {
+                name: project.name,
+              })}
+              onClick={onToggle}
+            >
+              {project.name}
+            </button>
+          </h2>
           <div className="card-meta">
             {config ? (
               <>
@@ -71,6 +108,11 @@ export function ProjectCard({
             </p>
           )}
         </div>
+        <ChevronDown
+          size={16}
+          className={`project-chevron${editing ? ' expanded' : ''}`}
+          aria-hidden="true"
+        />
         <div className="card-actions">
           <button
             type="button"
@@ -78,7 +120,7 @@ export function ProjectCard({
             aria-label={t('project.editNamed', { name: project.name })}
             aria-expanded={editing}
             disabled={busy}
-            onClick={onEdit}
+            onClick={onToggle}
           >
             <Pencil size={16} aria-hidden="true" />
           </button>
@@ -103,7 +145,9 @@ export function ProjectCard({
         </div>
       </div>
       {notice}
-      {editing && <div className="inline-project-editor">{children}</div>}
+      <Collapsible open={editing} id={editorId} className="inline-project-editor">
+        {children ? <div className="inline-project-editor-content">{children}</div> : null}
+      </Collapsible>
     </article>
   )
 }

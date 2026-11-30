@@ -1,6 +1,7 @@
 import { FolderPlus, Play, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Project, SasuserCandidate, View } from '../api'
+import { Collapsible } from '../components/Collapsible'
 import { NoticeBanner } from '../components/Notice'
 import { ProjectCard } from '../components/ProjectCard'
 import { type ProjectDraft, ProjectForm } from '../components/ProjectForm'
@@ -55,6 +56,7 @@ export function Projects({
 }: ProjectsProps) {
   const t = useT()
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set())
+  const newProjectButton = useRef<HTMLButtonElement>(null)
   const selected = view.projects
     .filter((project) => checked.has(project.id))
     .map((project) => project.id)
@@ -88,6 +90,36 @@ export function Projects({
   }
 
   const newProjectOpen = draft !== null && draft.id === null
+  // 新建面板收起后（取消、保存成功），焦点回到打开它的按钮；别人抢走焦点
+  // 时不插手，例如直接点了另一张项目卡。
+  const wasNewProjectOpen = useRef(newProjectOpen)
+  useEffect(() => {
+    if (wasNewProjectOpen.current && !newProjectOpen) {
+      const active = document.activeElement
+      if (!active || active === document.body) {
+        newProjectButton.current?.focus({ preventScroll: true })
+      }
+    }
+    wasNewProjectOpen.current = newProjectOpen
+  }, [newProjectOpen])
+
+  /** 点行就展开那一行的表单；再点同一行收回。单开手风琴。 */
+  function toggleEditor(project: Project) {
+    if (draft?.id === project.id) {
+      onDraft(null)
+      return
+    }
+    onDraft({
+      id: project.id,
+      name: project.name,
+      note: project.note ?? '',
+      config: project.config,
+      profile: profileDraftFrom(project.profile),
+      folder: project.folder ?? '',
+      startupFile: project.startupFile ?? '',
+      startupExposesPath: project.startupExposesPath,
+    })
+  }
 
   return (
     <>
@@ -98,6 +130,7 @@ export function Projects({
         </div>
         <button
           type="button"
+          ref={newProjectButton}
           className="button primary"
           disabled={busy || newProjectOpen}
           onClick={() => onNewProject()}
@@ -116,37 +149,39 @@ export function Projects({
         />
       )}
 
-      {draft && draft.id === null && (
-        <section className="panel edit-panel">
-          <h2>{t('project.newProject')}</h2>
-          <ProjectForm
-            draft={draft}
-            configs={view.configs}
-            defaultConfig={view.defaultConfig}
-            profileCandidates={profileCandidates}
-            busy={busy}
-            submitLabel={t('project.saveProject')}
-            onChange={onDraft}
-            onCancel={() => onDraft(null)}
-            onCreateConfiguration={() => onCreateConfiguration(draft)}
-            onBrowseProfile={onBrowseProfile}
-            onBrowseFolder={onBrowseFolder}
-            onBrowseStartupFile={onBrowseStartupFile}
-            onSubmit={(next) => void onSaveProject(next)}
-            notice={
-              notice?.target === 'form' ? (
-                <NoticeBanner
-                  notice={notice}
-                  onDismiss={onDismissNotice}
-                  onRetry={() => void onSaveProject(draft)}
-                  onMigrateStartup={onMigrateStartup}
-                  className="form-notice"
-                />
-              ) : null
-            }
-          />
-        </section>
-      )}
+      <Collapsible open={newProjectOpen} className="new-project-slot">
+        {draft && draft.id === null ? (
+          <section className="panel edit-panel">
+            <h2>{t('project.newProject')}</h2>
+            <ProjectForm
+              draft={draft}
+              configs={view.configs}
+              defaultConfig={view.defaultConfig}
+              profileCandidates={profileCandidates}
+              busy={busy}
+              submitLabel={t('project.saveProject')}
+              onChange={onDraft}
+              onCancel={() => onDraft(null)}
+              onCreateConfiguration={() => onCreateConfiguration(draft)}
+              onBrowseProfile={onBrowseProfile}
+              onBrowseFolder={onBrowseFolder}
+              onBrowseStartupFile={onBrowseStartupFile}
+              onSubmit={(next) => void onSaveProject(next)}
+              notice={
+                notice?.target === 'form' ? (
+                  <NoticeBanner
+                    notice={notice}
+                    onDismiss={onDismissNotice}
+                    onRetry={() => void onSaveProject(draft)}
+                    onMigrateStartup={onMigrateStartup}
+                    className="form-notice"
+                  />
+                ) : null
+              }
+            />
+          </section>
+        ) : null}
+      </Collapsible>
 
       {view.projects.length > 0 && (
         <div className="batch-bar">
@@ -203,18 +238,7 @@ export function Projects({
             checked={checked.has(project.id)}
             editing={editing(project)}
             onCheck={() => toggle(project.id)}
-            onEdit={() =>
-              onDraft({
-                id: project.id,
-                name: project.name,
-                note: project.note ?? '',
-                config: project.config,
-                profile: profileDraftFrom(project.profile),
-                folder: project.folder ?? '',
-                startupFile: project.startupFile ?? '',
-                startupExposesPath: project.startupExposesPath,
-              })
-            }
+            onToggle={() => toggleEditor(project)}
             onDelete={() => void onDeleteProject(project.id)}
             onLaunch={() => void onLaunchProject(project.id)}
             notice={
