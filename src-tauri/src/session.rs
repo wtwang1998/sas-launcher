@@ -1,7 +1,7 @@
 use crate::{
     issue::{FailureNote, Issue},
     process::{self, ProcessIdentity, Status as Probe},
-    profile::{copy_profile, regular_directory, verify_writable},
+    profile::{Layers, copy_profile, regular_directory, verify_writable},
     store::{read_json, write_json},
 };
 use serde::{Deserialize, Serialize};
@@ -66,6 +66,12 @@ pub struct Record {
     /// Catalogs the launch copied into `sasuser`; empty for a fresh environment.
     #[serde(default)]
     pub profile_files: Vec<String>,
+    /// The preference layers the launch seeded. Capture on exit copies these,
+    /// not the project's current layers: editing a project while its session
+    /// runs must not reshape the snapshot that session produces. Absent in
+    /// manifests written before the field existed.
+    #[serde(default)]
+    pub profile_layers: Option<Layers>,
     pub thin_cfg: Option<PathBuf>,
     pub factory_cfg: PathBuf,
     pub encoding: Option<String>,
@@ -98,6 +104,9 @@ pub struct LaunchRequest {
     pub folder: Option<PathBuf>,
     /// Snapshot directory whose catalog files seed the new sasuser folder.
     pub profile: Option<PathBuf>,
+    /// The layers the project declared for this launch, recorded so the capture
+    /// on exit uses the layers the session actually started with.
+    pub layers: Layers,
     /// The project's own autoexec file, appended to the site's autoexec chain.
     pub startup: Option<PathBuf>,
     /// Whether the session is told where that file is (`SAS_EXECFILEPATH`).
@@ -160,6 +169,16 @@ fn is_exited(status: Status) -> bool {
         status,
         Status::Exited | Status::Setup | Status::CleanupPending
     )
+}
+
+/// The layers a launch seeded. New records carry them; a manifest written
+/// before the field existed falls back to the project's current layers, which
+/// is what the capture used before the launch recorded anything.
+fn launched_layers(record: &Record, data_dir: &Path, project: Uuid) -> Option<Layers> {
+    match record.profile_layers {
+        Some(layers) => Some(layers),
+        None => crate::store::project_layers(data_dir, project),
+    }
 }
 
 /// The project a session belongs to, if it is a project launch at all.
@@ -272,6 +291,7 @@ impl Sessions {
             sasuser: sasuser.clone(),
             sasuser_writable: false,
             profile_files: Vec::new(),
+            profile_layers: request.profile.as_ref().map(|_| request.layers),
             thin_cfg: request.thin_cfg.clone(),
             factory_cfg: request.factory_cfg.clone(),
             encoding: Some(request.encoding.clone()),
@@ -496,7 +516,7 @@ impl Sessions {
             // that ends through the window button never reports one, and those
             // catalogs are the only copy of the settings the user tuned.
             if let Some(project) = project_of(&record)
-                && let Some(layers) = crate::store::project_layers(&self.data_dir(), project)
+                && let Some(layers) = launched_layers(&record, &self.data_dir(), project)
                 && crate::profile::carries_preference(&record.sasuser, layers)
             {
                 match crate::store::capture_project_profile(
@@ -570,6 +590,7 @@ impl Sessions {
             sasuser: directory.join(SASUSER),
             sasuser_writable: false,
             profile_files: Vec::new(),
+            profile_layers: None,
             thin_cfg: request.thin_cfg,
             factory_cfg: request.factory_cfg.unwrap_or_default(),
             encoding: request.encoding,
@@ -746,6 +767,7 @@ mod tests {
             sasuser: directory.join("sasuser"),
             sasuser_writable: true,
             profile_files: Vec::new(),
+            profile_layers: None,
             thin_cfg: None,
             factory_cfg: PathBuf::from(r"C:\SAS\sasv9.cfg"),
             encoding: Some("utf-8".into()),
@@ -1029,6 +1051,149 @@ mod tests {
             b"settings"
         );
         assert!(!snapshot.join("regstry.sas7bitm").exists());
+    }
+
+    #[test]
+    fn a_manifest_written_before_layers_were_recorded_still_loads() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("v4/sessions");
+        let id = Uuid::new_v4();
+        let manifest = test_manifest(&root, id, Purpose::Project { id: None }, Status::Exited, 5);
+        let mut value = serde_json::to_value(&manifest).unwrap();
+        value.as_object_mut().unwrap().remove("profileLayers");
+        let record: Record = serde_json::from_value(value).unwrap();
+        assert_eq!(record.profile_layers, None);
+    }
+
+    #[test]
+    fn an_exited_session_captures_the_layers_its_launch_declared() {
+        let temp = tempfile::tempdir().unwrap();
+        let data = temp.path().join("v4");
+        let root = data.join("sessions");
+        fs::create_dir_all(&root).unwrap();
+        let project = Uuid::new_v4();
+        // The project asks for the interface layer now; the session was launched
+        // while templates were declared. The capture follows the launch.
+        seeded_project(
+            &data,
+            project,
+            Some(crate::store::ProjectProfile {
+                revision: None,
+                origin: None,
+                layers: crate::profile::Layers {
+                    interface: true,
+                    environment: false,
+                    templates: false,
+                },
+                fresh: true,
+            }),
+        );
+        let id = Uuid::new_v4();
+        let mut manifest = test_manifest(
+            &root,
+            id,
+            Purpose::Project { id: Some(project) },
+            Status::Exited,
+            5,
+        );
+        manifest.record.profile_layers = Some(crate::profile::Layers {
+            interface: false,
+            environment: false,
+            templates: true,
+        });
+        write_json(&root.join(id.to_string()).join("manifest.json"), &manifest).unwrap();
+        let sasuser = manifest.record.sasuser.clone();
+        fs::create_dir_all(&sasuser).unwrap();
+        fs::write(sasuser.join("profile.sas7bcat"), b"interface").unwrap();
+        fs::write(sasuser.join("templat.sas7bitm"), b"templates").unwrap();
+
+        let mut sessions = Sessions::new(root);
+        assert!(sessions.sweep(), "the launch layers drive the capture");
+
+        let stored: Vec<crate::store::Project> = read_json(&data.join("projects.json")).unwrap();
+        let revision = stored[0]
+            .profile
+            .as_ref()
+            .and_then(|profile| profile.revision)
+            .unwrap();
+        let snapshot = data
+            .join("projects")
+            .join(project.to_string())
+            .join("profile")
+            .join(revision.to_string());
+        assert_eq!(
+            fs::read(snapshot.join("templat.sas7bitm")).unwrap(),
+            b"templates"
+        );
+        assert!(
+            !snapshot.join("profile.sas7bcat").exists(),
+            "the layer the project asks for now must not leak into the capture"
+        );
+    }
+
+    #[test]
+    fn an_exited_session_from_before_layers_were_recorded_uses_the_project_layers() {
+        let temp = tempfile::tempdir().unwrap();
+        let data = temp.path().join("v4");
+        let root = data.join("sessions");
+        fs::create_dir_all(&root).unwrap();
+        let project = Uuid::new_v4();
+        // A manifest written before the launch recorded its layers has only the
+        // catalogs that were copied. Those under-report what the session can
+        // teach us, so the capture falls back to the project's layers — the
+        // behavior it had before the field existed.
+        seeded_project(
+            &data,
+            project,
+            Some(crate::store::ProjectProfile {
+                revision: None,
+                origin: None,
+                layers: crate::profile::Layers {
+                    interface: false,
+                    environment: true,
+                    templates: false,
+                },
+                fresh: true,
+            }),
+        );
+        let id = Uuid::new_v4();
+        let mut manifest = test_manifest(
+            &root,
+            id,
+            Purpose::Project { id: Some(project) },
+            Status::Exited,
+            5,
+        );
+        manifest.record.profile_layers = None;
+        manifest.record.profile_files = vec!["profile.sas7bcat".into()];
+        write_json(&root.join(id.to_string()).join("manifest.json"), &manifest).unwrap();
+        let sasuser = manifest.record.sasuser.clone();
+        fs::create_dir_all(&sasuser).unwrap();
+        fs::write(sasuser.join("profile.sas7bcat"), b"interface").unwrap();
+        fs::write(sasuser.join("regstry.sas7bitm"), b"environment").unwrap();
+
+        let mut sessions = Sessions::new(root);
+        assert!(sessions.sweep(), "the project layers drive the capture");
+
+        let stored: Vec<crate::store::Project> = read_json(&data.join("projects.json")).unwrap();
+        let revision = stored[0]
+            .profile
+            .as_ref()
+            .and_then(|profile| profile.revision)
+            .unwrap();
+        let snapshot = data
+            .join("projects")
+            .join(project.to_string())
+            .join("profile")
+            .join(revision.to_string());
+        assert_eq!(
+            fs::read(snapshot.join("regstry.sas7bitm")).unwrap(),
+            b"environment"
+        );
+        assert!(
+            !snapshot.join("profile.sas7bcat").exists(),
+            "the copied catalogs must not narrow the capture to what they cover"
+        );
     }
 
     #[test]

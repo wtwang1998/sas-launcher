@@ -473,6 +473,7 @@ mod tests {
             sasuser,
             sasuser_writable: false,
             profile_files: Vec::new(),
+            profile_layers: None,
             thin_cfg: None,
             factory_cfg: temp.path().join("missing-sasv9.cfg"),
             encoding: Some("utf-8".into()),
@@ -518,6 +519,7 @@ mod tests {
             sasuser: temp.path().join("sasuser"),
             sasuser_writable: true,
             profile_files: Vec::new(),
+            profile_layers: None,
             thin_cfg: None,
             factory_cfg: temp.path().join("sasv9.cfg"),
             encoding: Some("utf-8".into()),
@@ -589,6 +591,7 @@ mod tests {
             folder_unavailable: None,
             failure: None,
             profile_files: vec!["profile.sas7bcat".into(), "regstry.sas7bitm".into()],
+            profile_layers: None,
         };
 
         let json = serde_json::to_value(build_session_view(&app, &record)).unwrap();

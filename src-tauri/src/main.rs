@@ -73,6 +73,8 @@ struct Resolved {
     startup: Option<PathBuf>,
     /// Whether the launch tells the session where that file is.
     startup_exposes_path: bool,
+    /// The preference layers this launch seeds; only `resolved_for` fills them.
+    layers: Layers,
 }
 
 #[derive(Serialize)]
@@ -227,6 +229,7 @@ impl App {
                     folder: None,
                     startup: None,
                     startup_exposes_path: false,
+                    layers: Layers::default(),
                 })
             }
         }
@@ -251,6 +254,7 @@ impl App {
             folder: None,
             startup: None,
             startup_exposes_path: false,
+            layers: Layers::default(),
         })
     }
 
@@ -279,6 +283,7 @@ impl App {
             locale: resolved.locale.clone(),
             folder: resolved.folder,
             profile: resolved.profile,
+            layers: resolved.layers,
             startup: resolved.startup,
             expose_startup_path: resolved.startup_exposes_path,
             exe,
@@ -480,6 +485,7 @@ impl App {
             folder: None,
             startup: None,
             startup_exposes_path: false,
+            layers: Layers::default(),
         };
         self.launch(resolved, config.name.clone(), Purpose::Setup { config: id })?;
         Ok(())
@@ -500,6 +506,10 @@ impl App {
         if project.profile.is_some() {
             resolved.profile = self.store.project_profile_source(project);
         }
+        resolved.layers = project
+            .profile
+            .as_ref()
+            .map_or(Layers::default(), |profile| profile.layers);
         resolved.startup = validate_startup_file(project.startup_file.clone())?;
         resolved.folder = project.folder.clone();
         ensure_startup_path_available(resolved.startup.as_deref(), project.startup_exposes_path)?;
@@ -1778,6 +1788,7 @@ mod tests {
             sasuser: directory.join("sasuser"),
             sasuser_writable: true,
             profile_files: Vec::new(),
+            profile_layers: None,
             thin_cfg: None,
             factory_cfg: PathBuf::from(r"C:\SAS\sasv9.cfg"),
             encoding: Some("UTF-8".into()),
