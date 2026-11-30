@@ -630,93 +630,95 @@ export function App() {
               </p>
             )}
 
-            {view && page === 'projects' && (
-              <Projects
-                view={view}
-                draft={draft}
-                profileCandidates={profileCandidates}
-                notice={notice}
-                onDismissNotice={dismissNotice}
-                onBrowseProfile={() => void browseProfile()}
-                onBrowseFolder={() => void browseProjectFolder()}
-                onBrowseStartupFile={() => void browseStartupFile()}
-                onMigrateStartup={(projectId) => void migrateStartup(projectId)}
-                busy={busy}
-                onNewProject={() => void startNewProject()}
-                onDraft={(next) => void editProject(next)}
-                onCreateConfiguration={beginConfigurationTrip}
-                onSaveProject={saveProject}
-                onDeleteProject={deleteProject}
-                onLaunchProject={launchProject}
-                onLaunchBatch={launchBatch}
-                projectNotices={projectNotices}
-                onDismissProjectNotice={(projectId) => clearProjectFailure(projectId)}
-              />
-            )}
+            <div className="page-view" key={page}>
+              {view && page === 'projects' && (
+                <Projects
+                  view={view}
+                  draft={draft}
+                  profileCandidates={profileCandidates}
+                  notice={notice}
+                  onDismissNotice={dismissNotice}
+                  onBrowseProfile={() => void browseProfile()}
+                  onBrowseFolder={() => void browseProjectFolder()}
+                  onBrowseStartupFile={() => void browseStartupFile()}
+                  onMigrateStartup={(projectId) => void migrateStartup(projectId)}
+                  busy={busy}
+                  onNewProject={() => void startNewProject()}
+                  onDraft={(next) => void editProject(next)}
+                  onCreateConfiguration={beginConfigurationTrip}
+                  onSaveProject={saveProject}
+                  onDeleteProject={deleteProject}
+                  onLaunchProject={launchProject}
+                  onLaunchBatch={launchBatch}
+                  projectNotices={projectNotices}
+                  onDismissProjectNotice={(projectId) => clearProjectFailure(projectId)}
+                />
+              )}
 
-            {view && page === 'configurations' && (
-              <Configurations
-                view={view}
-                busy={busy}
-                notice={notice}
-                onDismissNotice={dismissNotice}
-                returnDraft={pendingDraft ? returnToDraft : null}
-                onCreate={createConfiguration}
-                onUpdate={updateConfiguration}
-                onDelete={deleteConfiguration}
-                onStartSetup={startConfigSetup}
-                onFinishSetup={finishConfigSetup}
-              />
-            )}
+              {view && page === 'configurations' && (
+                <Configurations
+                  view={view}
+                  busy={busy}
+                  notice={notice}
+                  onDismissNotice={dismissNotice}
+                  returnDraft={pendingDraft ? returnToDraft : null}
+                  onCreate={createConfiguration}
+                  onUpdate={updateConfiguration}
+                  onDelete={deleteConfiguration}
+                  onStartSetup={startConfigSetup}
+                  onFinishSetup={finishConfigSetup}
+                />
+              )}
 
-            {view && page === 'diagnostics' && (
-              <Diagnostics
-                view={view}
-                busy={busy}
-                notice={notice}
-                onDismissNotice={dismissNotice}
-                onClear={clearDiagnostics}
-                onOpenLog={openLog}
-                onOpenSasuser={openSasuser}
-                onLoadLog={api.sessionLog}
-              />
-            )}
+              {view && page === 'diagnostics' && (
+                <Diagnostics
+                  view={view}
+                  busy={busy}
+                  notice={notice}
+                  onDismissNotice={dismissNotice}
+                  onClear={clearDiagnostics}
+                  onOpenLog={openLog}
+                  onOpenSasuser={openSasuser}
+                  onLoadLog={api.sessionLog}
+                />
+              )}
 
-            {view && page === 'settings' && (
-              <SettingsPage
-                view={view}
-                busy={busy}
-                notice={notice}
-                onDismissNotice={dismissNotice}
-                onTheme={(preference) =>
-                  void mutate(() => api.setTheme(preference), undefined, 'interface')
-                }
-                onLanguage={(preference) =>
-                  void mutate(() => api.setLanguage(preference), undefined, 'interface')
-                }
-                onSavePath={saveSasPath}
-                onBrowse={pickExe}
-                onAutoDetect={autoDetectSas}
-                onStartup={(enabled) =>
-                  void mutate(() => api.setStartup(enabled), undefined, 'window')
-                }
-                onStartMinimized={(enabled) =>
-                  void mutate(() => api.setStartMinimized(enabled), undefined, 'window')
-                }
-                onCloseToTray={(enabled) =>
-                  void mutate(() => api.setCloseToTray(enabled), undefined, 'window')
-                }
-              />
-            )}
+              {view && page === 'settings' && (
+                <SettingsPage
+                  view={view}
+                  busy={busy}
+                  notice={notice}
+                  onDismissNotice={dismissNotice}
+                  onTheme={(preference) =>
+                    void mutate(() => api.setTheme(preference), undefined, 'interface')
+                  }
+                  onLanguage={(preference) =>
+                    void mutate(() => api.setLanguage(preference), undefined, 'interface')
+                  }
+                  onSavePath={saveSasPath}
+                  onBrowse={pickExe}
+                  onAutoDetect={autoDetectSas}
+                  onStartup={(enabled) =>
+                    void mutate(() => api.setStartup(enabled), undefined, 'window')
+                  }
+                  onStartMinimized={(enabled) =>
+                    void mutate(() => api.setStartMinimized(enabled), undefined, 'window')
+                  }
+                  onCloseToTray={(enabled) =>
+                    void mutate(() => api.setCloseToTray(enabled), undefined, 'window')
+                  }
+                />
+              )}
 
-            {view && page === 'about' && (
-              <About
-                view={view}
-                onOpenRepository={() => api.openRepository()}
-                onOpenIssues={() => api.openIssues()}
-                onOpenRelease={(tag) => api.openRelease(tag)}
-              />
-            )}
+              {view && page === 'about' && (
+                <About
+                  view={view}
+                  onOpenRepository={() => api.openRepository()}
+                  onOpenIssues={() => api.openIssues()}
+                  onOpenRelease={(tag) => api.openRelease(tag)}
+                />
+              )}
+            </div>
           </div>
         </main>
         {confirmation}
