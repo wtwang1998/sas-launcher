@@ -236,6 +236,7 @@ export function Projects({
                 defaultConfig={view.defaultConfig}
                 profileCandidates={profileCandidates}
                 busy={busy}
+                running={running.has(project.id)}
                 submitLabel={t('project.saveProject')}
                 onChange={onDraft}
                 onCancel={() => onDraft(null)}

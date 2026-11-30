@@ -39,6 +39,20 @@ use theme::ThemePreference;
 use uuid::Uuid;
 use view::{SessionLogView, SessionView, View};
 
+/// True when a save asks for a different snapshot source or layers. The
+/// revision is ignored: every capture changes it, and editing a name must not
+/// look like a profile change.
+fn profile_changed(before: Option<&ProjectProfile>, after: Option<&ProjectProfile>) -> bool {
+    fn parts(profile: &ProjectProfile) -> (Option<&ProfileOrigin>, Layers, bool) {
+        (profile.origin.as_ref(), profile.layers, profile.fresh)
+    }
+    match (before, after) {
+        (None, None) => false,
+        (Some(before), Some(after)) => parts(before) != parts(after),
+        _ => true,
+    }
+}
+
 /// A project whose SAS session is still running must not be launched twice: the
 /// two processes would share one sasuser folder and one set of logs.
 fn project_running(records: &[Record], id: Uuid) -> bool {
@@ -1212,6 +1226,20 @@ impl App {
             .as_ref()
             .map(|profile| profile.layers)
             .unwrap_or_default();
+        // Running the session means its user folder is still live: changing
+        // where the snapshot comes from would make the capture on exit answer
+        // a question the user asked for a different launch.
+        if previous.is_some()
+            && project_running(&self.sessions.records(), id)
+            && profile_changed(
+                previous
+                    .as_ref()
+                    .and_then(|project| project.profile.as_ref()),
+                profile.as_ref(),
+            )
+        {
+            return Err(Issue::new("projectProfileRunning"));
+        }
         self.store.save_project(Project {
             id,
             name,
@@ -1749,6 +1777,57 @@ mod tests {
 
         assert!(!app.store.projects().iter().any(|entry| entry.id == project));
         assert!(!snapshot.exists(), "the snapshot goes with the project");
+    }
+
+    #[test]
+    fn a_running_project_refuses_a_profile_change_but_keeps_a_rename() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
+        let mut app = app_with_install(temp.path(), &exe);
+        let project = save_project(&mut app, "项目 A");
+        record_session(
+            &app,
+            Purpose::Project { id: Some(project) },
+            Status::Running,
+            30,
+        );
+
+        let error = app
+            .save_project(
+                Some(project),
+                "项目 A".into(),
+                None,
+                None,
+                Some(ProfileChoice::Fresh {
+                    layers: profile::Layers::ALL,
+                }),
+                None,
+                None,
+                false,
+            )
+            .unwrap_err();
+
+        assert_eq!(error.code, "projectProfileRunning");
+        let stored = app.store.projects();
+        assert_eq!(stored[0].name, "项目 A");
+        assert!(
+            stored[0].profile.is_none(),
+            "the refused change must not be stored either"
+        );
+
+        // Renaming is not a profile change, so the same guard lets it through.
+        app.save_project(
+            Some(project),
+            "项目 B".into(),
+            None,
+            None,
+            None,
+            None,
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(app.store.projects()[0].name, "项目 B");
     }
 
     fn app_with_install(root: &Path, exe: &Path) -> App {

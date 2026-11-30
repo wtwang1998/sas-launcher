@@ -98,6 +98,8 @@ export const messages = {
   'project.missingConfig':
     'The configuration is unavailable. Edit the project to choose another one.',
   'project.configSelection': 'Configuration',
+  'profile.lockedWhileRunning':
+    'SAS is running, so the user preference source and layers cannot change yet. Close the session first.',
   'profile.userFolderGroup': 'User preference',
   'profile.inheritUserFolderOption': 'Use my SAS user folder',
   'profile.inheritUserFolderHint':

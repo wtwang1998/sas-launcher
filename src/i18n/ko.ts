@@ -99,6 +99,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.missingConfig':
     '이 구성을 사용할 수 없습니다. 프로젝트를 편집해 다른 구성을 선택하세요.',
   'project.configSelection': '구성',
+  'profile.lockedWhileRunning':
+    'SAS가 실행 중이라 사용자 기본 설정 원본과 계층을 아직 변경할 수 없습니다. 세션을 닫은 뒤 변경하세요.',
   'profile.userFolderGroup': '사용자 기본 설정',
   'profile.inheritUserFolderOption': '내 SAS 사용자 폴더 사용',
   'profile.inheritUserFolderHint':

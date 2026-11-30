@@ -689,6 +689,16 @@
     "es": "La sesión de SAS de este proyecto sigue en marcha. Ciérrela antes de eliminarlo.",
     "fr": "La session SAS de ce projet est encore en cours. Fermez-la avant de supprimer."
   },
+  "projectProfileRunning": {
+    "zh-Hans": "该项目的 SAS 会话仍在运行，用户设置来源与层要等会话关闭后才能修改。",
+    "en": "This project's SAS session is still running. Its user preference source and layers can change only after it closes.",
+    "zh-Hant": "該專案的 SAS 工作階段仍在執行，使用者偏好來源與層級要等工作階段關閉後才能修改。",
+    "ja": "このプロジェクトの SAS セッションがまだ実行中です。ユーザー設定の取得元とレイヤーは、セッションを閉じてから変更できます。",
+    "ko": "이 프로젝트의 SAS 세션이 아직 실행 중입니다. 사용자 기본 설정 원본과 계층은 세션을 닫은 뒤에 변경할 수 있습니다.",
+    "de": "Die SAS-Sitzung des Projekts läuft noch. Quelle und Ebenen der Benutzereinstellungen lassen sich erst nach dem Schließen ändern.",
+    "es": "La sesión de SAS de este proyecto sigue en marcha. La fuente y las capas de las preferencias de usuario solo se pueden cambiar al cerrarla.",
+    "fr": "La session SAS de ce projet est encore en cours. La source et les couches des préférences utilisateur ne peuvent être modifiées qu'après sa fermeture."
+  },
   "openLinkFailed": {
     "zh-Hans": "无法在浏览器中打开链接。",
     "en": "Could not open the link in your browser.",

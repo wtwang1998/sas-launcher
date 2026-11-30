@@ -1077,3 +1077,48 @@ it('an_idle_project_deletes_from_its_row', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: '删除 项目 A' })).toBeNull())
   expect(backend.calls.find((call) => call.cmd === 'delete_project')?.args).toEqual({ id: 'p1' })
 })
+
+it('a_running_project_locks_the_profile_choice_but_not_the_name', async () => {
+  const user = userEvent.setup()
+  const folder = 'C:/Users/me/Documents/My SAS Files/9.4'
+  const view = makeView({
+    projects: [
+      {
+        id: 'p1',
+        name: '项目 A',
+        note: null,
+        config: null,
+        profile: {
+          origin: { kind: 'sasUser', path: folder },
+          layers: { interface: true, environment: true, templates: false },
+          files: 2,
+          missing: 0,
+        },
+        folder: null,
+        startupFile: null,
+        startupExposesPath: false,
+        startupNeedsMigration: false,
+      },
+    ],
+    sessions: [makeSession({ id: 's1', name: '项目 A', projectId: 'p1', status: 'running' })],
+  })
+  renderApp(view, {
+    sasuser_candidates: () => [
+      {
+        path: folder,
+        version: '9.4',
+        files: 2,
+        present: { interface: 1, environment: 1, templates: 0 },
+        modified: 0,
+      },
+    ],
+  })
+
+  await user.click(await screen.findByRole('button', { name: '编辑 项目 A' }))
+
+  expect(await screen.findByText(/用户设置来源与层暂不能修改/)).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: /^环境/ })).toBeDisabled()
+  expect(screen.getByRole('checkbox', { name: /^ODS 模板/ })).toBeDisabled()
+  expect(screen.getByLabelText(/项目名称/)).toBeEnabled()
+  expect(screen.getByRole('button', { name: '保存项目' })).toBeEnabled()
+})

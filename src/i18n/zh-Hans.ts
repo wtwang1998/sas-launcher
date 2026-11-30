@@ -96,6 +96,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.launchSelected': '启动所选（{count}）',
   'project.missingConfig': '配置不可用，请编辑项目重新选择',
   'project.configSelection': '配置选择',
+  'profile.lockedWhileRunning': 'SAS 运行中，用户设置来源与层暂不能修改；关闭会话后再改。',
   'profile.userFolderGroup': '用户偏好',
   'profile.inheritUserFolderOption': '继承我的 SAS 用户目录',
   'profile.inheritUserFolderHint': '把 My SAS Files 里调好的窗口布局、功能键与菜单带进这个项目',

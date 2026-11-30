@@ -99,6 +99,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.missingConfig': '組態無法使用，請編輯專案重新選擇',
   'project.configSelection': '組態選擇',
 
+  'profile.lockedWhileRunning':
+    'SAS 執行中，使用者偏好來源與層級暫時無法修改；請關閉工作階段後再改。',
   'profile.userFolderGroup': '使用者偏好',
   'profile.inheritUserFolderOption': '沿用我的 SAS 使用者資料夾',
   'profile.inheritUserFolderHint': '把 My SAS Files 裡調好的視窗配置、功能鍵與功能表帶進這個專案',

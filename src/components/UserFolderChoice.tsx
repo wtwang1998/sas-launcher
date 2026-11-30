@@ -98,7 +98,7 @@ export function UserFolderChoice({
             : -1
     if (target < 0) return
     event.preventDefault()
-    if (!cards[target].ready) return
+    if (busy || !cards[target].ready) return
     select(cards[target].kind)
     refs.current[target]?.focus()
   }
@@ -113,9 +113,9 @@ export function UserFolderChoice({
               key={card.kind}
               role="radio"
               aria-checked={checked}
-              aria-disabled={!card.ready || undefined}
+              aria-disabled={!card.ready || busy || undefined}
               tabIndex={checked ? 0 : -1}
-              className={`radio-card${checked ? ' checked' : ''}${card.ready ? '' : ' disabled'}`}
+              className={`radio-card${checked ? ' checked' : ''}${card.ready && !busy ? '' : ' disabled'}`}
               ref={(element) => {
                 refs.current[index] = element
               }}

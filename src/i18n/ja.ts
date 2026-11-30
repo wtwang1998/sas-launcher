@@ -99,6 +99,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.missingConfig':
     'この構成は利用できません。プロジェクトを編集して別の構成を選んでください。',
   'project.configSelection': '構成',
+  'profile.lockedWhileRunning':
+    'SAS の実行中はユーザー設定の取得元とレイヤーを変更できません。セッションを閉じてから変更してください。',
   'profile.userFolderGroup': 'ユーザー設定',
   'profile.inheritUserFolderOption': '自分の SAS ユーザーフォルダーを使う',
   'profile.inheritUserFolderHint':

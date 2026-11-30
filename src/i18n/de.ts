@@ -105,6 +105,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.missingConfig':
     'Die Konfiguration ist nicht verfügbar. Bearbeiten Sie das Projekt und wählen Sie eine andere.',
   'project.configSelection': 'Konfiguration',
+  'profile.lockedWhileRunning':
+    'SAS läuft, daher lassen sich Quelle und Ebenen der Benutzereinstellungen noch nicht ändern. Schließen Sie zuerst die Sitzung.',
   'profile.userFolderGroup': 'Benutzereinstellungen',
   'profile.inheritUserFolderOption': 'Eigenen SAS-Benutzerordner verwenden',
   'profile.inheritUserFolderHint':

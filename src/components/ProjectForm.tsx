@@ -44,6 +44,7 @@ export function ProjectForm({
   defaultConfig,
   profileCandidates,
   busy,
+  running = false,
   submitLabel,
   onChange,
   onSubmit,
@@ -61,6 +62,7 @@ export function ProjectForm({
   defaultConfig: Config | null
   profileCandidates: SasuserCandidate[]
   busy: boolean
+  running?: boolean
   submitLabel: string
   onChange: (draft: ProjectDraft) => void
   onSubmit: (draft: ProjectDraft) => void
@@ -139,10 +141,11 @@ export function ProjectForm({
           value={draft.profile}
           candidates={profileCandidates}
           configs={configs}
-          busy={busy}
+          busy={busy || running}
           onBrowse={onBrowseProfile}
           onChange={(profile) => onChange({ ...draft, profile })}
         />
+        {running && <p className="field-hint">{t('profile.lockedWhileRunning')}</p>}
       </div>
       <div className="field">
         <div className="field-label-with-help">
