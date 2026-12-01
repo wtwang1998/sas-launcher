@@ -1522,7 +1522,14 @@ async fn start_update_download(
 
 #[tauri::command]
 async fn cancel_update_download(downloads: State<'_, Arc<update::Downloads>>) -> Result<(), Issue> {
+    let downloads = Arc::clone(downloads.inner());
     downloads.cancel();
+    // The page offers the download again the moment this returns, and a second
+    // start is refused while the first thread still holds its claim.
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        update::settle(&downloads, std::time::Duration::from_secs(3))
+    })
+    .await;
     Ok(())
 }
 
@@ -1534,11 +1541,13 @@ async fn install_update(
 ) -> Result<(), Issue> {
     let base = data_root(&app)?;
     let current = app.package_info().version.to_string();
-    // The process leaves without unwinding, so the tray icon is taken down here.
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.set_visible(false);
-    }
-    update::install(downloads.inner(), &base, &current)
+    let tray_owner = app.clone();
+    update::install(downloads.inner(), &base, &current, move || {
+        // The process leaves without unwinding, so the tray icon goes now.
+        if let Some(tray) = tray_owner.tray_by_id(TRAY_ID) {
+            let _ = tray.set_visible(false);
+        }
+    })
 }
 
 #[tauri::command]

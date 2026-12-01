@@ -372,6 +372,27 @@ impl Downloads {
     pub fn cancel(&self) {
         self.cancelled.store(true, AtomicOrdering::SeqCst);
     }
+
+    pub fn is_busy(&self) -> bool {
+        self.busy.load(AtomicOrdering::SeqCst)
+    }
+}
+
+/// Waits for the running download to let go, so a cancel can be followed by
+/// another attempt at once; false when it is still running at the deadline.
+pub fn settle(downloads: &Downloads, timeout: Duration) -> bool {
+    settle_with(|| downloads.is_busy(), timeout)
+}
+
+fn settle_with(is_busy: impl Fn() -> bool, timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    while is_busy() {
+        if Instant::now() >= deadline {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    true
 }
 
 /// Starts one download on its own thread and reports it through [`EVENT`].
@@ -449,7 +470,7 @@ fn run(
         .and_then(reqwest::blocking::Response::error_for_status)
         .and_then(reqwest::blocking::Response::text)
         .map_err(|error| Issue::with_detail("updateDownload", error))?;
-    let expected = checksum_for(&sums, name).ok_or_else(|| Issue::new("updateHost"))?;
+    let expected = checksum_for(&sums, name).ok_or_else(|| Issue::new("updateChecksum"))?;
 
     let folder = updates_root(base).join(version);
     std::fs::create_dir_all(&folder).map_err(|error| Issue::with_detail("updateDisk", error))?;
@@ -512,13 +533,19 @@ fn run(
 
 /// Starts the installer for the download that is ready, then leaves the way clear
 /// for it: the app exits, and the installer's `/R` brings the new one back.
-pub fn install(downloads: &Downloads, base: &Path, current: &str) -> Result<(), Issue> {
-    let ready = downloads
+pub fn install(
+    downloads: &Downloads,
+    base: &Path,
+    current: &str,
+    before_exit: impl FnOnce(),
+) -> Result<(), Issue> {
+    let slot = downloads
         .ready
         .lock()
-        .map_err(|_| Issue::new("updateInstall"))?
-        .take()
-        .ok_or_else(|| Issue::new("updateInstall"))?;
+        .map_err(|_| Issue::new("updateInstall"))?;
+    let ready = slot.as_ref().ok_or_else(|| Issue::new("updateInstall"))?;
+    // Everything that can still fail is checked while the installer is kept, so
+    // a failure leaves the button live instead of a hole where the update was.
     if !ready.path.is_file() || !is_newer(&ready.version, current) {
         return Err(Issue::new("updateInstall"));
     }
@@ -528,6 +555,9 @@ pub fn install(downloads: &Downloads, base: &Path, current: &str) -> Result<(), 
         .args(INSTALLER_ARGS)
         .spawn()
         .map_err(|error| Issue::with_detail("updateInstall", error))?;
+    // The process leaves without unwinding, so the caller takes down whatever
+    // only exists while the app lives — now that the installer is really up.
+    before_exit();
     // Give the installer its first moments before the app's files become free.
     thread::sleep(Duration::from_millis(150));
     std::process::exit(0);
@@ -782,5 +812,73 @@ mod tests {
         // Once the running app is that version the marker and the package are stale.
         assert!(pending(temp.path(), "0.4.0").is_none());
         assert!(!temp.path().join("updates").exists());
+    }
+
+    fn ready_for(version: &str, path: PathBuf, total: u64) -> Ready {
+        Ready {
+            tag: format!("v{version}"),
+            version: version.to_owned(),
+            path,
+            total,
+        }
+    }
+
+    #[test]
+    fn an_installer_that_is_gone_is_not_spent() {
+        let temp = tempfile::tempdir().unwrap();
+        let downloads = Downloads::default();
+        let gone = ready_for("9.9.9", temp.path().join("gone.exe"), 1);
+        *downloads.ready.lock().unwrap() = Some(gone);
+
+        let result = install(&downloads, temp.path(), "0.6.0", || {
+            panic!("a failed install must not tear anything down")
+        });
+
+        assert_eq!(result.unwrap_err().code, "updateInstall");
+        assert!(
+            downloads.ready.lock().unwrap().is_some(),
+            "an installer that is gone must stay retryable, not be taken"
+        );
+    }
+
+    #[test]
+    fn an_installer_that_is_not_newer_is_not_spent() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("SAS-Launcher-0.6.0-x64-Setup.exe");
+        std::fs::write(&path, b"setup").unwrap();
+        let downloads = Downloads::default();
+        let same = ready_for("0.6.0", path, 5);
+        *downloads.ready.lock().unwrap() = Some(same);
+
+        let result = install(&downloads, temp.path(), "0.6.0", || {
+            panic!("an install that does not start must not tear anything down")
+        });
+
+        assert_eq!(result.unwrap_err().code, "updateInstall");
+        assert!(downloads.ready.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn waiting_for_a_stopped_download_returns_at_once() {
+        assert!(settle_with(|| false, Duration::ZERO));
+    }
+
+    #[test]
+    fn waiting_gives_up_rather_than_hanging() {
+        assert!(!settle_with(|| true, Duration::ZERO));
+    }
+
+    #[test]
+    fn waiting_returns_once_the_download_thread_lets_go() {
+        let downloads = Arc::new(Downloads::default());
+        downloads.begin().unwrap();
+        let worker = Arc::clone(&downloads);
+        let handle = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(30));
+            worker.busy.store(false, AtomicOrdering::SeqCst);
+        });
+
+        assert!(settle(&downloads, Duration::from_secs(2)));
+        handle.join().unwrap();
     }
 }
