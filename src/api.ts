@@ -73,8 +73,6 @@ export type Project = {
   startupFile: string | null
   /** Whether the launch also tells the session where that file is. */
   startupExposesPath: boolean
-  /** Whether the script still reads the variable the session cannot fill. */
-  startupNeedsMigration: boolean
 }
 export type SessionStage = 'exe' | 'cfg' | 'profile' | 'spawn' | 'started'
 export type SessionStatus = 'running' | 'exited' | 'setup' | 'cleanupPending' | 'unknown'
@@ -205,7 +203,15 @@ export const api = {
       startupExposesPath,
     }),
   deleteProject: (id: string) => invoke<View>('delete_project', { id }),
-  migrateStartupFile: (id: string) => invoke<View>('migrate_startup_file', { id }),
+  /**
+   * What saving or launching would say about this startup file, asked while the
+   * form is still open: a path that cannot be saved, or a script that reads a
+   * variable this project does not provide. `null` means nothing to report.
+   */
+  checkStartupFile: (path: string, exposed: boolean) =>
+    invoke<Issue | null>('check_startup_file', { path, exposed }),
+  /** Rewrite the script at `path` and keep the original as `<name>.bak`. */
+  migrateStartupFile: (path: string) => invoke<null>('migrate_startup_file', { path }),
   createConfiguration: (base: ConfigBase, name: string | null) =>
     invoke<View>('create_configuration', { base, name }),
   updateConfiguration: (id: string, encoding: string, locale: string) =>

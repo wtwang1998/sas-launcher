@@ -98,7 +98,6 @@ it('referenced_configuration_cannot_be_deleted', async () => {
           folder: null,
           startupFile: null,
           startupExposesPath: false,
-          startupNeedsMigration: false,
         },
       ],
     }),
@@ -129,7 +128,6 @@ it('an_english_interface_agrees_with_the_count', async () => {
     folder: null,
     startupFile: null,
     startupExposesPath: false,
-    startupNeedsMigration: false,
   })
   const view = (projects: ReturnType<typeof project>[]) =>
     makeView({

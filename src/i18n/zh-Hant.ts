@@ -72,8 +72,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.sasProgram': 'SAS 程式',
   'project.startupExposesPath': '向工作階段提供啟動檔案路徑',
   'project.migrateStartup': '移轉啟動檔案',
+  'project.startupProvidePath': '向工作階段提供啟動檔案路徑',
   'notice.startupMigrated': '啟動檔案已移轉，原檔案保留為 .bak',
-  'project.startupNeedsMigrationHint': '這個指令碼還在讀取 SAS_EXECFILEPATH，自動執行時拿不到值。',
+  'notice.expandToFix': '展開該專案後再處理',
   'project.startupExposesPathHint':
     '開啟後指令碼裡可以用 &SASLAUNCHER_STARTUP_FILE 取得本檔案的路徑；靠自身位置推導專案路徑時需要，路徑寫死的不需要。',
   'common.cancel': '取消',

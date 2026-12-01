@@ -71,9 +71,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.sasProgram': 'SAS 프로그램',
   'project.startupExposesPath': '세션에 시작 파일 위치 알리기',
   'project.migrateStartup': '시작 스크립트 마이그레이션',
+  'project.startupProvidePath': '세션에 경로 제공',
   'notice.startupMigrated': '시작 스크립트를 마이그레이션했습니다. 원본은 .bak 파일로 남습니다',
-  'project.startupNeedsMigrationHint':
-    '이 스크립트는 아직 SAS_EXECFILEPATH를 읽지만 시작할 때는 비어 있습니다.',
+  'notice.expandToFix': '해당 프로젝트를 펼친 뒤 처리하세요',
   'project.startupExposesPathHint':
     '켜면 스크립트에서 &SASLAUNCHER_STARTUP_FILE을 읽을 수 있습니다. 스크립트가 자기 위치에서 경로를 만드는 경우에 켭니다. 고정 경로에는 둘 다 필요하지 않습니다.',
   'common.cancel': '취소',

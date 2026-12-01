@@ -98,7 +98,6 @@ it('a_project_delete_reports_in_a_toast_after_the_dialog_closes', async () => {
           folder: null,
           startupFile: null,
           startupExposesPath: false,
-          startupNeedsMigration: false,
         },
       ],
     }),

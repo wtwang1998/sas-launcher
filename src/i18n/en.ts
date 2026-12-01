@@ -70,9 +70,9 @@ export const messages = {
   'project.sasProgram': 'SAS program',
   'project.startupExposesPath': 'Tell the session where the startup file is',
   'project.migrateStartup': 'Migrate the startup script',
+  'project.startupProvidePath': 'Provide the path to the session',
   'notice.startupMigrated': 'Startup script migrated; the original is kept as .bak',
-  'project.startupNeedsMigrationHint':
-    'This script still reads SAS_EXECFILEPATH, which is empty when it runs at startup.',
+  'notice.expandToFix': 'Expand that project to fix it',
   'project.startupExposesPathHint':
     'When on, the script can read &SASLAUNCHER_STARTUP_FILE; turn it on when the script derives paths from its own location. Hard-coded paths need neither.',
   'common.cancel': 'Cancel',
@@ -298,8 +298,6 @@ export const notes: Partial<Record<MessageKey, string>> = {
   'session.profileIncomplete.other':
     'Settings files the snapshot still lacks; saving fills them in.',
   'project.startupExposesPath': 'Exposes the startup file path through a SAS macro variable.',
-  'project.startupNeedsMigrationHint':
-    'Explains why an old script that reads SAS_EXECFILEPATH fails.',
   'settings.systemResolved':
     'The language Windows itself is set to; shown only for the system choice.',
 }

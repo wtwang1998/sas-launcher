@@ -76,9 +76,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.sasProgram': 'Programme SAS',
   'project.startupExposesPath': 'Indiquer à la session où se trouve le fichier de démarrage',
   'project.migrateStartup': 'Migrer le script de démarrage',
+  'project.startupProvidePath': 'Fournir le chemin à la session',
   'notice.startupMigrated': 'Script de démarrage migré ; l’original est conservé en .bak',
-  'project.startupNeedsMigrationHint':
-    'Ce script lit encore SAS_EXECFILEPATH, qui est vide au démarrage.',
+  'notice.expandToFix': 'Dépliez ce projet pour le corriger',
   'project.startupExposesPathHint':
     'Activé, le script peut lire &SASLAUNCHER_STARTUP_FILE ; activez-le si le script déduit des chemins de son propre emplacement. Les chemins codés en dur n’ont besoin ni de l’un ni de l’autre.',
   'common.cancel': 'Annuler',

@@ -74,9 +74,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.sasProgram': 'Programa SAS',
   'project.startupExposesPath': 'Indicar a la sesión dónde está el archivo de inicio',
   'project.migrateStartup': 'Migrar el script de inicio',
+  'project.startupProvidePath': 'Proporcionar la ruta a la sesión',
   'notice.startupMigrated': 'Script de inicio migrado; el original se conserva como .bak',
-  'project.startupNeedsMigrationHint':
-    'Este script aún lee SAS_EXECFILEPATH, que está vacío al iniciar.',
+  'notice.expandToFix': 'Expanda ese proyecto para corregirlo',
   'project.startupExposesPathHint':
     'Si se activa, el script puede leer &SASLAUNCHER_STARTUP_FILE; actívelo cuando el script deduzca rutas desde su propia ubicación. Las rutas escritas a mano no necesitan ninguna de las dos cosas.',
   'common.cancel': 'Cancelar',

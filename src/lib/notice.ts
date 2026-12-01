@@ -21,15 +21,11 @@ export type NoticeTarget =
   /** A result about one project, rendered by that project's row. */
   | 'project'
 
-/** A repair the user can run straight from the message that reported the problem. */
-export type NoticeAction = { kind: 'migrateStartup'; projectId: string }
-
 export type Notice =
   | {
       tone: 'error'
       target: NoticeTarget
       error: unknown
-      action?: NoticeAction
       /** Which project a `project`-targeted result belongs to. */
       projectId?: string
     }

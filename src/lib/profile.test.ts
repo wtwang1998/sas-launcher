@@ -20,7 +20,6 @@ const project = (profile: ProjectProfile | null): Project => ({
   folder: null,
   startupFile: null,
   startupExposesPath: false,
-  startupNeedsMigration: false,
 })
 
 it('an untouched preference carries the layer the Explorer options live in', () => {

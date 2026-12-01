@@ -120,9 +120,15 @@ it('commands_match_the_rust_handler_names', async () => {
     },
     {
       name: 'migrateStartupFile',
-      run: () => api.migrateStartupFile('p1'),
+      run: () => api.migrateStartupFile('D:/项目/setup.sas'),
       cmd: 'migrate_startup_file',
-      args: { id: 'p1' },
+      args: { path: 'D:/项目/setup.sas' },
+    },
+    {
+      name: 'checkStartupFile',
+      run: () => api.checkStartupFile('D:/项目/setup.sas', true),
+      cmd: 'check_startup_file',
+      args: { path: 'D:/项目/setup.sas', exposed: true },
     },
     {
       name: 'createConfiguration',
@@ -244,6 +250,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'saveProject',
     'deleteProject',
     'migrateStartupFile',
+    'checkStartupFile',
     'createConfiguration',
     'updateConfiguration',
     'deleteConfiguration',

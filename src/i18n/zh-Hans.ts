@@ -70,8 +70,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.sasProgram': 'SAS 程序',
   'project.startupExposesPath': '向会话提供启动文件路径',
   'project.migrateStartup': '迁移启动文件',
+  'project.startupProvidePath': '向会话提供启动文件路径',
   'notice.startupMigrated': '启动文件已迁移，原文件保留为 .bak',
-  'project.startupNeedsMigrationHint': '这个脚本还在读 SAS_EXECFILEPATH，自动执行时拿不到值。',
+  'notice.expandToFix': '展开该项目后再处理',
   'project.startupExposesPathHint':
     '打开后脚本里可以用 &SASLAUNCHER_STARTUP_FILE 拿到本文件的路径；靠自身位置推导项目路径时需要，路径写死的不用。',
   'common.cancel': '取消',

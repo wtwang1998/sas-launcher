@@ -71,9 +71,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.sasProgram': 'SAS プログラム',
   'project.startupExposesPath': 'セッションに起動ファイルの場所を伝える',
   'project.migrateStartup': '起動スクリプトを移行',
+  'project.startupProvidePath': 'セッションにパスを提供する',
   'notice.startupMigrated': '起動スクリプトを移行しました。元のファイルは .bak として残ります',
-  'project.startupNeedsMigrationHint':
-    'このスクリプトはまだ SAS_EXECFILEPATH を参照していますが、起動時には空になります。',
+  'notice.expandToFix': 'そのプロジェクトを展開してから対処してください',
   'project.startupExposesPathHint':
     'オンにすると、スクリプトから &SASLAUNCHER_STARTUP_FILE を参照できます。スクリプトが自身の場所からパスを求める場合にオンにします。固定パスならどちらでも不要です。',
   'common.cancel': 'キャンセル',

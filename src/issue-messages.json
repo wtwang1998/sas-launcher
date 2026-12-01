@@ -189,6 +189,16 @@
     "es": "Este script de inicio ya se migró.",
     "fr": "Ce script de démarrage a déjà été migré."
   },
+  "startupBackupExists": {
+    "zh-Hans": "这个启动文件旁边已经有一份 .bak 备份，里面可能是手写的原始版本，所以没有改动。先确认那份备份，再删掉它重新迁移。",
+    "en": "This startup script already has a .bak backup beside it, which may be the hand-written original, so nothing was changed. Check that backup, then delete it to migrate again.",
+    "zh-Hant": "這個啟動檔案旁邊已經有一份 .bak 備份，裡面可能是手寫的原始版本，所以沒有變更。先確認那份備份，再刪掉它重新移轉。",
+    "ja": "この起動スクリプトの隣にはすでに .bak バックアップがあり、手書きの元の版かもしれないため、何も変更していません。そのバックアップを確認してから削除し、もう一度移行してください。",
+    "ko": "이 시작 스크립트 옆에 이미 .bak 백업이 있어 손으로 작성한 원본일 수 있으므로 아무것도 변경하지 않았습니다. 그 백업을 확인한 뒤 삭제하고 다시 마이그레이션하세요.",
+    "de": "Neben diesem Startskript liegt bereits eine .bak-Sicherung, die das handschriftliche Original sein kann; deshalb wurde nichts geändert. Prüfen Sie die Sicherung und löschen Sie sie, um erneut zu migrieren.",
+    "es": "Este script de inicio ya tiene una copia .bak al lado, que puede ser el original escrito a mano, así que no se cambió nada. Revise esa copia y bórrela para migrar de nuevo.",
+    "fr": "Ce script de démarrage a déjà une sauvegarde .bak à côté, qui peut être l’original écrit à la main ; rien n’a donc été modifié. Vérifiez cette sauvegarde, puis supprimez-la pour migrer à nouveau."
+  },
   "startupMigrateUnsupported": {
     "zh-Hans": "这个启动文件在迁移能改的位置之外还引用了 SAS_EXECFILEPATH，未做任何改动。迁移只认「%let 赋值里右侧就是 %sysget(SAS_EXECFILEPATH)」这一种写法；用 &_SASPROGRAMFILE、%sysfunc(getoption(sysin)) 或别的来源定位自己的脚本，也要手工改成读 SASLAUNCHER_STARTUP_FILE。",
     "en": "This startup script reads SAS_EXECFILEPATH somewhere the migration does not rewrite, so nothing was changed. It recognises one idiom only: a %let assignment whose right side is exactly %sysget(SAS_EXECFILEPATH). A script that locates itself through &_SASPROGRAMFILE, %sysfunc(getoption(sysin)) or another source needs the same hand edit: read SASLAUNCHER_STARTUP_FILE instead.",

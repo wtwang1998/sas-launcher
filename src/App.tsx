@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
   type ConfigBase,
+  type Issue,
   type Language,
   refKey,
   type SasuserCandidate,
@@ -24,7 +25,7 @@ import {
   type View,
 } from './api'
 import { useConfirmation } from './components/confirmation'
-import { emptyProjectDraft, type ProjectDraft } from './components/ProjectForm'
+import { emptyProjectDraft, projectDraft, type ProjectDraft } from './components/ProjectForm'
 import { Toasts } from './components/Toasts'
 import { browserLanguage, issueText, type MessageKey, pluralKey, translate } from './i18n'
 import { I18nProvider } from './i18n/provider'
@@ -54,6 +55,22 @@ import { Projects } from './pages/Projects'
 import { Settings as SettingsPage } from './pages/Settings'
 
 type Page = 'projects' | 'configurations' | 'diagnostics' | 'settings' | 'about'
+
+/**
+ * Startup-script failures name a field in the project's form, and the form
+ * both reports and repairs them; a row message would point at nothing the user
+ * can see, so the launch opens the form instead.
+ */
+function isFormRepairable(failure: unknown): boolean {
+  if (typeof failure !== 'object' || failure === null || !('code' in failure)) return false
+  const code = (failure as Partial<Issue>).code
+  return (
+    code === 'startupNeedsMacro' ||
+    code === 'startupNeedsPath' ||
+    code === 'startupFileMissing' ||
+    code === 'startupFileNotAbsolute'
+  )
+}
 
 const navigation = [
   { id: 'projects', label: 'nav.projects', icon: Folders },
@@ -190,21 +207,11 @@ export function App() {
     }
   }
 
-  /** A failure that belongs to one project, with the repair it may offer. */
+  /** A failure that belongs to one project; its row carries the message. */
   function reportProjectFailure(projectId: string, failure: unknown) {
-    const code =
-      typeof failure === 'object' && failure !== null && 'code' in failure
-        ? (failure as { code?: unknown }).code
-        : undefined
     setProjectNotices((current) => ({
       ...current,
-      [projectId]: {
-        tone: 'error',
-        target: 'project',
-        projectId,
-        error: failure,
-        action: code === 'startupNeedsMacro' ? { kind: 'migrateStartup', projectId } : undefined,
-      },
+      [projectId]: { tone: 'error', target: 'project', projectId, error: failure },
     }))
   }
 
@@ -230,7 +237,14 @@ export function App() {
       const next = await api.snapshot()
       if (next) setView(next)
     } catch (failure) {
-      if (projectId) {
+      // These name a field in the project's form, and the form can repair them;
+      // a row message would only point at a field the user cannot see.
+      const project = projectId
+        ? view?.projects.find((project) => project.id === projectId)
+        : undefined
+      if (projectId && project && isFormRepairable(failure)) {
+        await editProject(projectDraft(project))
+      } else if (projectId) {
         reportProjectFailure(projectId, failure)
       } else {
         setNotice({ tone: 'error', target: 'page', error: failure })
@@ -396,14 +410,26 @@ export function App() {
     await launch(() => api.launchProject(id), 'notice.launched', id)
   }
 
-  /** Rewrite the script, then try the launch the user originally asked for. */
-  async function migrateStartup(projectId: string) {
-    const updated = await mutate(
-      () => api.migrateStartupFile(projectId),
-      'notice.startupMigrated',
-      'page',
-    )
-    if (updated) await launchProject(projectId)
+  /**
+   * Rewrite the script the form points at. The command renders nothing — the
+   * form re-checks the file itself — so this never refreshes the view; it only
+   * says `true` when the script was rewritten, which turns the switch on.
+   */
+  async function migrateStartup(path: string): Promise<boolean> {
+    if (saving.current) return false
+    saving.current = true
+    setBusy(true)
+    try {
+      await api.migrateStartupFile(path)
+      showToast('notice.startupMigrated')
+      return true
+    } catch (failure) {
+      setNotice({ tone: 'error', target: 'form', error: failure })
+      return false
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
   }
 
   async function launchBatch(ids: string[]): Promise<void> {
@@ -716,7 +742,8 @@ export function App() {
                   onBrowseProfile={() => void browseProfile()}
                   onBrowseFolder={() => void browseProjectFolder()}
                   onBrowseStartupFile={() => void browseStartupFile()}
-                  onMigrateStartup={(projectId) => void migrateStartup(projectId)}
+                  onCheckStartupFile={(path, exposed) => api.checkStartupFile(path, exposed)}
+                  onMigrateStartup={migrateStartup}
                   busy={busy}
                   onNewProject={() => void startNewProject()}
                   onDraft={(next) => void editProject(next)}

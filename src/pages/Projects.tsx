@@ -1,16 +1,15 @@
 import { FolderPlus, Play, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { Project, SasuserCandidate, View } from '../api'
+import type { Issue, Project, SasuserCandidate, View } from '../api'
 import { Collapsible } from '../components/Collapsible'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
 import { PresenceRow } from '../components/PresenceRow'
 import { ProjectCard } from '../components/ProjectCard'
-import { type ProjectDraft, ProjectForm } from '../components/ProjectForm'
+import { projectDraft, type ProjectDraft, ProjectForm } from '../components/ProjectForm'
 import { configsByRef } from '../lib/config'
 import type { Notice } from '../lib/notice'
 import { usePresenceRows } from '../lib/presence'
-import { profileDraftFrom } from '../lib/profile'
 import { useT } from '../i18n/provider'
 
 export type ProjectsProps = {
@@ -20,6 +19,8 @@ export type ProjectsProps = {
   onBrowseProfile: () => void
   onBrowseFolder: () => void
   onBrowseStartupFile: () => void
+  /** What saving or launching this startup file would say, asked by the form. */
+  onCheckStartupFile: (path: string, exposed: boolean) => Promise<Issue | null>
   busy: boolean
   notice: Notice | null
   onDismissNotice: () => void
@@ -27,7 +28,7 @@ export type ProjectsProps = {
   onNewProject: () => void
   onCreateConfiguration: (draft: ProjectDraft) => void
   onSaveProject: (draft: ProjectDraft) => Promise<void>
-  onMigrateStartup: (projectId: string) => void
+  onMigrateStartup: (path: string) => Promise<boolean>
   onDeleteProject: (id: string) => Promise<void>
   onLaunchProject: (id: string) => Promise<void>
   onLaunchBatch: (ids: string[]) => Promise<void>
@@ -43,6 +44,7 @@ export function Projects({
   onBrowseProfile,
   onBrowseFolder,
   onBrowseStartupFile,
+  onCheckStartupFile,
   busy,
   notice,
   onDismissNotice,
@@ -113,16 +115,7 @@ export function Projects({
       onDraft(null)
       return
     }
-    onDraft({
-      id: project.id,
-      name: project.name,
-      note: project.note ?? '',
-      config: project.config,
-      profile: profileDraftFrom(project.profile),
-      folder: project.folder ?? '',
-      startupFile: project.startupFile ?? '',
-      startupExposesPath: project.startupExposesPath,
-    })
+    onDraft(projectDraft(project))
   }
 
   return (
@@ -146,12 +139,7 @@ export function Projects({
 
       <NoticeArea open={notice?.target === 'page'}>
         {notice?.target === 'page' ? (
-          <NoticeBanner
-            notice={notice}
-            onDismiss={onDismissNotice}
-            onMigrateStartup={onMigrateStartup}
-            className="page-notice"
-          />
+          <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="page-notice" />
         ) : null}
       </NoticeArea>
 
@@ -172,6 +160,8 @@ export function Projects({
               onBrowseProfile={onBrowseProfile}
               onBrowseFolder={onBrowseFolder}
               onBrowseStartupFile={onBrowseStartupFile}
+              onCheckStartupFile={onCheckStartupFile}
+              onMigrateStartup={() => onMigrateStartup(draft.startupFile)}
               onSubmit={(next) => void onSaveProject(next)}
               notice={
                 notice?.target === 'form' ? (
@@ -179,7 +169,6 @@ export function Projects({
                     notice={notice}
                     onDismiss={onDismissNotice}
                     onRetry={() => void onSaveProject(draft)}
-                    onMigrateStartup={onMigrateStartup}
                     className="form-notice"
                   />
                 ) : null
@@ -253,7 +242,6 @@ export function Projects({
                     notice={projectNotices[project.id]}
                     compact
                     onDismiss={() => onDismissProjectNotice(project.id)}
-                    onMigrateStartup={onMigrateStartup}
                     className="card-notice"
                   />
                 ) : null
@@ -274,11 +262,8 @@ export function Projects({
                   onBrowseProfile={onBrowseProfile}
                   onBrowseFolder={onBrowseFolder}
                   onBrowseStartupFile={onBrowseStartupFile}
-                  startupNeedsMigration={
-                    view.projects.find((project) => project.id === draft.id)
-                      ?.startupNeedsMigration ?? false
-                  }
-                  onMigrateStartup={() => onMigrateStartup(draft.id ?? '')}
+                  onCheckStartupFile={onCheckStartupFile}
+                  onMigrateStartup={() => onMigrateStartup(draft.startupFile)}
                   onSubmit={(next) => void onSaveProject(next)}
                   notice={
                     notice?.target === 'form' ? (
@@ -286,7 +271,6 @@ export function Projects({
                         notice={notice}
                         onDismiss={onDismissNotice}
                         onRetry={() => void onSaveProject(draft)}
-                        onMigrateStartup={onMigrateStartup}
                         className="form-notice"
                       />
                     ) : null

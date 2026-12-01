@@ -13,7 +13,6 @@ export function NoticeBanner({
   notice,
   onDismiss,
   onRetry,
-  onMigrateStartup,
   compact = false,
   className = '',
 }: {
@@ -21,15 +20,15 @@ export function NoticeBanner({
   onDismiss: () => void
   /** Offered when the action can simply be run again, e.g. after closing SAS. */
   onRetry?: () => void
-  /** Offered when the failure has a repair the launcher can run itself. */
-  onMigrateStartup?: (projectId: string) => void
   /** Denser layout for a message that sits inside a row. */
   compact?: boolean
   className?: string
 }) {
   const { language, t } = useI18n()
   const failed = notice.tone === 'error'
-  const migrate = notice.tone === 'error' ? notice.action : undefined
+  // A row's result cannot be repaired from the row: the repair lives in the
+  // project's form, so the message says where to go instead of offering it.
+  const repairInForm = notice.target === 'project'
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // A long form can leave the message below the fold; every new result
@@ -50,19 +49,11 @@ export function NoticeBanner({
         <Check size={18} aria-hidden="true" />
       )}
       <span>{failed ? issueText(language, notice.error) : t(notice.key, notice.values)}</span>
+      {repairInForm && <span className="field-hint">{t('notice.expandToFix')}</span>}
       <div className="notice-actions">
         {failed && onRetry && (
           <button type="button" className="button small" onClick={onRetry}>
             {t('common.retry')}
-          </button>
-        )}
-        {onMigrateStartup && migrate?.kind === 'migrateStartup' && (
-          <button
-            type="button"
-            className="button small"
-            onClick={() => onMigrateStartup(migrate.projectId)}
-          >
-            {t('project.migrateStartup')}
           </button>
         )}
         <button

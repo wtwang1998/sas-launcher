@@ -35,7 +35,6 @@ it('a project card says when its snapshot misses a declared layer', async () => 
           folder: null,
           startupFile: null,
           startupExposesPath: false,
-          startupNeedsMigration: false,
           id: 'p1',
           name: '项目 A',
           note: null,
@@ -89,7 +88,6 @@ it('editing a project shows where its preference comes from', async () => {
           folder: null,
           startupFile: null,
           startupExposesPath: false,
-          startupNeedsMigration: false,
           id: 'p1',
           name: '项目 A',
           note: null,
@@ -133,7 +131,6 @@ it('editing a project can turn the environment layer on', async () => {
           folder: null,
           startupFile: null,
           startupExposesPath: false,
-          startupNeedsMigration: false,
           id: 'p1',
           name: '项目 A',
           note: null,
@@ -178,7 +175,6 @@ it('a failed save while editing the card explains itself there', async () => {
           folder: null,
           startupFile: null,
           startupExposesPath: false,
-          startupNeedsMigration: false,
           id: 'p1',
           name: '项目 A',
           note: null,
@@ -354,9 +350,9 @@ it('a_typed_project_folder_is_sent_and_clears_back_to_sasuser', async () => {
   })
 })
 
-it('a_launch_refused_because_the_file_locates_itself_says_what_to_change', async () => {
+it('a_refused_launch_opens_the_form_and_points_at_the_startup_field', async () => {
   const user = userEvent.setup()
-  renderApp(
+  const { backend } = renderApp(
     makeView({
       projects: [
         {
@@ -368,57 +364,99 @@ it('a_launch_refused_because_the_file_locates_itself_says_what_to_change', async
           folder: null,
           startupFile: 'D:/项目/setup.sas',
           startupExposesPath: false,
-          startupNeedsMigration: false,
         },
       ],
     }),
     {
+      sasuser_candidates: () => [],
       launch_project: () => {
         throw { code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' }
       },
+      check_startup_file: () => ({ code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' }),
     },
   )
 
   await user.click(await screen.findByRole('button', { name: '启动' }))
 
-  const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('SASLAUNCHER_STARTUP_FILE')
+  // The form opens on the file the refusal was about, and the reason sits beside
+  // that field: one place says it, not a banner and a field at once.
+  const startup = await screen.findByLabelText(/启动代码文件/)
+  expect(startup).toHaveValue('D:/项目/setup.sas')
+  const alerts = await screen.findAllByRole('alert')
+  expect(alerts).toHaveLength(1)
+  expect(alerts[0]).toHaveTextContent('SASLAUNCHER_STARTUP_FILE')
+  expect(backend.calls.filter((call) => call.cmd === 'save_project')).toHaveLength(0)
 })
 
-it('a_refused_launch_offers_to_migrate_the_startup_script', async () => {
+it('migrating_the_startup_script_asks_about_the_path_and_turns_the_switch_on', async () => {
   const user = userEvent.setup()
-  const view = makeView({
-    projects: [
-      {
-        id: 'p1',
-        name: '项目 A',
-        note: null,
-        config: null,
-        profile: null,
-        folder: null,
-        startupFile: 'D:/项目/setup.sas',
-        startupExposesPath: false,
-        startupNeedsMigration: true,
+  let migrated = false
+  const { backend } = renderApp(
+    makeView({
+      projects: [
+        {
+          id: 'p1',
+          name: '项目 A',
+          note: null,
+          config: null,
+          profile: null,
+          folder: null,
+          startupFile: 'D:/项目/setup.sas',
+          startupExposesPath: false,
+        },
+      ],
+    }),
+    {
+      sasuser_candidates: () => [],
+      check_startup_file: () =>
+        migrated ? null : { code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' },
+      migrate_startup_file: () => {
+        migrated = true
+        return null
       },
-    ],
-  })
-  const { backend } = renderApp(view, {
-    launch_project: () => {
-      throw { code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' }
     },
-    migrate_startup_file: () => view,
-  })
+  )
 
-  await user.click(await screen.findByRole('button', { name: '启动' }))
+  await user.click(await screen.findByLabelText('编辑 项目 A'))
   const alert = await screen.findByRole('alert')
-  await user.click(within(alert).getByRole('button', { name: '迁移启动文件' }))
+  const field = alert.closest('.field') as HTMLElement
+  await user.click(within(field).getByRole('button', { name: '迁移启动文件' }))
 
   await waitFor(() =>
     expect(backend.calls.filter((call) => call.cmd === 'migrate_startup_file')).toHaveLength(1),
   )
+  // The migrated script reads the variable the session only provides when the
+  // project says so, so the form turns that on by itself.
   expect(backend.calls.find((call) => call.cmd === 'migrate_startup_file')?.args).toEqual({
-    id: 'p1',
+    path: 'D:/项目/setup.sas',
   })
+  const toggle = screen.getByRole('switch', { name: '向会话提供启动文件路径' })
+  await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+})
+
+it('a_startup_file_that_locates_itself_is_reported_beside_the_field', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
+    sasuser_candidates: () => [],
+    check_startup_file: (args) =>
+      args?.path === 'D:/项目/setup.sas'
+        ? { code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' }
+        : null,
+  })
+
+  await user.click(await screen.findByRole('button', { name: '新建项目' }))
+  await user.type(screen.getByLabelText(/项目名称/), '项目 A')
+  const startup = screen.getByLabelText(/启动代码文件/)
+  await user.type(startup, 'D:/项目/setup.sas')
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('SASLAUNCHER_STARTUP_FILE')
+
+  await user.click(screen.getByRole('button', { name: '保存项目' }))
+
+  expect(backend.calls.filter((call) => call.cmd === 'save_project')).toHaveLength(0)
+  expect(startup).toHaveFocus()
 })
 
 it('a_new_project_inherits_the_detected_user_folder_by_default', async () => {
@@ -619,13 +657,11 @@ it('batch_launch_sends_selected_ids', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
       {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
         id: 'p2',
         name: '项目 B',
         note: null,
@@ -661,7 +697,6 @@ it('a_running_project_is_marked_and_cannot_be_launched_again', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
     ],
     sessions: [makeSession({ id: 's1', name: '项目 A', projectId: 'p1', status: 'running' })],
@@ -689,7 +724,6 @@ it('an_idle_project_still_launches_from_its_row', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
     ],
   })
@@ -736,7 +770,6 @@ it('a_failed_launch_explains_itself_on_the_project_row', async () => {
     folder: null,
     startupFile: null,
     startupExposesPath: false,
-    startupNeedsMigration: false,
   }
   renderApp(makeView({ projects: [project] }), {
     launch_project: () => {
@@ -766,7 +799,6 @@ it('a_failed_batch_marks_each_row_and_leaves_the_page_clear', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
       {
         id: 'p2',
@@ -777,7 +809,6 @@ it('a_failed_batch_marks_each_row_and_leaves_the_page_clear', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
     ],
   })
@@ -798,6 +829,9 @@ it('a_failed_batch_marks_each_row_and_leaves_the_page_clear', async () => {
   )
   const failedRow = (await screen.findByText('项目 A')).closest('.project-card') as HTMLElement
   expect(within(failedRow).getByRole('alert')).toHaveTextContent('仍在运行')
+  // The batch cannot open the form for every refused project, so the row has
+  // to say where the repair starts.
+  expect(failedRow).toHaveTextContent('展开该项目后再处理')
   const cleanRow = (await screen.findByText('项目 B')).closest('.project-card') as HTMLElement
   expect(within(cleanRow).queryByRole('alert')).toBeNull()
 })
@@ -815,7 +849,6 @@ it('another_projects_success_keeps_a_rows_error', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
       {
         id: 'p2',
@@ -826,7 +859,6 @@ it('another_projects_success_keeps_a_rows_error', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
     ],
   })
@@ -862,7 +894,6 @@ it('a_failed_delete_keeps_the_confirmation_open_and_says_why', async () => {
     folder: null,
     startupFile: null,
     startupExposesPath: false,
-    startupNeedsMigration: false,
   }
   renderApp(makeView({ projects: [project] }), {
     delete_project: () => {
@@ -926,7 +957,6 @@ const projectRow = (id: string, name: string) => ({
   folder: null,
   startupFile: null,
   startupExposesPath: false,
-  startupNeedsMigration: false,
 })
 
 it('reports a launch in a toast, not in the page banner', async () => {
@@ -1134,7 +1164,6 @@ it('a_running_project_locks_the_profile_choice_but_not_the_name', async () => {
         folder: null,
         startupFile: null,
         startupExposesPath: false,
-        startupNeedsMigration: false,
       },
     ],
     sessions: [makeSession({ id: 's1', name: '项目 A', projectId: 'p1', status: 'running' })],

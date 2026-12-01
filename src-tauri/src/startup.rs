@@ -41,8 +41,26 @@ fn trim_ascii(bytes: &[u8]) -> &[u8] {
 
 /// The same check on bytes, for scripts that may not be UTF-8.
 pub fn needs_migration_bytes(contents: &[u8]) -> bool {
-    contains_ignore_ascii_case(contents, OLD.as_bytes())
-        && !contains_ignore_ascii_case(contents, PATH_VAR.as_bytes())
+    let reads = reads_bytes(contents);
+    reads.env_var && !reads.macro_var
+}
+
+/// Which variable a startup script reads, on bytes: the file may be GBK, so
+/// nothing is decoded. Both the launch and the form's live check ask this, and
+/// they must agree — the form would otherwise let a refused script through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reads {
+    /// It reads `SASLAUNCHER_STARTUP_FILE`, which the session provides.
+    pub macro_var: bool,
+    /// It reads `SAS_EXECFILEPATH`, which a windowed session resets.
+    pub env_var: bool,
+}
+
+pub fn reads_bytes(contents: &[u8]) -> Reads {
+    Reads {
+        macro_var: contains_ignore_ascii_case(contents, PATH_VAR.as_bytes()),
+        env_var: contains_ignore_ascii_case(contents, OLD.as_bytes()),
+    }
 }
 
 /// `%let <name> = %sysget(SAS_EXECFILEPATH);` in any spacing or case, on bytes:

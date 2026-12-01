@@ -1,13 +1,19 @@
-import { type FormEvent, type ReactNode, useId, useState } from 'react'
-import type { Config, ConfigRef, SasuserCandidate } from '../api'
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import type { Config, ConfigRef, Issue, Project, SasuserCandidate } from '../api'
 import { configReady } from '../lib/config'
-import { emptyProfileDraft, type ProfileDraft, profileReady } from '../lib/profile'
+import {
+  emptyProfileDraft,
+  profileDraftFrom,
+  type ProfileDraft,
+  profileReady,
+} from '../lib/profile'
 import { ConfigChoice } from './ConfigChoice'
 import { FieldLabel } from './form-fields'
 import { Switch } from './Switch'
 import { Tooltip } from './Tooltip'
 import { UserFolderChoice } from './UserFolderChoice'
-import { useT } from '../i18n/provider'
+import { useI18n } from '../i18n/provider'
+import { issueText } from '../i18n'
 import { NoticeArea } from './NoticeArea'
 
 export type ProjectDraft = {
@@ -35,6 +41,20 @@ export const emptyProjectDraft: ProjectDraft = {
   startupExposesPath: false,
 }
 
+/** The editable copy of a stored project; the one place the shapes meet. */
+export function projectDraft(project: Project): ProjectDraft {
+  return {
+    id: project.id,
+    name: project.name,
+    note: project.note ?? '',
+    config: project.config,
+    profile: profileDraftFrom(project.profile),
+    folder: project.folder ?? '',
+    startupFile: project.startupFile ?? '',
+    startupExposesPath: project.startupExposesPath,
+  }
+}
+
 /**
  * One form for new projects, project edits, and the collapsed temporary launch.
  * The submitted draft already has its name and note trimmed.
@@ -54,7 +74,7 @@ export function ProjectForm({
   onBrowseProfile,
   onBrowseFolder,
   onBrowseStartupFile,
-  startupNeedsMigration = false,
+  onCheckStartupFile,
   onMigrateStartup,
   notice,
 }: {
@@ -72,22 +92,67 @@ export function ProjectForm({
   onBrowseProfile?: () => void
   onBrowseFolder?: () => void
   onBrowseStartupFile?: () => void
-  /** The stored script still reads the variable the session cannot fill. */
-  startupNeedsMigration?: boolean
-  onMigrateStartup?: () => void
+  /**
+   * Reports what saving or launching this path would say, before either is
+   * asked: the field shows the refusal while the form is still open.
+   */
+  onCheckStartupFile?: (path: string, exposed: boolean) => Promise<Issue | null>
+  /**
+   * Rewrites the script at that path; resolves `true` when it now reads the
+   * variable the session provides, so the switch has to be turned on.
+   */
+  onMigrateStartup?: (path: string) => Promise<boolean>
   /** The last save's outcome, shown next to the buttons it belongs to. */
   notice?: ReactNode
 }) {
-  const t = useT()
+  const { language, t } = useI18n()
   const nameId = useId()
   const noteId = useId()
   const startupId = useId()
   const folderId = useId()
   const exposeId = useId()
   const errorId = useId()
+  const startupIssueId = useId()
   const [nameMissing, setNameMissing] = useState(false)
+  const [startupIssue, setStartupIssue] = useState<Issue | null>(null)
+  const startupField = useRef<HTMLInputElement>(null)
+  // The check is a function the page hands in; keeping the latest one in a ref
+  // keeps a new identity every render from restarting the debounce.
+  const check = useRef(onCheckStartupFile)
+  check.current = onCheckStartupFile
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  // Ask about the path once typing pauses: the answer saving and launching would
+  // give, shown while the form is still open instead of after a refused submit.
+  useEffect(() => {
+    const path = draft.startupFile.trim()
+    if (!path) {
+      setStartupIssue(null)
+      return
+    }
+    let alive = true
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const issue = (await check.current?.(path, draft.startupExposesPath)) ?? null
+          if (alive) setStartupIssue(issue)
+        } catch {
+          // A check that cannot run reports nothing; the save says the truth.
+        }
+      })()
+    }, 400)
+    return () => {
+      alive = false
+      window.clearTimeout(timer)
+    }
+  }, [draft.startupFile, draft.startupExposesPath])
+
+  /**
+   * Codes that keep the save from succeeding, so they read as errors. Reading
+   * the path variable with the switch off is the one that only blocks a launch.
+   */
+  const startupBlocking = startupIssue !== null && startupIssue.code !== 'startupNeedsPath'
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const name = draft.name.trim()
     if (!name) {
@@ -95,7 +160,33 @@ export function ProjectForm({
       return
     }
     setNameMissing(false)
+    const path = draft.startupFile.trim()
+    if (path && check.current) {
+      // The debounced answer may be stale, and the backend would refuse anyway:
+      // ask once more so the refusal lands beside the field, not in a toast.
+      try {
+        const issue = await check.current(path, draft.startupExposesPath)
+        if (issue) {
+          setStartupIssue(issue)
+          startupField.current?.focus()
+          return
+        }
+      } catch {
+        // Fall through: the save reports its own failure.
+      }
+    }
     onSubmit({ ...draft, name, note: draft.note.trim() })
+  }
+
+  /**
+   * Rewrite the script the field points at. A migrated script reads the macro
+   * variable the session only provides when the project asks for it, so the
+   * switch follows the rewrite instead of being a second thing to remember.
+   */
+  async function migrateScript() {
+    if (!onMigrateStartup) return
+    const migrated = await onMigrateStartup(draft.startupFile.trim())
+    if (migrated) onChange({ ...draft, startupExposesPath: true })
   }
 
   return (
@@ -187,12 +278,15 @@ export function ProjectForm({
         </label>
         <div className="field-path">
           <input
+            ref={startupField}
             id={startupId}
             name="startupFile"
             value={draft.startupFile}
             placeholder={t('project.startupFileHint')}
             spellCheck={false}
             disabled={busy}
+            aria-invalid={startupBlocking || undefined}
+            aria-describedby={startupIssue ? startupIssueId : undefined}
             onChange={(event) => onChange({ ...draft, startupFile: event.target.value })}
           />
           {onBrowseStartupFile && (
@@ -228,12 +322,33 @@ export function ProjectForm({
             onChange={(next) => onChange({ ...draft, startupExposesPath: next })}
           />
         </div>
-        {startupNeedsMigration && (
+        {startupIssue && (
           <div className="field-switch">
-            <span className="field-hint">{t('project.startupNeedsMigrationHint')}</span>
-            {onMigrateStartup && (
-              <button type="button" className="button small" onClick={onMigrateStartup}>
+            <span
+              id={startupIssueId}
+              className={startupBlocking ? 'field-error' : 'field-hint'}
+              role={startupBlocking ? 'alert' : 'status'}
+            >
+              {issueText(language, startupIssue)}
+            </span>
+            {startupIssue.code === 'startupNeedsMacro' && onMigrateStartup && (
+              <button
+                type="button"
+                className="button small"
+                disabled={busy}
+                onClick={() => void migrateScript()}
+              >
                 {t('project.migrateStartup')}
+              </button>
+            )}
+            {startupIssue.code === 'startupNeedsPath' && (
+              <button
+                type="button"
+                className="button small"
+                disabled={busy}
+                onClick={() => onChange({ ...draft, startupExposesPath: true })}
+              >
+                {t('project.startupProvidePath')}
               </button>
             )}
           </div>

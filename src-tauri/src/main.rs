@@ -872,25 +872,24 @@ fn validate_project_folder(path: Option<PathBuf>) -> Result<Option<PathBuf>, Iss
 /// passes `-SET`. Refuse the launch rather than open a session whose paths are
 /// silently wrong.
 fn ensure_startup_path_available(startup: Option<&Path>, exposed: bool) -> Result<(), Issue> {
-    let Some(startup) = startup else {
-        return Ok(());
-    };
+    match startup {
+        Some(startup) => startup_script_issue(startup, exposed),
+        None => Ok(()),
+    }
+}
+
+/// The one decision about a startup script, made from its bytes alone, so the
+/// form can report exactly what this launch would refuse.
+fn startup_script_issue(startup: &Path, exposed: bool) -> Result<(), Issue> {
     let bytes =
         std::fs::read(startup).map_err(|error| Issue::with_detail("startupFileMissing", error))?;
-    let text = String::from_utf8_lossy(&bytes).to_ascii_uppercase();
-    let uses_macro = text.contains(crate::process::STARTUP_PATH_VAR);
-    let uses_env = text.contains("SAS_EXECFILEPATH");
-    if uses_macro && !exposed {
-        return Err(Issue::with_detail(
-            "startupNeedsPath",
-            startup.display().to_string(),
-        ));
+    let reads = crate::startup::reads_bytes(&bytes);
+    let detail = || startup.display().to_string();
+    if reads.macro_var && !exposed {
+        return Err(Issue::with_detail("startupNeedsPath", detail()));
     }
-    if uses_env && !uses_macro {
-        return Err(Issue::with_detail(
-            "startupNeedsMacro",
-            startup.display().to_string(),
-        ));
+    if reads.env_var && !reads.macro_var {
+        return Err(Issue::with_detail("startupNeedsMacro", detail()));
     }
     Ok(())
 }
@@ -1303,59 +1302,54 @@ async fn delete_project(state: State<'_, AppState>, id: Uuid) -> Result<View, Is
     })
 }
 
-/// Rewrite a project's startup script so it reads the macro variable the session
-/// provides. The original stays next to it as `<name>.bak`.
+/// What the open form asks about a startup file it has not saved yet: would
+/// this path be refused on save, and does the script read a variable this
+/// project does not provide? `None` means there is nothing to report.
 #[tauri::command]
-async fn migrate_startup_file(state: State<'_, AppState>, id: Uuid) -> Result<View, Issue> {
-    with_app(&state, |app| {
-        app.migrate_startup_file(id)?;
-        Ok(app.view())
-    })
+async fn check_startup_file(path: String, exposed: bool) -> Option<Issue> {
+    let path = std::path::PathBuf::from(path);
+    if let Err(issue) = validate_startup_file(Some(path.clone())) {
+        return Some(issue);
+    }
+    startup_script_issue(&path, exposed).err()
 }
 
-impl App {
-    /// Rewrite the project's startup script in place, keeping the original as
-    /// `<name>.bak`. The project is marked as exposing the path because the
-    /// migrated script reads the variable the session only provides then.
-    fn migrate_startup_file(&mut self, id: Uuid) -> Result<(), Issue> {
-        self.refresh();
-        let project = self
-            .store
-            .projects()
-            .iter()
-            .find(|project| project.id == id)
-            .cloned()
-            .ok_or_else(|| Issue::new("projectMissing"))?;
-        let path = project
-            .startup_file
-            .clone()
-            .ok_or_else(|| Issue::new("startupFileMissing"))?;
-        let bytes = std::fs::read(&path)
-            .map_err(|error| Issue::with_detail("startupFileMissing", error))?;
-        // Byte-level: the script may be GBK, and decoding it as UTF-8 would
-        // replace its Chinese folder names before writing it back.
-        let migrated = crate::startup::migrate_bytes(&bytes).map_err(|error| match error {
-            crate::startup::MigrateError::NothingToDo => {
-                Issue::with_detail("startupAlreadyMigrated", path.display().to_string())
-            }
-            crate::startup::MigrateError::Unsupported => {
-                Issue::with_detail("startupMigrateUnsupported", path.display().to_string())
-            }
-        })?;
-        let backup = path.with_file_name(format!(
-            "{}.bak",
-            path.file_name().unwrap_or_default().to_string_lossy()
-        ));
-        if !backup.exists() {
-            std::fs::copy(&path, &backup)
-                .map_err(|error| Issue::with_detail("startupWrite", error))?;
+/// Rewrite the startup script at `path` so it reads the macro variable the
+/// session provides. The original stays next to it as `<name>.bak`. Only the
+/// path is needed: the form can repair a script before the project it belongs
+/// to is saved, and a script that still has its backup is refused rather than
+/// migrated over someone else's copy.
+fn migrate_startup_script(path: &Path) -> Result<(), Issue> {
+    let bytes =
+        std::fs::read(path).map_err(|error| Issue::with_detail("startupFileMissing", error))?;
+    // Byte-level: the script may be GBK, and decoding it as UTF-8 would replace
+    // its Chinese folder names before writing it back.
+    let migrated = crate::startup::migrate_bytes(&bytes).map_err(|error| match error {
+        crate::startup::MigrateError::NothingToDo => {
+            Issue::with_detail("startupAlreadyMigrated", path.display().to_string())
         }
-        std::fs::write(&path, migrated)
-            .map_err(|error| Issue::with_detail("startupWrite", error))?;
-        let mut updated = project;
-        updated.startup_exposes_path = true;
-        self.store.save_project(updated)
+        crate::startup::MigrateError::Unsupported => {
+            Issue::with_detail("startupMigrateUnsupported", path.display().to_string())
+        }
+    })?;
+    let backup = path.with_file_name(format!(
+        "{}.bak",
+        path.file_name().unwrap_or_default().to_string_lossy()
+    ));
+    if backup.exists() {
+        return Err(Issue::with_detail(
+            "startupBackupExists",
+            backup.display().to_string(),
+        ));
     }
+    std::fs::copy(path, &backup).map_err(|error| Issue::with_detail("startupWrite", error))?;
+    std::fs::write(path, migrated).map_err(|error| Issue::with_detail("startupWrite", error))?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn migrate_startup_file(path: String) -> Result<(), Issue> {
+    migrate_startup_script(Path::new(&path))
 }
 
 #[tauri::command]
@@ -1750,6 +1744,7 @@ fn main() {
             clear_installation,
             save_project,
             delete_project,
+            check_startup_file,
             migrate_startup_file,
             create_configuration,
             update_configuration,
@@ -2390,25 +2385,11 @@ mod tests {
     #[test]
     fn migrating_a_startup_script_keeps_the_original_and_lets_the_launch_through() {
         let temp = tempfile::tempdir().unwrap();
-        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
-        let mut app = app_with_install(temp.path(), &exe);
         let setup = temp.path().join("setup.sas");
         let original = "%let DIR_CURRENT = %sysget(SAS_EXECFILEPATH);\n%put &DIR_CURRENT;\n";
         std::fs::write(&setup, original).unwrap();
-        app.save_project(
-            None,
-            "P".into(),
-            None,
-            None,
-            None,
-            None,
-            Some(setup.clone()),
-            false,
-        )
-        .unwrap();
-        let id = app.store.projects()[0].id;
 
-        app.migrate_startup_file(id).unwrap();
+        migrate_startup_script(&setup).unwrap();
 
         let migrated = std::fs::read_to_string(&setup).unwrap();
         assert!(
@@ -2422,38 +2403,29 @@ mod tests {
         assert!(migrated.ends_with("%put &DIR_CURRENT;\n"), "{migrated}");
         let backup = temp.path().join("setup.sas.bak");
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
-        assert!(app.store.projects()[0].startup_exposes_path);
 
-        // The migrated script no longer trips the guard.
-        let later = app.launch_project(id).unwrap_err();
-        assert_ne!(later.code, "startupNeedsMacro");
+        // The migrated script reads the macro variable, so the launch passes
+        // once the project says it exposes the path -- and asks for that first.
+        assert!(ensure_startup_path_available(Some(&setup), true).is_ok());
+        assert_eq!(
+            ensure_startup_path_available(Some(&setup), false)
+                .unwrap_err()
+                .code,
+            "startupNeedsPath"
+        );
     }
 
     #[test]
     fn migrating_an_already_migrated_script_changes_nothing() {
         let temp = tempfile::tempdir().unwrap();
-        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
-        let mut app = app_with_install(temp.path(), &exe);
         let setup = temp.path().join("setup.sas");
         let migrated = String::from_utf8(
             crate::startup::migrate_bytes(b"%let DIR = %sysget(SAS_EXECFILEPATH);\n").unwrap(),
         )
         .unwrap();
         std::fs::write(&setup, &migrated).unwrap();
-        app.save_project(
-            None,
-            "P".into(),
-            None,
-            None,
-            None,
-            None,
-            Some(setup.clone()),
-            true,
-        )
-        .unwrap();
-        let id = app.store.projects()[0].id;
 
-        let error = app.migrate_startup_file(id).unwrap_err();
+        let error = migrate_startup_script(&setup).unwrap_err();
         assert_eq!(error.code, "startupAlreadyMigrated");
         assert_eq!(std::fs::read_to_string(&setup).unwrap(), migrated);
         assert!(!temp.path().join("setup.sas.bak").exists());
@@ -2462,28 +2434,35 @@ mod tests {
     #[test]
     fn migrating_a_script_with_an_unsupported_shape_changes_nothing() {
         let temp = tempfile::tempdir().unwrap();
-        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
-        let mut app = app_with_install(temp.path(), &exe);
         let setup = temp.path().join("setup.sas");
         let original = "%let dir = %substr(%sysget(SAS_EXECFILEPATH), 1, 3);\n";
         std::fs::write(&setup, original).unwrap();
-        app.save_project(
-            None,
-            "P".into(),
-            None,
-            None,
-            None,
-            None,
-            Some(setup.clone()),
-            true,
-        )
-        .unwrap();
-        let id = app.store.projects()[0].id;
 
-        let error = app.migrate_startup_file(id).unwrap_err();
+        let error = migrate_startup_script(&setup).unwrap_err();
         assert_eq!(error.code, "startupMigrateUnsupported");
         assert_eq!(std::fs::read_to_string(&setup).unwrap(), original);
         assert!(!temp.path().join("setup.sas.bak").exists());
+    }
+
+    #[test]
+    fn migrating_refuses_to_write_over_an_existing_backup() {
+        let temp = tempfile::tempdir().unwrap();
+        let setup = temp.path().join("setup.sas");
+        let original = "%let DIR = %sysget(SAS_EXECFILEPATH);\n";
+        std::fs::write(&setup, original).unwrap();
+        // An older backup from a previous migration that the user may still
+        // rely on: rewriting the script would make it the only copy of the
+        // hand-written original, so the migration stops and says so.
+        let kept = "%let DIR = %sysget(SAS_EXECFILEPATH);\n%put untouched;\n";
+        std::fs::write(temp.path().join("setup.sas.bak"), kept).unwrap();
+
+        let error = migrate_startup_script(&setup).unwrap_err();
+        assert_eq!(error.code, "startupBackupExists");
+        assert_eq!(std::fs::read_to_string(&setup).unwrap(), original);
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join("setup.sas.bak")).unwrap(),
+            kept
+        );
     }
 
     #[test]
@@ -2507,8 +2486,6 @@ mod tests {
     #[test]
     fn migrating_a_gbk_script_keeps_its_bytes_and_its_backup() {
         let temp = tempfile::tempdir().unwrap();
-        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
-        let mut app = app_with_install(temp.path(), &exe);
         let setup = temp.path().join("setup.sas");
         // "统计分析" in GBK, as an older project stores it.
         let chinese: [u8; 8] = [0xCD, 0xB3, 0xBC, 0xC6, 0xB7, 0xD6, 0xCE, 0xF6];
@@ -2516,20 +2493,8 @@ mod tests {
         original.extend_from_slice(&chinese);
         original.extend_from_slice(b";\r\n%let DIR = %sysget(SAS_EXECFILEPATH);\r\n");
         std::fs::write(&setup, &original).unwrap();
-        app.save_project(
-            None,
-            "P".into(),
-            None,
-            None,
-            None,
-            None,
-            Some(setup.clone()),
-            false,
-        )
-        .unwrap();
-        let id = app.store.projects()[0].id;
 
-        app.migrate_startup_file(id).unwrap();
+        migrate_startup_script(&setup).unwrap();
 
         let migrated = std::fs::read(&setup).unwrap();
         assert!(
