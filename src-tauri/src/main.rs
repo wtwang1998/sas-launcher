@@ -14,6 +14,7 @@ mod session;
 mod startup;
 mod store;
 mod theme;
+mod update;
 mod view;
 
 use discovery::{BuiltIn, Installation};
@@ -26,7 +27,7 @@ use std::{
     collections::HashSet,
     path::{Path, PathBuf},
     process::Command,
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 use store::{ConfigBase, ConfigRef, ProfileOrigin, Project, ProjectProfile, Store};
@@ -1486,6 +1487,75 @@ async fn open_release(tag: String) -> Result<(), Issue> {
     open_url(&release_url(&tag)?)
 }
 
+/// The app data folder every command that stores something works from.
+fn data_root(app: &AppHandle) -> Result<PathBuf, Issue> {
+    app.path()
+        .app_local_data_dir()
+        .map_err(|error| Issue::with_detail("dataPath", error))
+}
+
+/// Downloads one release asset on its own thread; progress arrives as events.
+#[tauri::command]
+async fn start_update_download(
+    app: AppHandle,
+    downloads: State<'_, Arc<update::Downloads>>,
+    tag: String,
+    version: String,
+    url: String,
+    size: u64,
+    checksums_url: String,
+) -> Result<(), Issue> {
+    let base = data_root(&app)?;
+    update::start(
+        &app,
+        downloads.inner(),
+        &base,
+        update::Request {
+            tag,
+            version,
+            url,
+            size,
+            checksums_url,
+        },
+    )
+}
+
+#[tauri::command]
+async fn cancel_update_download(downloads: State<'_, Arc<update::Downloads>>) -> Result<(), Issue> {
+    downloads.cancel();
+    Ok(())
+}
+
+/// Hands the downloaded installer the reins: it replaces the app and reopens it.
+#[tauri::command]
+async fn install_update(
+    app: AppHandle,
+    downloads: State<'_, Arc<update::Downloads>>,
+) -> Result<(), Issue> {
+    let base = data_root(&app)?;
+    let current = app.package_info().version.to_string();
+    // The process leaves without unwinding, so the tray icon is taken down here.
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(false);
+    }
+    update::install(downloads.inner(), &base, &current)
+}
+
+#[tauri::command]
+async fn pending_update(app: AppHandle) -> Result<Option<update::PendingUpdate>, Issue> {
+    let base = data_root(&app)?;
+    Ok(update::pending(
+        &base,
+        &app.package_info().version.to_string(),
+    ))
+}
+
+#[tauri::command]
+async fn acknowledge_pending_update(app: AppHandle) -> Result<(), Issue> {
+    update::acknowledge(&data_root(&app)?);
+    Ok(())
+}
+
 /// The one tray icon this app owns.
 const TRAY_ID: &str = "main";
 /// Reveal the main window, whether it is hidden in the tray or minimized.
@@ -1573,6 +1643,7 @@ fn main() {
                 Err(error) => Err(Issue::with_detail("dataPath", error)),
             });
             app.manage(state);
+            app.manage(Arc::new(update::Downloads::default()));
             let registered = autostart::enabled();
             let _ = with_app(&app.state::<AppState>(), |app| {
                 app.autostart = registered;
@@ -1677,7 +1748,12 @@ fn main() {
             open_archive,
             open_repository,
             open_issues,
-            open_release
+            open_release,
+            start_update_download,
+            cancel_update_download,
+            install_update,
+            pending_update,
+            acknowledge_pending_update
         ])
         .run(tauri::generate_context!())
         .expect("Could not run SAS Launcher");
