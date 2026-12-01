@@ -43,6 +43,7 @@ src-tauri/windows/      NSIS 安装钩子（preserve-install-location.nsh）
 scripts/                发布版本校验、i18n 覆盖率与 README 结构守卫（Node，配 vitest 表驱动测试）
 docs/images/            README 截图（真机拍摄）
 docs/i18n.md            界面语言与安装器语言的约定、门禁与手工验收清单
+docs/design/            设计说明：为什么这么做，写给以后改这段代码的人
 ```
 
 ## 硬约束（违反后测试照样绿）
@@ -79,6 +80,7 @@ docs/i18n.md            界面语言与安装器语言的约定、门禁与手�
 - conventional commits，英文祈使句；`body-max-line-length` 为 100，commitlint 会拦。
 - 一次逻辑变更一次 commit；格式化与行为改动分开提交。
 - 不加 AI 署名或 `Co-authored-by` trailer。
+- 设计说明放 `docs/design/`，写给以后改这段代码的人；实施计划、评审记录是过程产物，只放 `.agents/`（已在 `.gitignore`），别提交进仓库。
 - 八份 README（`README.md` 与 `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`）的结构由 `npm run check`（`scripts/readme-languages.test.mjs`）守：标题与代码块逐字一致、切换器列全八项。改散文时同批更新受影响的语言；冲突以 `README.md` 为准。
 - commitlint 现在也在 CI 里跑：本地钩子被绕过（见 Known gaps 的 MSYS 条目）不等于通过。
 
