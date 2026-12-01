@@ -343,3 +343,80 @@ it('the_copy_confirmation_goes_away_after_two_seconds', async () => {
     vi.useRealTimers()
   }
 })
+
+async function openDiagnostics() {
+  const navigation = await screen.findByRole('navigation', { name: '主导航' })
+  await userEvent.setup().click(within(navigation).getByRole('button', { name: '会话诊断' }))
+}
+
+it('the_page_splits_sessions_into_running_and_exited_with_counts', async () => {
+  renderApp(
+    makeView({
+      sessions: [
+        makeSession({ id: 'a', name: '跑着的', status: 'running' }),
+        makeSession({ id: 'b', name: '刚退出的', status: 'exited' }),
+        makeSession({ id: 'c', name: '设置会话', status: 'setup' }),
+      ],
+    }),
+  )
+  await openDiagnostics()
+
+  expect(await screen.findByRole('heading', { name: '运行中 · 1' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '已退出 · 2' })).toBeInTheDocument()
+})
+
+it('a_running_session_renders_above_a_newer_exited_one', async () => {
+  renderApp(
+    makeView({
+      sessions: [
+        makeSession({
+          id: 'new',
+          name: '刚退出的',
+          status: 'exited',
+          startedAt: Date.UTC(2026, 10, 23, 5),
+        }),
+        makeSession({
+          id: 'old',
+          name: '还在跑',
+          status: 'running',
+          startedAt: Date.UTC(2026, 10, 23, 4),
+        }),
+      ],
+    }),
+  )
+  await openDiagnostics()
+
+  const rows = await screen.findAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent('还在跑')
+  expect(rows[1]).toHaveTextContent('刚退出的')
+})
+
+it('an_empty_group_has_no_heading_at_all', async () => {
+  renderApp(makeView({ sessions: [makeSession({ id: 's1', name: '项目 A', status: 'exited' })] }))
+  await openDiagnostics()
+
+  expect(await screen.findByRole('heading', { name: '已退出 · 1' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /^运行中/ })).not.toBeInTheDocument()
+})
+
+it('clearing_is_disabled_while_no_exited_record_can_be_dropped', async () => {
+  renderApp(
+    makeView({
+      sessions: [
+        makeSession({ id: 'a', name: '跑着的', status: 'running' }),
+        makeSession({ id: 'b', name: '设置会话', status: 'setup' }),
+      ],
+    }),
+  )
+  await openDiagnostics()
+
+  // clear() 只删 exited 记录：只剩运行时，按下去什么也不会发生，所以不给按。
+  expect(await screen.findByRole('button', { name: '清空记录' })).toBeDisabled()
+})
+
+it('clearing_is_enabled_once_an_exited_record_exists', async () => {
+  renderApp(makeView({ sessions: [makeSession({ id: 's1', name: '项目 A', status: 'exited' })] }))
+  await openDiagnostics()
+
+  expect(await screen.findByRole('button', { name: '清空记录' })).toBeEnabled()
+})

@@ -1,6 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { usePresence, usePresenceRows } from './presence'
+import {
+  type PresenceRow,
+  type RowState,
+  usePresence,
+  usePresenceRows,
+  withoutMoved,
+} from './presence'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -125,6 +131,31 @@ it('does_not_draw_a_row_twice_when_it_comes_back_during_the_exit', () => {
 
   expect(result.current.filter((entry) => entry.item.id === 'b')).toHaveLength(1)
   expect(result.current.find((entry) => entry.item.id === 'b')?.state).toBe('stable')
+})
+
+const presence = (id: string, state: RowState): PresenceRow<{ id: string }> => ({
+  item: row(id),
+  state,
+})
+
+it('an_exit_row_is_dropped_once_the_other_group_owns_the_session', () => {
+  const rows = [
+    presence('stays', 'exit'),
+    presence('moved', 'exit'),
+    presence('live', 'stable'),
+    presence('arrives', 'enter'),
+  ]
+
+  const kept = withoutMoved(rows, new Set(['moved']))
+
+  expect(kept.map((entry) => entry.item.id)).toEqual(['stays', 'live', 'arrives'])
+  expect(kept.find((entry) => entry.item.id === 'stays')?.state).toBe('exit')
+})
+
+it('without_a_second_group_every_exit_row_still_animates', () => {
+  const rows = [presence('gone', 'exit')]
+
+  expect(withoutMoved(rows, new Set())).toEqual(rows)
 })
 
 it('drops_a_removed_row_at_once_with_reduced_motion', () => {

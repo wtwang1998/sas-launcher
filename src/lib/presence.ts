@@ -99,3 +99,15 @@ export function usePresenceRows<T extends { id: string }>(
       .map((item) => ({ item, state: 'exit' as RowState })),
   ]
 }
+
+/**
+ * 会话从一个分组搬到另一个分组时，旧分组先看见「行消失」、新分组再看见「行
+ * 出现」，同一条记录会在两段里各画一次。退场行只要另一段已经有同一个 id 就
+ * 直接摘掉：搬家不是离开，不该播退场动画。
+ */
+export function withoutMoved<T extends { id: string }>(
+  rows: readonly PresenceRow<T>[],
+  otherGroupIds: ReadonlySet<string>,
+): PresenceRow<T>[] {
+  return rows.filter((row) => row.state !== 'exit' || !otherGroupIds.has(row.item.id))
+}

@@ -1,12 +1,13 @@
 import { Activity, Eraser } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { LogSeverity, SessionLog, View } from '../api'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
 import { PresenceRow } from '../components/PresenceRow'
 import { SessionRow } from '../components/SessionRow'
 import type { Notice } from '../lib/notice'
-import { usePresenceRows } from '../lib/presence'
+import { usePresenceRows, withoutMoved } from '../lib/presence'
+import { groupSessions } from '../lib/sessions'
 import { useT } from '../i18n/provider'
 
 export type DiagnosticsProps = {
@@ -31,7 +32,27 @@ export function Diagnostics({
   onLoadLog,
 }: DiagnosticsProps) {
   const t = useT()
-  const sessionRows = usePresenceRows(view.sessions)
+  const groups = useMemo(() => groupSessions(view.sessions), [view.sessions])
+  // 两组各记一份在场状态。会话从一组搬到另一组时，旧组里的退场行只要另一组
+  // 已经持有同一个 id 就摘掉：搬家不是离开，同一张卡片不该在两段里各播一次。
+  const runningRows = usePresenceRows(groups.running)
+  const exitedRows = usePresenceRows(groups.exited)
+  const runningTitleId = useId()
+  const exitedTitleId = useId()
+  const shown = [
+    {
+      key: 'running',
+      titleId: runningTitleId,
+      label: t('session.statusRunning'),
+      rows: withoutMoved(runningRows, new Set(groups.exited.map((session) => session.id))),
+    },
+    {
+      key: 'exited',
+      titleId: exitedTitleId,
+      label: t('session.statusExited'),
+      rows: withoutMoved(exitedRows, new Set(groups.running.map((session) => session.id))),
+    },
+  ]
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
   const [logs, setLogs] = useState<Readonly<Record<string, SessionLog | 'loading'>>>({})
   const [requested, setRequested] = useState<Readonly<Record<string, LogSeverity>>>({})
@@ -92,7 +113,8 @@ export function Diagnostics({
         <button
           type="button"
           className="button"
-          disabled={busy || view.sessions.length === 0}
+          // clear() 只删已退出的记录，运行时按下去什么也不会发生。
+          disabled={busy || !view.sessions.some((session) => session.status === 'exited')}
           onClick={() => void onClear()}
         >
           <Eraser size={16} aria-hidden="true" />
@@ -115,22 +137,29 @@ export function Diagnostics({
           <p>{t('sessions.diagnosticsEmptyHelp')}</p>
         </div>
       ) : (
-        <ul className="session-list">
-          {sessionRows.map(({ item: session, state }) => (
-            <PresenceRow key={session.id} as="li" state={state}>
-              <SessionRow
-                session={session}
-                expanded={expanded.has(session.id)}
-                log={logs[session.id]}
-                requested={requested[session.id] ?? null}
-                onToggle={() => toggle(session.id)}
-                onOpenLog={() => onOpenLog(session.id)}
-                onOpenSasuser={() => onOpenSasuser(session.id)}
-                onShowLog={(severity) => void showLog(session.id, severity)}
-              />
-            </PresenceRow>
-          ))}
-        </ul>
+        shown.map((group) =>
+          group.rows.length === 0 ? null : (
+            <section key={group.key} className="session-group" aria-labelledby={group.titleId}>
+              <h2 id={group.titleId}>{`${group.label} · ${group.rows.length}`}</h2>
+              <ul className="session-list">
+                {group.rows.map(({ item: session, state }) => (
+                  <PresenceRow key={session.id} as="li" state={state}>
+                    <SessionRow
+                      session={session}
+                      expanded={expanded.has(session.id)}
+                      log={logs[session.id]}
+                      requested={requested[session.id] ?? null}
+                      onToggle={() => toggle(session.id)}
+                      onOpenLog={() => onOpenLog(session.id)}
+                      onOpenSasuser={() => onOpenSasuser(session.id)}
+                      onShowLog={(severity) => void showLog(session.id, severity)}
+                    />
+                  </PresenceRow>
+                ))}
+              </ul>
+            </section>
+          ),
+        )
       )}
     </>
   )
