@@ -2,6 +2,7 @@
 
 mod autostart;
 mod configuration;
+mod context_menu;
 mod diagnostics;
 mod discovery;
 mod issue;
@@ -1668,6 +1669,7 @@ fn main() {
                 let theme = with_app(&app.state::<AppState>(), |app| Ok(app.store.settings.theme))
                     .unwrap_or_default();
                 let _ = window.set_theme(theme.window_theme());
+                let _ = context_menu::install(&window);
             }
             if autostart::requested_minimized(&std::env::args().collect::<Vec<_>>())
                 && let Some(window) = app.get_webview_window("main")
