@@ -280,5 +280,14 @@ export const messages: Partial<Record<MessageKey, string>> = {
     'No se puede conectar con GitHub. Compruebe su conexión e inténtelo de nuevo.',
   'about.updateRateLimited': 'Demasiadas solicitudes. Inténtelo más tarde.',
   'about.updateUnreadable': 'No se pudo leer la respuesta.',
+  'about.updateDownload': 'Descargar actualización',
+  'about.updateDownloading': 'Descargando {done} / {total}…',
+  'about.updateReady': 'La versión {version} está lista para instalarse.',
+  'about.updateInstall': 'Instalar y reiniciar',
+  'about.updateInstallTitle': '¿Instalar la actualización?',
+  'about.updateInstallBody':
+    'El lanzador se cerrará y volverá a abrir al terminar. Las sesiones de SAS en curso no se ven afectadas.',
+  'about.updateInterrupted':
+    'La última actualización ({version}) no terminó. Vuelve a descargarla aquí.',
   'common.openRelease': 'Abrir la página de la versión',
 }

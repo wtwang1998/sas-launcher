@@ -738,5 +738,75 @@
     "de": "Der Vorgang konnte nicht abgeschlossen werden.",
     "es": "No se pudo completar la operación.",
     "fr": "L’opération n’a pas pu aboutir."
+  },
+  "updateHost": {
+    "zh-Hans": "更新文件的下载地址不在允许的范围内。",
+    "en": "The update came from a place this app does not download from.",
+    "zh-Hant": "更新檔案的下載位址不在允許的範圍內。",
+    "ja": "更新ファイルの配布元が許可された範囲外です。",
+    "ko": "업데이트 파일의 배포 위치가 허용된 범위를 벗어났습니다.",
+    "de": "Das Update stammt von einer Stelle, von der diese App nichts herunterlädt.",
+    "es": "La actualización procede de un origen desde el que esta aplicación no descarga.",
+    "fr": "La mise à jour provient d’un emplacement depuis lequel cette application ne télécharge rien."
+  },
+  "updateDownload": {
+    "zh-Hans": "无法下载更新文件，请检查网络后重试。",
+    "en": "The update could not be downloaded. Check your connection and try again.",
+    "zh-Hant": "無法下載更新檔案，請檢查網路後重試。",
+    "ja": "更新ファイルをダウンロードできませんでした。接続を確認して再試行してください。",
+    "ko": "업데이트 파일을 다운로드하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
+    "de": "Das Update konnte nicht heruntergeladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "es": "No se pudo descargar la actualización. Comprueba la conexión e inténtalo de nuevo.",
+    "fr": "La mise à jour n’a pas pu être téléchargée. Vérifiez la connexion et réessayez."
+  },
+  "updateChecksum": {
+    "zh-Hans": "下载的文件校验和不符，已删除。",
+    "en": "The downloaded file does not match its checksum, so it was discarded.",
+    "zh-Hant": "下載的檔案校驗和不符，已刪除。",
+    "ja": "ダウンロードしたファイルのチェックサムが一致しないため、削除しました。",
+    "ko": "내려받은 파일의 체크섬이 일치하지 않아 삭제했습니다.",
+    "de": "Die Prüfsumme der heruntergeladenen Datei stimmt nicht; sie wurde verworfen.",
+    "es": "La suma de comprobación del archivo descargado no coincide, así que se descartó.",
+    "fr": "La somme de contrôle du fichier téléchargé ne correspond pas ; il a été supprimé."
+  },
+  "updateDisk": {
+    "zh-Hans": "无法将更新文件写入磁盘。",
+    "en": "The update could not be written to disk.",
+    "zh-Hant": "無法將更新檔案寫入磁碟。",
+    "ja": "更新ファイルをディスクに書き込めませんでした。",
+    "ko": "업데이트 파일을 디스크에 쓰지 못했습니다.",
+    "de": "Das Update konnte nicht auf die Festplatte geschrieben werden.",
+    "es": "No se pudo escribir la actualización en el disco.",
+    "fr": "La mise à jour n’a pas pu être écrite sur le disque."
+  },
+  "updateBusy": {
+    "zh-Hans": "已有另一个更新正在下载。",
+    "en": "Another update download is already running.",
+    "zh-Hant": "已有另一個更新正在下載。",
+    "ja": "別のアップデートをダウンロード中です。",
+    "ko": "다른 업데이트를 이미 다운로드하는 중입니다.",
+    "de": "Es läuft bereits ein anderer Update-Download.",
+    "es": "Ya hay otra actualización descargándose.",
+    "fr": "Un autre téléchargement de mise à jour est déjà en cours."
+  },
+  "updateInstall": {
+    "zh-Hans": "无法启动安装程序。",
+    "en": "The installer could not be started.",
+    "zh-Hant": "無法啟動安裝程式。",
+    "ja": "インストーラーを起動できませんでした。",
+    "ko": "설치 프로그램을 시작하지 못했습니다.",
+    "de": "Das Installationsprogramm konnte nicht gestartet werden.",
+    "es": "No se pudo iniciar el instalador.",
+    "fr": "Le programme d’installation n’a pas pu être lancé."
+  },
+  "updateCancelled": {
+    "zh-Hans": "已取消下载更新。",
+    "en": "The update download was cancelled.",
+    "zh-Hant": "已取消下載更新。",
+    "ja": "アップデートのダウンロードを中止しました。",
+    "ko": "업데이트 다운로드를 취소했습니다.",
+    "de": "Der Update-Download wurde abgebrochen.",
+    "es": "Se canceló la descarga de la actualización.",
+    "fr": "Le téléchargement de la mise à jour a été annulé."
   }
 }

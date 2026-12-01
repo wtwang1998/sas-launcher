@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import {
+  asUpdateTask,
   bareVersion,
   checkForUpdate,
   compareVersions,
@@ -206,4 +207,42 @@ it('a_tag_names_its_version_without_the_prefix', () => {
   expect(bareVersion('v0.4.0')).toBe('0.4.0')
   expect(bareVersion('v0.4.0-rc.1')).toBe('0.4.0-rc.1')
   expect(bareVersion('0.4.0')).toBe('0.4.0')
+})
+
+it('an_update_event_says_how_far_the_download_has_come', () => {
+  expect(
+    asUpdateTask({ kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: 2048, total: 8192 }),
+  ).toEqual({ kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: 2048, total: 8192 })
+  expect(asUpdateTask({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 8192 })).toEqual({
+    kind: 'ready',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 8192,
+  })
+  expect(asUpdateTask({ kind: 'failed', code: 'updateChecksum' })).toEqual({
+    kind: 'failed',
+    code: 'updateChecksum',
+  })
+  expect(asUpdateTask({ kind: 'failed', code: 'updateDisk', detail: 'os error 112' })).toEqual({
+    kind: 'failed',
+    code: 'updateDisk',
+    detail: 'os error 112',
+  })
+})
+
+it('an_update_event_that_makes_no_sense_is_ignored', () => {
+  for (const value of [
+    null,
+    42,
+    'downloading',
+    {},
+    { kind: 'finished' },
+    { kind: 'ready', tag: 'v0.4.0' },
+    { kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: Number.NaN, total: 8192 },
+    { kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: -1, total: 8192 },
+    { kind: 'downloading', tag: '', version: '0.4.0', done: 1, total: 2 },
+    { kind: 'failed', code: '' },
+  ]) {
+    expect(asUpdateTask(value), JSON.stringify(value)).toBeNull()
+  }
 })

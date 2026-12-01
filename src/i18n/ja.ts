@@ -271,5 +271,14 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateOffline': 'GitHub に接続できません。接続を確認して再試行してください。',
   'about.updateRateLimited': 'リクエストが多すぎます。後で再試行してください。',
   'about.updateUnreadable': '応答を読み取れませんでした。',
+  'about.updateDownload': 'アップデートをダウンロード',
+  'about.updateDownloading': 'ダウンロード中 {done} / {total}…',
+  'about.updateReady': 'バージョン {version} をインストールできます。',
+  'about.updateInstall': 'インストールして再起動',
+  'about.updateInstallTitle': 'アップデートをインストールしますか？',
+  'about.updateInstallBody':
+    'インストールが終わるとランチャーが再起動します。実行中の SAS セッションには影響しません。',
+  'about.updateInterrupted':
+    '前回のアップデート（{version}）は完了していません。ここから再度ダウンロードしてください。',
   'common.openRelease': 'リリースページを開く',
 }

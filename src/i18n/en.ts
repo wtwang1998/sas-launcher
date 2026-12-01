@@ -271,6 +271,14 @@ export const messages = {
   'about.updateOffline': 'Cannot reach GitHub. Check your connection and try again.',
   'about.updateRateLimited': 'Too many requests. Try again later.',
   'about.updateUnreadable': 'The response could not be read.',
+  'about.updateDownload': 'Download update',
+  'about.updateDownloading': 'Downloading {done} / {total}…',
+  'about.updateReady': 'Version {version} is ready to install.',
+  'about.updateInstall': 'Install and restart',
+  'about.updateInstallTitle': 'Install the update?',
+  'about.updateInstallBody':
+    'The launcher closes and reopens when the update is installed. Running SAS sessions are not affected.',
+  'about.updateInterrupted': 'The last update ({version}) did not finish. Download it again here.',
   'common.openRelease': 'Open the release page',
 } as const satisfies Record<string, string>
 

@@ -284,5 +284,14 @@ export const messages: Partial<Record<MessageKey, string>> = {
     'GitHub ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
   'about.updateRateLimited': 'Zu viele Anfragen. Versuchen Sie es später erneut.',
   'about.updateUnreadable': 'Die Antwort konnte nicht gelesen werden.',
+  'about.updateDownload': 'Update herunterladen',
+  'about.updateDownloading': 'Wird heruntergeladen: {done} / {total}…',
+  'about.updateReady': 'Version {version} kann installiert werden.',
+  'about.updateInstall': 'Installieren und neu starten',
+  'about.updateInstallTitle': 'Update installieren?',
+  'about.updateInstallBody':
+    'Nach der Installation startet der Launcher neu. Laufende SAS-Sitzungen sind nicht betroffen.',
+  'about.updateInterrupted':
+    'Das letzte Update ({version}) wurde nicht abgeschlossen. Laden Sie es hier erneut herunter.',
   'common.openRelease': 'Release-Seite öffnen',
 }

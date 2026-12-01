@@ -283,5 +283,14 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateOffline': 'Impossible de joindre GitHub. Vérifiez votre connexion et réessayez.',
   'about.updateRateLimited': 'Trop de requêtes. Réessayez plus tard.',
   'about.updateUnreadable': 'La réponse n’a pas pu être lue.',
+  'about.updateDownload': 'Télécharger la mise à jour',
+  'about.updateDownloading': 'Téléchargement {done} / {total}…',
+  'about.updateReady': 'La version {version} est prête à être installée.',
+  'about.updateInstall': 'Installer et redémarrer',
+  'about.updateInstallTitle': 'Installer la mise à jour ?',
+  'about.updateInstallBody':
+    'Le lanceur se ferme puis se rouvre une fois l’installation terminée. Les sessions SAS en cours ne sont pas concernées.',
+  'about.updateInterrupted':
+    'La dernière mise à jour ({version}) ne s’est pas terminée. Téléchargez-la à nouveau ici.',
   'common.openRelease': 'Ouvrir la page de publication',
 }

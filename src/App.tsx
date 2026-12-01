@@ -30,6 +30,7 @@ import { browserLanguage, issueText, type MessageKey, pluralKey, translate } fro
 import { I18nProvider } from './i18n/provider'
 import type { Notice, NoticeTarget } from './lib/notice'
 import { onHostEvent } from './lib/host'
+import { asUpdateTask, type DownloadRequest, UPDATE_EVENT, type UpdateTask } from './lib/update'
 import { profileChoiceFor } from './lib/profile'
 import { themeAttribute } from './lib/settings'
 import {
@@ -72,6 +73,8 @@ export function App() {
    */
   const [projectNotices, setProjectNotices] = useState<Record<string, Notice>>({})
   const [toasts, setToasts] = useState<Toast[]>([])
+  /** The shell owns the download, so it keeps running while another page is open. */
+  const [update, setUpdate] = useState<UpdateTask>({ kind: 'idle' })
   const toastId = useRef(0)
   const [fallbackLanguage] = useState<Language>(browserLanguage)
   const saving = useRef(false)
@@ -522,6 +525,74 @@ export function App() {
   })
   useEffect(() => onHostEvent('quit-requested', () => quitRequested.current()), [])
 
+  useEffect(
+    () =>
+      onHostEvent<unknown>(UPDATE_EVENT, (payload) => {
+        const next = asUpdateTask(payload)
+        if (next) setUpdate(next)
+      }),
+    [],
+  )
+
+  // An update that never finished left a marker behind; it is reported once.
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const pending = await api.pendingUpdate().catch(() => null)
+      if (!alive || !pending) return
+      setNotice({
+        tone: 'instruction',
+        target: 'page',
+        key: 'about.updateInterrupted',
+        values: { version: `v${pending.version}` },
+      })
+      await api.acknowledgePendingUpdate().catch(() => undefined)
+    })()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  async function startDownload(request: DownloadRequest) {
+    // The row shows the download at once; the first event corrects the numbers.
+    setUpdate({
+      kind: 'downloading',
+      tag: request.tag,
+      version: request.version,
+      done: 0,
+      total: request.size,
+    })
+    try {
+      await api.startUpdateDownload(request)
+    } catch (failure) {
+      setUpdate({ kind: 'idle' })
+      throw failure
+    }
+  }
+
+  async function cancelDownload() {
+    await api.cancelUpdateDownload()
+    setUpdate({ kind: 'idle' })
+  }
+
+  function installDownloaded(task: UpdateTask) {
+    if (task.kind !== 'ready') return
+    confirm(
+      t('about.updateInstallTitle'),
+      t('about.updateInstallBody'),
+      t('about.updateInstall'),
+      async () => {
+        try {
+          await api.installUpdate()
+          return true
+        } catch (failure) {
+          report(failure)
+          return false
+        }
+      },
+    )
+  }
+
   function report(failure: unknown) {
     setNotice({ tone: 'error', target: 'page', error: failure })
   }
@@ -710,9 +781,13 @@ export function App() {
               {view && page === 'about' && (
                 <About
                   view={view}
+                  task={update}
                   onOpenRepository={() => api.openRepository()}
                   onOpenIssues={() => api.openIssues()}
                   onOpenRelease={(tag) => api.openRelease(tag)}
+                  onStartDownload={startDownload}
+                  onCancelDownload={cancelDownload}
+                  onInstall={() => installDownloaded(update)}
                 />
               )}
             </div>

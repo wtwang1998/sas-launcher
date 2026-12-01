@@ -263,5 +263,12 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateOffline': '無法連線 GitHub，請檢查網路後重試。',
   'about.updateRateLimited': '請求過於頻繁，請稍後再試。',
   'about.updateUnreadable': '伺服器的回應無法解析。',
+  'about.updateDownload': '下載更新',
+  'about.updateDownloading': '正在下載 {done} / {total}…',
+  'about.updateReady': '版本 {version} 已下載，可以安裝。',
+  'about.updateInstall': '安裝並重新啟動',
+  'about.updateInstallTitle': '安裝更新？',
+  'about.updateInstallBody': '安裝完成後啟動器會重新開啟；執行中的 SAS 工作階段不受影響。',
+  'about.updateInterrupted': '上次更新（{version}）沒有完成，請在這裡重新下載。',
   'common.openRelease': '開啟發行頁面',
 }

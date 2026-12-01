@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { makeView } from '../test/fixtures'
@@ -111,4 +111,97 @@ it('a_check_that_cannot_reach_github_says_why_and_keeps_the_button', async () =>
 
   expect(await screen.findByText('无法连接 GitHub，请检查网络后重试。')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled()
+})
+
+/** The two assets the release workflow attaches to a publishable release. */
+const installer = {
+  name: 'SAS-Launcher-0.4.0-x64-Setup.exe',
+  browser_download_url:
+    'https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/SAS-Launcher-0.4.0-x64-Setup.exe',
+  size: 52_428_800,
+}
+const sums = {
+  name: 'SHA256SUMS.txt',
+  browser_download_url:
+    'https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/SHA256SUMS.txt',
+  size: 96,
+}
+
+const release = (assets: unknown[]) => [
+  { tag_name: 'v0.4.0', draft: false, prerelease: false, assets },
+]
+
+/** The shell reports what the download is doing through one event. */
+async function report(detail: unknown) {
+  await act(async () => {
+    document.dispatchEvent(new CustomEvent('update-state', { detail }))
+  })
+}
+
+it('the_update_row_downloads_the_installer_it_found', async () => {
+  const user = userEvent.setup()
+  vi.stubGlobal('fetch', releases(release([installer, sums])))
+  const { backend } = renderApp(makeView({ version: '0.3.0' }))
+
+  await openAbout(user)
+  await user.click(await screen.findByRole('button', { name: '检查更新' }))
+  await user.click(await screen.findByRole('button', { name: '下载更新' }))
+
+  expect(backend.calls.find((call) => call.cmd === 'start_update_download')?.args).toEqual({
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    url: installer.browser_download_url,
+    size: 52_428_800,
+    checksumsUrl: sums.browser_download_url,
+  })
+})
+
+it('a_download_in_progress_shows_how_far_it_has_come_and_can_be_stopped', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }))
+
+  await openAbout(user)
+  await report({
+    kind: 'downloading',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    done: 5_000_000,
+    total: 10_000_000,
+  })
+
+  expect(await screen.findByText('正在下载 4.8 MB / 9.5 MB…')).toBeInTheDocument()
+  expect(screen.getByRole('progressbar')).toHaveValue(5_000_000)
+  expect(screen.getByText('50%')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: '取消' }))
+  expect(backend.calls.map((call) => call.cmd)).toContain('cancel_update_download')
+})
+
+it('a_download_that_finished_offers_to_install_and_restart', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }))
+
+  await openAbout(user)
+  await report({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 10_000_000 })
+
+  expect(await screen.findByText('版本 v0.4.0 已下载，可以安装。')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '安装并重启' }))
+
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText('安装更新？')).toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: '安装并重启' }))
+
+  expect(backend.calls.map((call) => call.cmd)).toContain('install_update')
+})
+
+it('an_update_that_did_not_finish_is_reported_once_on_the_next_start', async () => {
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    pending_update: () => ({ version: '0.4.0' }),
+    acknowledge_pending_update: () => null,
+  })
+
+  expect(
+    await screen.findByText('上次更新（v0.4.0）没有完成，请在这里重新下载。'),
+  ).toBeInTheDocument()
+  expect(backend.calls.map((call) => call.cmd)).toContain('acknowledge_pending_update')
 })

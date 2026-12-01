@@ -28,6 +28,8 @@ export function installBackend(initial: View, handlers: Record<string, Handler> 
       current = next
     },
   }
+  // The update marker is absent unless a test plants one.
+  handlers = { pending_update: () => null, ...handlers }
   mockIPC((cmd, args) => {
     const payload = args as Record<string, unknown> | undefined
     calls.push({ cmd, args: payload })

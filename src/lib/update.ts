@@ -14,6 +14,60 @@ export type UpdateCheck =
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
+/** What the shell needs to fetch one asset, and what the row needs to name it. */
+export type DownloadRequest = {
+  tag: string
+  version: string
+  url: string
+  size: number
+  checksumsUrl: string
+}
+
+/** The download the shell is running, as the about row shows it. */
+export type UpdateTask =
+  | { kind: 'idle' }
+  | { kind: 'downloading'; tag: string; version: string; done: number; total: number }
+  | { kind: 'ready'; tag: string; version: string; total: number }
+  | { kind: 'failed'; code: string; detail?: string }
+
+/** The event the shell emits every time the download moves. */
+export const UPDATE_EVENT = 'update-state'
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== ''
+}
+
+/**
+ * Reads one `update-state` payload. Anything that does not describe a real
+ * download is dropped rather than rendered as a half-empty row.
+ */
+export function asUpdateTask(value: unknown): UpdateTask | null {
+  if (!value || typeof value !== 'object') return null
+  const payload = value as Record<string, unknown>
+  const tag = payload.tag
+  const version = payload.version
+  switch (payload.kind) {
+    case 'downloading':
+      if (!isText(tag) || !isText(version)) return null
+      if (!isCount(payload.done) || !isCount(payload.total)) return null
+      return { kind: 'downloading', tag, version, done: payload.done, total: payload.total }
+    case 'ready':
+      if (!isText(tag) || !isText(version) || !isCount(payload.total)) return null
+      return { kind: 'ready', tag, version, total: payload.total }
+    case 'failed':
+      if (!isText(payload.code)) return null
+      return isText(payload.detail)
+        ? { kind: 'failed', code: payload.code, detail: payload.detail }
+        : { kind: 'failed', code: payload.code }
+    default:
+      return null
+  }
+}
+
 const RELEASES = 'https://api.github.com/repos/wtwang1998/sas-launcher/releases?per_page=10'
 const TIMEOUT_MS = 30_000
 

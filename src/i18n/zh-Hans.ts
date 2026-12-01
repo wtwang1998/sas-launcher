@@ -256,5 +256,12 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateOffline': '无法连接 GitHub，请检查网络后重试。',
   'about.updateRateLimited': '请求过于频繁，请稍后再试。',
   'about.updateUnreadable': '服务器的响应无法解析。',
+  'about.updateDownload': '下载更新',
+  'about.updateDownloading': '正在下载 {done} / {total}…',
+  'about.updateReady': '版本 {version} 已下载，可以安装。',
+  'about.updateInstall': '安装并重启',
+  'about.updateInstallTitle': '安装更新？',
+  'about.updateInstallBody': '安装完成后启动器会重新打开；正在运行的 SAS 会话不受影响。',
+  'about.updateInterrupted': '上次更新（{version}）没有完成，请在这里重新下载。',
   'common.openRelease': '打开发布页',
 }

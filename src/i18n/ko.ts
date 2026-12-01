@@ -268,5 +268,14 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateOffline': 'GitHub에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.',
   'about.updateRateLimited': '요청이 너무 많습니다. 나중에 다시 시도하세요.',
   'about.updateUnreadable': '응답을 읽을 수 없습니다.',
+  'about.updateDownload': '업데이트 다운로드',
+  'about.updateDownloading': '다운로드 중 {done} / {total}…',
+  'about.updateReady': '버전 {version}을(를) 설치할 수 있습니다.',
+  'about.updateInstall': '설치 후 다시 시작',
+  'about.updateInstallTitle': '업데이트를 설치할까요?',
+  'about.updateInstallBody':
+    '설치가 끝나면 런처가 다시 열립니다. 실행 중인 SAS 세션에는 영향이 없습니다.',
+  'about.updateInterrupted':
+    '지난 업데이트({version})가 완료되지 않았습니다. 여기에서 다시 다운로드하세요.',
   'common.openRelease': '릴리스 페이지 열기',
 }

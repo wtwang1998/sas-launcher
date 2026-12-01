@@ -14,7 +14,9 @@ it('a_host_event_carries_its_payload_from_either_source', () => {
   document.dispatchEvent(new Event('update-state'))
 
   stop()
-  document.dispatchEvent(new CustomEvent('update-state', { detail: { kind: 'downloading', done: 6 } }))
+  document.dispatchEvent(
+    new CustomEvent('update-state', { detail: { kind: 'downloading', done: 6 } }),
+  )
 
   expect(seen).toEqual([{ kind: 'downloading', done: 5 }, undefined])
 })
