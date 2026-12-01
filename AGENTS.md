@@ -5,7 +5,7 @@
 **本文件是常驻上下文，每加一行都会挤掉别的约束的注意力。只写代码与测试表达不了的约束；能由测试锁住的不写在这里。**
 
 事实基线：Windows 10/11 x64、SAS Foundation 9.4、Tauri 2 + React 19 + TypeScript(strict) + Rust edition 2024。
-仓库以 **CRLF** 存盘且没有 `.gitattributes`，所有格式化工具必须保持 CRLF（见「硬约束」）。
+仓库以 **CRLF** 存盘，唯一例外是 cargo 生成的 `src-tauri/Cargo.lock`（`.gitattributes` 把它钉成 LF）；所有格式化工具必须保持 CRLF（见「硬约束」）。
 
 ## 命令
 

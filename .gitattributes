@@ -1,0 +1,3 @@
+# Cargo writes Cargo.lock with LF; without this every cargo run rewrites the
+# whole file on a CRLF checkout and buries the packages that really changed.
+src-tauri/Cargo.lock text eol=lf
