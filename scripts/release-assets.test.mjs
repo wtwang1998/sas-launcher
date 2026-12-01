@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
  */
 const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
 const frontend = readFileSync('src/lib/update.ts', 'utf8')
+const rust = readFileSync('src-tauri/src/update.rs', 'utf8')
 
 /** Reads `NAME = 'value'` (TypeScript) or `NAME: &str = "value"` (Rust). */
 function constant(source, name) {
@@ -22,6 +23,8 @@ describe('the release stages what the app downloads', () => {
   it('names the installer the way the app looks for it', () => {
     const suffix = constant(frontend, 'SETUP_SUFFIX')
     expect(suffix).toBe('-Setup.exe')
+    // The Rust side refuses any other asset name, so it has to agree too.
+    expect(constant(rust, 'SETUP_SUFFIX')).toBe(suffix)
     const staged = workflow.match(/SAS-Launcher-\$\{version\}-x64-Setup\.exe/g) ?? []
     expect(staged.length).toBeGreaterThan(0)
     for (const name of staged) expect(name.endsWith(suffix)).toBe(true)

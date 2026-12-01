@@ -177,6 +177,38 @@ it('a_download_in_progress_shows_how_far_it_has_come_and_can_be_stopped', async 
   expect(backend.calls.map((call) => call.cmd)).toContain('cancel_update_download')
 })
 
+it('a_download_that_does_not_know_its_size_shows_an_open_ended_bar', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ version: '0.3.0' }))
+
+  await openAbout(user)
+  await report({ kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: 0, total: 0 })
+
+  expect(await screen.findByText('正在下载 0 B / 0 B…')).toBeInTheDocument()
+  // Without a total the bar must stay indeterminate instead of looking full.
+  expect(screen.getByRole('progressbar')).not.toHaveAttribute('value')
+})
+
+it('a_cancel_that_lands_late_still_clears_the_row', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ version: '0.3.0' }))
+
+  await openAbout(user)
+  await report({
+    kind: 'downloading',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    done: 1024,
+    total: 4096,
+  })
+  expect(screen.getByRole('progressbar')).toBeInTheDocument()
+
+  await report({ kind: 'idle' })
+
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  expect(screen.queryByText(/正在下载/)).not.toBeInTheDocument()
+})
+
 it('a_download_that_finished_offers_to_install_and_restart', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView({ version: '0.3.0' }))

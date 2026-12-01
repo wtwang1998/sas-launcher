@@ -1521,7 +1521,10 @@ async fn start_update_download(
 }
 
 #[tauri::command]
-async fn cancel_update_download(downloads: State<'_, Arc<update::Downloads>>) -> Result<(), Issue> {
+async fn cancel_update_download(
+    app: AppHandle,
+    downloads: State<'_, Arc<update::Downloads>>,
+) -> Result<(), Issue> {
     let downloads = Arc::clone(downloads.inner());
     downloads.cancel();
     // The page offers the download again the moment this returns, and a second
@@ -1530,6 +1533,9 @@ async fn cancel_update_download(downloads: State<'_, Arc<update::Downloads>>) ->
         update::settle(&downloads, std::time::Duration::from_secs(3))
     })
     .await;
+    // The thread emits nothing when it is cancelled, so a chunk that was already
+    // on its way would leave the row downloading with nothing behind it.
+    let _ = app.emit(update::EVENT, update::Progress::Idle);
     Ok(())
 }
 

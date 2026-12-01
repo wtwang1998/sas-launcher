@@ -227,17 +227,16 @@ export function About({
           </div>
         </div>
         {shown && (
-          <div className="about-status" role="status">
+          <div className="about-status">
             {statusIcon(check, task)}
-            <span className="about-status-text" id={`${id}-status`}>
+            <span className="about-status-text" id={`${id}-status`} role="status">
               {text}
             </span>
             {task.kind === 'downloading' && (
               <>
                 <progress
                   className="about-progress"
-                  value={task.done}
-                  max={task.total || 1}
+                  {...(task.total > 0 ? { value: task.done, max: task.total } : {})}
                   aria-labelledby={`${id}-status`}
                 />
                 <span className="about-progress-percent">{percentOf(task.done, task.total)}%</span>

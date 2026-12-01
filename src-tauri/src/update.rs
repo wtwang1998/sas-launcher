@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -44,7 +44,7 @@ pub fn download_allowed(url: &str) -> bool {
 pub fn download_name(url: &str) -> Option<String> {
     let parsed = reqwest::Url::parse(url).ok()?;
     let name = parsed.path_segments()?.next_back()?;
-    if name.is_empty() || name.len() > 128 || name.starts_with('.') {
+    if name.is_empty() || name.len() > 128 || name.starts_with('.') || name.ends_with(['.', ' ']) {
         return None;
     }
     let plain = name
@@ -85,7 +85,10 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
 pub fn safe_version(tag: &str) -> Option<&str> {
     let trimmed = tag.trim();
     let bare = trimmed.strip_prefix(['v', 'V']).unwrap_or(trimmed);
-    if bare.is_empty() || bare.len() > 32 || bare.contains("..") {
+    // A trailing dot or space is dropped by Windows when the folder is created,
+    // so the folder would no longer match the version and pruning would remove
+    // the installer it had just written.
+    if bare.is_empty() || bare.len() > 32 || bare.contains("..") || bare.ends_with(['.', ' ']) {
         return None;
     }
     let plain = bare
@@ -198,6 +201,9 @@ pub enum Progress {
         #[serde(skip_serializing_if = "Option::is_none")]
         detail: Option<String>,
     },
+    /// Nothing is running: sent once a cancel has really stopped the thread, so
+    /// a chunk that was already on its way cannot leave the row downloading.
+    Idle,
 }
 
 /// The event name the about page subscribes to.
@@ -307,7 +313,6 @@ pub struct PendingUpdate {
 struct PendingFile {
     version: String,
     installer: String,
-    started: u64,
 }
 
 fn pending_marker(base: &Path) -> PathBuf {
@@ -320,14 +325,9 @@ pub fn write_pending(base: &Path, version: &str, installer: &Path) -> std::io::R
     if let Some(parent) = marker.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let started = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or(0);
     let file = PendingFile {
         version: version.to_owned(),
         installer: installer.to_string_lossy().into_owned(),
-        started,
     };
     let bytes = serde_json::to_vec(&file).map_err(std::io::Error::other)?;
     std::fs::write(marker, bytes)
@@ -376,17 +376,26 @@ impl Downloads {
     pub fn is_busy(&self) -> bool {
         self.busy.load(AtomicOrdering::SeqCst)
     }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(AtomicOrdering::SeqCst)
+    }
+}
+
+/// Holds the "a download is running" claim for as long as it lives.
+struct Claim(Arc<Downloads>);
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        self.0.busy.store(false, AtomicOrdering::SeqCst);
+    }
 }
 
 /// Waits for the running download to let go, so a cancel can be followed by
 /// another attempt at once; false when it is still running at the deadline.
 pub fn settle(downloads: &Downloads, timeout: Duration) -> bool {
-    settle_with(|| downloads.is_busy(), timeout)
-}
-
-fn settle_with(is_busy: impl Fn() -> bool, timeout: Duration) -> bool {
     let deadline = Instant::now() + timeout;
-    while is_busy() {
+    while downloads.is_busy() {
         if Instant::now() >= deadline {
             return false;
         }
@@ -396,12 +405,9 @@ fn settle_with(is_busy: impl Fn() -> bool, timeout: Duration) -> bool {
 }
 
 /// Starts one download on its own thread and reports it through [`EVENT`].
-pub fn start(
-    app: &AppHandle,
-    downloads: &Arc<Downloads>,
-    base: &Path,
-    request: Request,
-) -> Result<(), Issue> {
+/// What a download is allowed to be: a github host, a plain version, and the
+/// installer asset of the release — refused before any thread is started.
+fn accept(request: &Request) -> Result<(String, String), Issue> {
     if !download_allowed(&request.url) || !download_allowed(&request.checksums_url) {
         return Err(Issue::new("updateHost"));
     }
@@ -414,12 +420,24 @@ pub fn start(
     if !name.ends_with(SETUP_SUFFIX) {
         return Err(Issue::new("updateHost"));
     }
+    Ok((version, name))
+}
 
+pub fn start(
+    app: &AppHandle,
+    downloads: &Arc<Downloads>,
+    base: &Path,
+    request: Request,
+) -> Result<(), Issue> {
+    let (version, name) = accept(&request)?;
     downloads.begin()?;
     let app = app.clone();
     let downloads = Arc::clone(downloads);
     let base = base.to_path_buf();
     thread::spawn(move || {
+        // Whatever ends this thread — success, failure, even a panic — it lets go
+        // of the claim, or the next download would be refused as busy forever.
+        let _claim = Claim(Arc::clone(&downloads));
         match run(&app, &downloads, &base, &request, &version, &name) {
             Ok(ready) => {
                 let payload = Progress::Ready {
@@ -444,7 +462,6 @@ pub fn start(
                 );
             }
         }
-        downloads.busy.store(false, AtomicOrdering::SeqCst);
     });
     Ok(())
 }
@@ -487,12 +504,14 @@ fn run(
 
     let tag = request.tag.clone();
     let version_label = version.to_owned();
-    let mut last = Instant::now() - Duration::from_secs(1);
+    // `None` until the first chunk: a machine up for less than a second cannot
+    // subtract a second from its monotonic clock, and that must not panic.
+    let mut last: Option<Instant> = None;
     let mut on_progress = |done: u64| {
-        if done < total && last.elapsed() < Duration::from_millis(100) {
+        if done < total && last.is_some_and(|last| last.elapsed() < Duration::from_millis(100)) {
             return;
         }
-        last = Instant::now();
+        last = Some(Instant::now());
         let _ = app.emit(
             EVENT,
             Progress::Downloading {
@@ -504,14 +523,18 @@ fn run(
         );
     };
 
-    let finished = save_body(
+    let finished = match save_body(
         &mut body,
         &part,
         total,
         &downloads.cancelled,
         &mut on_progress,
-    )
-    .map_err(SaveError::into_issue)?;
+    ) {
+        Ok(finished) => finished,
+        // A read that dies because the user pulled the plug is not a failure.
+        Err(_) if downloads.is_cancelled() => return Err(Issue::new("updateCancelled")),
+        Err(error) => return Err(error.into_issue()),
+    };
     if !finished {
         return Err(Issue::new("updateCancelled"));
     }
@@ -520,8 +543,9 @@ fn run(
     if !matches {
         return Err(Issue::new("updateChecksum"));
     }
-    prune_other_versions(&updates_root(base), version)
-        .map_err(|error| Issue::with_detail("updateDisk", error))?;
+    // The installer is already in place by now; a folder that will not go away
+    // is not worth failing an update that can be installed.
+    let _ = prune_other_versions(&updates_root(base), version);
 
     Ok(Ready {
         tag: request.tag.clone(),
@@ -539,7 +563,7 @@ pub fn install(
     current: &str,
     before_exit: impl FnOnce(),
 ) -> Result<(), Issue> {
-    let slot = downloads
+    let mut slot = downloads
         .ready
         .lock()
         .map_err(|_| Issue::new("updateInstall"))?;
@@ -549,12 +573,19 @@ pub fn install(
     if !ready.path.is_file() || !is_newer(&ready.version, current) {
         return Err(Issue::new("updateInstall"));
     }
-    write_pending(base, &ready.version, &ready.path)
-        .map_err(|error| Issue::with_detail("updateInstall", error))?;
-    std::process::Command::new(&ready.path)
+    let path = ready.path.clone();
+    let version = ready.version.clone();
+    std::process::Command::new(&path)
         .args(INSTALLER_ARGS)
         .spawn()
         .map_err(|error| Issue::with_detail("updateInstall", error))?;
+    // The marker says an install started. Writing it before the process exists
+    // would turn a failed start into "the last update did not finish", whose
+    // cleanup deletes the very installer this button still needs.
+    let _ = write_pending(base, &version, &path);
+    // Nothing may start a second installer while this one runs.
+    *slot = None;
+    drop(slot);
     // The process leaves without unwinding, so the caller takes down whatever
     // only exists while the app lives — now that the installer is really up.
     before_exit();
@@ -860,12 +891,83 @@ mod tests {
 
     #[test]
     fn waiting_for_a_stopped_download_returns_at_once() {
-        assert!(settle_with(|| false, Duration::ZERO));
+        assert!(settle(&Downloads::default(), Duration::ZERO));
     }
 
     #[test]
     fn waiting_gives_up_rather_than_hanging() {
-        assert!(!settle_with(|| true, Duration::ZERO));
+        let downloads = Downloads::default();
+        downloads.begin().unwrap();
+        assert!(!settle(&downloads, Duration::ZERO));
+    }
+
+    #[test]
+    fn a_second_download_is_refused_while_one_runs() {
+        let downloads = Downloads::default();
+        downloads.begin().unwrap();
+        assert_eq!(downloads.begin().unwrap_err().code, "updateBusy");
+    }
+
+    fn request_for(url: &str, version: &str) -> Request {
+        Request {
+            tag: format!("v{version}"),
+            version: version.to_owned(),
+            url: url.to_owned(),
+            size: 1,
+            checksums_url: "https://github.com/o/r/releases/download/v1/SHA256SUMS.txt".to_owned(),
+        }
+    }
+
+    #[test]
+    fn only_the_setup_asset_of_a_github_release_is_accepted() {
+        let installer =
+            "https://github.com/o/r/releases/download/v0.4.0/SAS-Launcher-0.4.0-x64-Setup.exe";
+        assert_eq!(
+            accept(&request_for(installer, "0.4.0")).ok(),
+            Some((
+                "0.4.0".to_owned(),
+                "SAS-Launcher-0.4.0-x64-Setup.exe".to_owned()
+            ))
+        );
+
+        let notes = "https://github.com/o/r/releases/download/v0.4.0/SAS-Launcher-0.4.0-x64.zip";
+        assert_eq!(
+            accept(&request_for(notes, "0.4.0")).unwrap_err().code,
+            "updateHost"
+        );
+        let elsewhere = "https://example.com/SAS-Launcher-0.4.0-x64-Setup.exe";
+        assert_eq!(
+            accept(&request_for(elsewhere, "0.4.0")).unwrap_err().code,
+            "updateHost"
+        );
+    }
+
+    #[test]
+    fn a_version_windows_would_shorten_is_refused() {
+        // Windows drops the trailing dot when the folder is made, so the folder
+        // would not match the version and pruning would delete the installer.
+        assert_eq!(safe_version("v0.4.0."), None);
+        assert_eq!(safe_version("0.4.0"), Some("0.4.0"));
+    }
+
+    #[test]
+    fn an_installer_that_cannot_start_leaves_no_marker() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("SAS-Launcher-0.4.0-x64-Setup.exe");
+        // Not an executable: the spawn fails the way a quarantined download does.
+        std::fs::write(&path, b"not an installer").unwrap();
+        let downloads = Downloads::default();
+        let ready = ready_for("0.4.0", path.clone(), 5);
+        *downloads.ready.lock().unwrap() = Some(ready);
+
+        let result = install(&downloads, temp.path(), "0.3.0", || {
+            panic!("a failed start must not tear anything down")
+        });
+
+        assert_eq!(result.unwrap_err().code, "updateInstall");
+        assert!(!temp.path().join("updates").join("pending.json").exists());
+        assert!(path.is_file(), "the installer must survive a failed start");
+        assert!(downloads.ready.lock().unwrap().is_some());
     }
 
     #[test]

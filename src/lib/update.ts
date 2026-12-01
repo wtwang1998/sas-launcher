@@ -45,12 +45,23 @@ function isText(value: unknown): value is string {
  * Reads one `update-state` payload. Anything that does not describe a real
  * download is dropped rather than rendered as a half-empty row.
  */
+/**
+ * Tells a refused second download apart from a real failure: the row already
+ * shows the running download and must keep it.
+ */
+export function isUpdateBusy(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false
+  return (value as Record<string, unknown>).code === 'updateBusy'
+}
+
 export function asUpdateTask(value: unknown): UpdateTask | null {
   if (!value || typeof value !== 'object') return null
   const payload = value as Record<string, unknown>
   const tag = payload.tag
   const version = payload.version
   switch (payload.kind) {
+    case 'idle':
+      return { kind: 'idle' }
     case 'downloading':
       if (!isText(tag) || !isText(version)) return null
       if (!isCount(payload.done) || !isCount(payload.total)) return null

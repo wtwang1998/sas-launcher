@@ -30,7 +30,13 @@ import { browserLanguage, issueText, type MessageKey, pluralKey, translate } fro
 import { I18nProvider } from './i18n/provider'
 import type { Notice, NoticeTarget } from './lib/notice'
 import { onHostEvent } from './lib/host'
-import { asUpdateTask, type DownloadRequest, UPDATE_EVENT, type UpdateTask } from './lib/update'
+import {
+  asUpdateTask,
+  type DownloadRequest,
+  isUpdateBusy,
+  UPDATE_EVENT,
+  type UpdateTask,
+} from './lib/update'
 import { profileChoiceFor } from './lib/profile'
 import { themeAttribute } from './lib/settings'
 import {
@@ -565,7 +571,8 @@ export function App() {
     try {
       await api.startUpdateDownload(request)
     } catch (failure) {
-      setUpdate({ kind: 'idle' })
+      // A download already running owns the row; erasing it would lose its progress.
+      if (!isUpdateBusy(failure)) setUpdate({ kind: 'idle' })
       throw failure
     }
   }

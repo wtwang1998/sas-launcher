@@ -5,6 +5,7 @@ import {
   checkForUpdate,
   compareVersions,
   installerAssets,
+  isUpdateBusy,
   newestRelease,
   parseReleases,
   type Asset,
@@ -228,6 +229,16 @@ it('an_update_event_says_how_far_the_download_has_come', () => {
     code: 'updateDisk',
     detail: 'os error 112',
   })
+})
+
+it('an_idle_event_clears_the_row', () => {
+  expect(asUpdateTask({ kind: 'idle' })).toEqual({ kind: 'idle' })
+})
+
+it('a_busy_download_is_told_apart_from_a_failure', () => {
+  expect(isUpdateBusy({ code: 'updateBusy', message: 'busy' })).toBe(true)
+  expect(isUpdateBusy({ code: 'updateDisk' })).toBe(false)
+  expect(isUpdateBusy(null)).toBe(false)
 })
 
 it('an_update_event_that_makes_no_sense_is_ignored', () => {
