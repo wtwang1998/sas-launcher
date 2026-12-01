@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest'
 import {
+  bareVersion,
   checkForUpdate,
   compareVersions,
+  installerAssets,
   newestRelease,
   parseReleases,
+  type Asset,
   type Release,
   type UpdateCheck,
 } from './update'
@@ -56,8 +59,8 @@ it('a_draft_is_not_a_release_anyone_can_reach', () => {
   ])
 
   expect(releases).toEqual<Release[]>([
-    { tag: 'v0.4.0', prerelease: true },
-    { tag: 'v0.3.9', prerelease: false },
+    { tag: 'v0.4.0', prerelease: true, assets: [] },
+    { tag: 'v0.3.9', prerelease: false, assets: [] },
   ])
 })
 
@@ -69,15 +72,16 @@ it('a_body_that_is_not_a_list_cannot_be_read', () => {
 
 it('the_newest_release_has_to_be_above_the_one_running', () => {
   const releases: Release[] = [
-    { tag: 'v0.2.0', prerelease: true },
-    { tag: 'v0.4.0-rc.2', prerelease: true },
-    { tag: 'v0.4.0-rc.10', prerelease: true },
-    { tag: 'v0.3.0', prerelease: true },
+    { tag: 'v0.2.0', prerelease: true, assets: [] },
+    { tag: 'v0.4.0-rc.2', prerelease: true, assets: [] },
+    { tag: 'v0.4.0-rc.10', prerelease: true, assets: [] },
+    { tag: 'v0.3.0', prerelease: true, assets: [] },
   ]
 
   expect(newestRelease(releases, '0.3.0')).toEqual<Release>({
     tag: 'v0.4.0-rc.10',
     prerelease: true,
+    assets: [],
   })
   expect(newestRelease(releases, '0.4.0')).toBeNull()
   expect(newestRelease([], '0.3.0')).toBeNull()
@@ -88,7 +92,7 @@ it('the_check_reports_what_it_found_and_why_it_stopped', async () => {
     {
       name: 'newer',
       fetch: reply(200, [{ tag_name: 'v0.4.0', draft: false, prerelease: true }]),
-      expected: { kind: 'available', tag: 'v0.4.0', prerelease: true },
+      expected: { kind: 'available', tag: 'v0.4.0', prerelease: true, assets: [] },
     },
     {
       name: 'same',
@@ -118,4 +122,88 @@ it('the_check_reports_what_it_found_and_why_it_stopped', async () => {
   for (const { name, fetch, expected } of cases) {
     expect(await checkForUpdate('0.3.0', fetch), name).toEqual(expected)
   }
+})
+
+it('a_release_carries_the_assets_that_can_be_downloaded', () => {
+  const releases = parseReleases([
+    {
+      tag_name: 'v0.4.0',
+      prerelease: false,
+      assets: [
+        {
+          name: 'SAS-Launcher-0.4.0-x64-Setup.exe',
+          browser_download_url: 'https://github.com/o/r/releases/download/v0.4.0/a.exe',
+          size: 9_000_000,
+        },
+        {
+          name: 'SHA256SUMS.txt',
+          browser_download_url: 'https://github.com/o/r/releases/download/v0.4.0/SHA256SUMS.txt',
+          size: 96,
+        },
+        {
+          name: 'notes.md',
+          browser_download_url: 'https://github.com/o/r/releases/download/v0.4.0/notes.md',
+          size: 12,
+        },
+        { name: 'no url at all', size: 1 },
+        'not even an object',
+      ],
+    },
+    { tag_name: 'v0.3.9', prerelease: false, assets: 'nope' },
+  ])
+
+  expect(releases).toEqual<Release[]>([
+    {
+      tag: 'v0.4.0',
+      prerelease: false,
+      assets: [
+        {
+          name: 'SAS-Launcher-0.4.0-x64-Setup.exe',
+          url: 'https://github.com/o/r/releases/download/v0.4.0/a.exe',
+          size: 9_000_000,
+        },
+        {
+          name: 'SHA256SUMS.txt',
+          url: 'https://github.com/o/r/releases/download/v0.4.0/SHA256SUMS.txt',
+          size: 96,
+        },
+        {
+          name: 'notes.md',
+          url: 'https://github.com/o/r/releases/download/v0.4.0/notes.md',
+          size: 12,
+        },
+      ],
+    },
+    { tag: 'v0.3.9', prerelease: false, assets: [] },
+  ])
+})
+
+it('the_installer_and_its_checksums_are_the_only_assets_that_matter', () => {
+  const setup: Asset = {
+    name: 'SAS-Launcher-0.4.0-x64-Setup.exe',
+    url: 'https://github.com/o/r/releases/download/v0.4.0/a.exe',
+    size: 9_000_000,
+  }
+  const sums: Asset = {
+    name: 'SHA256SUMS.txt',
+    url: 'https://github.com/o/r/releases/download/v0.4.0/SHA256SUMS.txt',
+    size: 96,
+  }
+  const notes: Asset = {
+    name: 'notes.md',
+    url: 'https://github.com/o/r/releases/download/v0.4.0/notes.md',
+    size: 12,
+  }
+  const release = (assets: Asset[]): Release => ({ tag: 'v0.4.0', prerelease: false, assets })
+
+  expect(installerAssets(release([notes, setup, sums]))).toEqual({ setup, checksums: sums })
+  expect(installerAssets(release([setup]))).toBeNull()
+  expect(installerAssets(release([sums, notes]))).toBeNull()
+  expect(installerAssets(release([]))).toBeNull()
+})
+
+it('a_tag_names_its_version_without_the_prefix', () => {
+  expect(bareVersion('v0.4.0')).toBe('0.4.0')
+  expect(bareVersion('v0.4.0-rc.1')).toBe('0.4.0-rc.1')
+  expect(bareVersion('0.4.0')).toBe('0.4.0')
 })
