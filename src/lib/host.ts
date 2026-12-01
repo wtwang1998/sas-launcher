@@ -1,17 +1,17 @@
 import { listen } from '@tauri-apps/api/event'
 
 /**
- * Subscribes to an event the Rust shell emits.
+ * Subscribes to an event the Rust shell emits, with whatever payload it carries.
  *
  * The same name is also accepted as a plain DOM event, which keeps the shell
  * flows testable (and previewable in a browser) without a Tauri window.
  */
-export function onHostEvent(name: string, handler: () => void): () => void {
+export function onHostEvent<T>(name: string, handler: (payload: T) => void): () => void {
   let stop: (() => void) | null = null
   let cancelled = false
   void (async () => {
     try {
-      const unlisten = await listen(name, () => handler())
+      const unlisten = await listen<T>(name, (event) => handler(event.payload))
       if (cancelled) unlisten()
       else stop = unlisten
     } catch {
@@ -19,7 +19,7 @@ export function onHostEvent(name: string, handler: () => void): () => void {
     }
   })()
 
-  const local = () => handler()
+  const local = (event: Event) => handler((event as CustomEvent<T>).detail)
   document.addEventListener(name, local)
 
   return () => {
