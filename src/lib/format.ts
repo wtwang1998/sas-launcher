@@ -11,6 +11,25 @@ export function formatArgv(argv: readonly string[]): string {
   return argv.map(quoteArgument).join(' ')
 }
 
+/** `9.0 MB`, `512 B`: a download shows one unit, never a mixed number. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+  return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(1)} ${units[unit]}`
+}
+
+/** Whole percent of a download; an unknown total stays 0 instead of a fake 100. */
+export function percentOf(done: number, total: number): number {
+  if (!Number.isFinite(done) || !Number.isFinite(total) || done <= 0 || total <= 0) return 0
+  return Math.min(100, Math.floor((done / total) * 100))
+}
+
 /**
  * CLDR gives the zh `Intl.ListFormat` unit pattern no separator at all ("ABC"), and its
  * conjunction pattern inserts 和/及. These labels are compact (`界面设置、环境设置`), so the

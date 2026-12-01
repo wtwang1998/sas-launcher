@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest'
-import { formatArgv, formatModified, formatStartedAt, joinList, quoteArgument } from './format'
+import {
+  formatArgv,
+  formatBytes,
+  formatModified,
+  formatStartedAt,
+  joinList,
+  percentOf,
+  quoteArgument,
+} from './format'
 
 it('argv_is_quoted_like_a_windows_command_line', () => {
   const argv = [
@@ -37,4 +45,34 @@ it('stamps_render_in_24_hour_form_and_keep_their_missing_value', () => {
   expect(formatStartedAt(0, 'zh-Hans')).toBe('—')
   expect(formatStartedAt(Number.NaN, 'en')).toBe('—')
   expect(formatModified('zh-Hans', 0)).toBe('')
+})
+
+it('a_size_is_shown_in_the_largest_unit_that_fits', () => {
+  const cases: [number, string][] = [
+    [0, '0 B'],
+    [999, '999 B'],
+    [1024, '1.0 KB'],
+    [1536, '1.5 KB'],
+    [1024 * 1024, '1.0 MB'],
+    [9_000_000, '8.6 MB'],
+    [1024 ** 3, '1.0 GB'],
+    [1024 ** 4, '1024.0 GB'],
+    [-5, '0 B'],
+    [Number.NaN, '0 B'],
+  ]
+
+  for (const [bytes, text] of cases) expect(formatBytes(bytes), String(bytes)).toBe(text)
+})
+
+it('progress_never_claims_a_download_finished_before_it_did', () => {
+  expect(percentOf(0, 100)).toBe(0)
+  expect(percentOf(1, 3)).toBe(33)
+  expect(percentOf(99, 100)).toBe(99)
+  expect(percentOf(100, 100)).toBe(100)
+  expect(percentOf(200, 100)).toBe(100)
+  expect(percentOf(-1, 100)).toBe(0)
+  // An unknown total is a bar without a value, not a finished download.
+  expect(percentOf(5, 0)).toBe(0)
+  expect(percentOf(0, 0)).toBe(0)
+  expect(percentOf(Number.NaN, 100)).toBe(0)
 })
