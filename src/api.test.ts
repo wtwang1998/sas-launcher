@@ -194,6 +194,39 @@ it('commands_match_the_rust_handler_names', async () => {
       cmd: 'open_release',
       args: { tag: 'v0.4.0' },
     },
+    {
+      name: 'startUpdateDownload',
+      run: () =>
+        api.startUpdateDownload({
+          tag: 'v0.4.0',
+          version: '0.4.0',
+          url: 'https://github.com/o/r/releases/download/v0.4.0/a.exe',
+          size: 9_000_000,
+          checksumsUrl: 'https://github.com/o/r/releases/download/v0.4.0/SHA256SUMS.txt',
+        }),
+      cmd: 'start_update_download',
+      args: {
+        tag: 'v0.4.0',
+        version: '0.4.0',
+        url: 'https://github.com/o/r/releases/download/v0.4.0/a.exe',
+        size: 9_000_000,
+        checksumsUrl: 'https://github.com/o/r/releases/download/v0.4.0/SHA256SUMS.txt',
+      },
+    },
+    {
+      name: 'cancelUpdateDownload',
+      run: () => api.cancelUpdateDownload(),
+      cmd: 'cancel_update_download',
+      args: {},
+    },
+    { name: 'installUpdate', run: () => api.installUpdate(), cmd: 'install_update', args: {} },
+    { name: 'pendingUpdate', run: () => api.pendingUpdate(), cmd: 'pending_update', args: {} },
+    {
+      name: 'acknowledgePendingUpdate',
+      run: () => api.acknowledgePendingUpdate(),
+      cmd: 'acknowledge_pending_update',
+      args: {},
+    },
   ]
 
   const wrappers = [
@@ -226,6 +259,11 @@ it('commands_match_the_rust_handler_names', async () => {
     'openRepository',
     'openIssues',
     'openRelease',
+    'startUpdateDownload',
+    'cancelUpdateDownload',
+    'installUpdate',
+    'pendingUpdate',
+    'acknowledgePendingUpdate',
   ]
   expect(Object.keys(api).sort()).toEqual([...wrappers].sort())
 

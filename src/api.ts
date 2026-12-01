@@ -1,6 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
 
 export type Issue = { code: string; detail?: string }
+/** One in-app download, as the about page hands it to the shell. */
+export type UpdateDownloadRequest = {
+  tag: string
+  version: string
+  url: string
+  size: number
+  checksumsUrl: string
+}
+/** A download that reached the installer but never came back as a newer app. */
+export type PendingUpdate = { version: string }
 export type Language = 'en' | 'ja' | 'zh-Hans' | 'zh-Hant' | 'ko' | 'de' | 'es' | 'fr'
 export type Preference = 'system' | Language
 export type ThemePreference = 'system' | 'dark' | 'light'
@@ -214,4 +224,10 @@ export const api = {
   openRepository: () => invoke<void>('open_repository'),
   openIssues: () => invoke<void>('open_issues'),
   openRelease: (tag: string) => invoke<void>('open_release', { tag }),
+  startUpdateDownload: (request: UpdateDownloadRequest) =>
+    invoke<void>('start_update_download', { ...request }),
+  cancelUpdateDownload: () => invoke<void>('cancel_update_download'),
+  installUpdate: () => invoke<void>('install_update'),
+  pendingUpdate: () => invoke<PendingUpdate | null>('pending_update'),
+  acknowledgePendingUpdate: () => invoke<void>('acknowledge_pending_update'),
 }
