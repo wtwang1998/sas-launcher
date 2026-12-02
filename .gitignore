@@ -4,3 +4,6 @@ target/
 *.log
 .agents/
 /src-tauri/gen/schemas/
+
+# Python
+__pycache__/

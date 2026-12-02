@@ -103,6 +103,7 @@ Los proyectos, las configuraciones y los diagnósticos se guardan en `%LOCALAPPD
 **Ajustes** reúne los interruptores de la aplicación; todos se aplican al instante y no hay botón de guardar.
 
 - **Tema**: seguir al sistema o forzar oscuro/claro. Cada color es un par `light-dark()`, y la barra de título, las listas nativas y las barras de desplazamiento lo acompañan; hace falta un runtime de WebView2 reciente.
+- **Paleta** – ocho variantes: verde azulado, índigo, violeta, rubí, ámbar, grafito, papel, alto contraste. La paleta cambia el color de acento y el papel sobre el que se apoya; los colores de estado (ok, aviso, error, info) conservan su significado en todas.
 - **Idioma de la aplicación**: 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español o seguir al sistema. El instalador tiene por su cuenta 23 idiomas de interfaz y recuerda la elección.
 - **Ruta del programa SAS**: muestra el `sas.exe` detectado; se puede escribir a mano, examinar, o usar «Detección automática» para abandonar la ruta manual y volver a buscar.
 - **Iniciar automáticamente al iniciar sesión**: escribe en `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` del usuario actual; una ruta con espacios arranca correctamente.
@@ -117,7 +118,7 @@ Los proyectos, las configuraciones y los diagnósticos se guardan en `%LOCALAPPD
 3. En **Proyectos**, crear uno nuevo: nombre, uno de los tres orígenes de configuración, origen de las preferencias del usuario (heredar los ajustes de interfaz de `My SAS Files`, heredar los ajustes de sesión guardados por una configuración, o entorno limpio), nota opcional y archivo de código de arranque opcional.
 4. Para cambiar las preferencias de interfaz de SAS de una configuración, elegir «Abrir SAS para ajustar los parámetros», y al terminar salir de SAS y guardar.
 5. Si un arranque va mal, abrir **Diagnóstico de sesión** para ver la cadena de resolución, los argumentos y el registro.
-6. En **Ajustes**, cambiar el tema, el idioma, la ruta del programa SAS y el comportamiento al cerrar y al iniciar sesión.
+6. En **Ajustes**, cambiar el tema, la paleta, el idioma, la ruta del programa SAS y el comportamiento al cerrar y al iniciar sesión.
 
 ## Limitaciones conocidas
 

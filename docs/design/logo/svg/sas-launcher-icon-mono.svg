@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100.00 100.00" width="100" height="100" role="img">
+  <title>SAS Launcher</title>
+  <desc>Several SAS sessions on one machine; the front window is active.</desc>
+  <defs>
+  <mask id="knock0" maskUnits="userSpaceOnUse" x="0" y="0" width="100.00" height="100.00">
+    <rect width="100.00" height="100.00" fill="#fff"/>
+    <rect x="16.87" y="23.79" width="66.26" height="52.41" rx="11.87" fill="#000"/>
+    <rect x="20.33" y="27.26" width="59.33" height="45.49" rx="8.41" fill="#fff"/>
+    <rect x="2.04" y="38.63" width="66.26" height="52.41" rx="11.87" fill="#000"/>
+    <rect x="5.50" y="42.09" width="59.33" height="45.49" rx="8.41" fill="#fff"/>
+  </mask>
+  </defs>
+  <g mask="url(#knock0)">
+    <rect x="35.17" y="12.42" width="59.33" height="45.49" rx="8.41" fill="#14181c"/>
+    <rect x="20.33" y="27.26" width="59.33" height="45.49" rx="8.41" fill="#14181c"/>
+    <rect x="5.50" y="42.09" width="59.33" height="45.49" rx="8.41" fill="#14181c"/>
+  </g>
+</svg>

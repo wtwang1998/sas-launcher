@@ -102,7 +102,8 @@ Projects, configurations and diagnostics live in `%LOCALAPPDATA%\com.saslauncher
 
 **Settings** collects the app-wide switches; each one applies immediately, without a save button.
 
-- **Theme** — follow Windows, or force dark or light. The palette is one `light-dark()` pair per token, so the title bar, native selects and scrollbars follow the choice; this needs a current WebView2 runtime.
+- **Theme** — follow Windows, or force dark or light. Every colour token is one `light-dark()` pair, so the title bar, native selects and scrollbars follow the choice; this needs a current WebView2 runtime.
+- **Palette** — eight colour ways: teal, indigo, violet, ruby, amber, graphite, paper, high contrast. A palette picks the accent and the paper it sits on; the status colours (ok, warning, error, info) keep their meaning in every palette.
 - **App language** — Simplified Chinese, Traditional Chinese, English, or follow Windows. The installer has its own 23 interface languages and remembers the choice.
 - **SAS executable path** — shows the detected `sas.exe`; type a path, pick one, or use **Auto-detect** to drop a manual choice and scan again.
 - **Start at login** — writes the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry, quoted so paths with spaces work.
@@ -117,7 +118,7 @@ Projects, configurations and diagnostics live in `%LOCALAPPDATA%\com.saslauncher
 3. In **Projects**, create a project: a name, one of the three configuration sources, where its user preference comes from (`My SAS Files`, a configuration's saved session, or a clean environment), an optional note, and an optional startup code file.
 4. To change SAS UI preferences for a configuration, choose **Open SAS to adjust settings**, then exit SAS and save.
 5. If a launch misbehaves, open **Diagnostics** to inspect the chain, the argv and the log.
-6. In **Settings**, change the theme, the language, the SAS path, or how the window behaves on close and at login.
+6. In **Settings**, change the theme, the palette, the language, the SAS path, or how the window behaves on close and at login.
 
 ## Known limitations
 

@@ -103,6 +103,7 @@ Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\
 **Einstellungen** bündelt die Schalter der Anwendung; alle wirken sofort, es gibt keinen Speichern-Knopf.
 
 - **Design** – dem System folgen oder dunkel/hell erzwingen. Jeder Farbwert ist ein `light-dark()`-Paar, Titelleiste, native Dropdowns und Scrollbalken folgen mit; dafür ist eine neuere WebView2-Runtime nötig.
+- **Farbschema** – acht Varianten: Petrol, Indigo, Violett, Rubin, Bernstein, Graphit, Papier, Hoher Kontrast. Ein Farbschema tauscht den Akzent und das Papier darunter; die Statusfarben (ok, Warnung, Fehler, Info) behalten in jedem Schema ihre Bedeutung.
 - **App-Sprache** – 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español oder dem System folgen. Das Setup hat davon unabhängig 23 Oberflächensprachen und merkt sich die Auswahl.
 - **Pfad zum SAS-Programm** – zeigt das gefundene `sas.exe`; Eingabe von Hand, Durchsuchen oder „Automatisch erkennen“, um die manuelle Angabe aufzugeben und neu zu suchen.
 - **Beim Anmelden automatisch starten** – schreibt in `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` des aktuellen Benutzers; Pfade mit Leerzeichen starten ebenfalls korrekt.
@@ -117,7 +118,7 @@ Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\
 3. Unter **Projekte** ein neues Projekt anlegen: Name, eine von drei Konfigurationsquellen, Quelle der Benutzerpräferenzen (Oberflächeneinstellungen aus `My SAS Files` übernehmen, Sitzungseinstellungen einer Konfiguration übernehmen oder saubere Umgebung), optionale Notiz und optionale Startcodedatei.
 4. Sollen die SAS-Oberflächenpräferenzen einer Konfiguration geändert werden, „SAS öffnen und Einstellungen anpassen“ wählen, SAS beenden und dann speichern.
 5. Läuft ein Start schief, zeigt die **Sitzungsdiagnose** Auflösungskette, Startargumente und Log.
-6. Unter **Einstellungen** lassen sich Design, Sprache, Pfad zum SAS-Programm sowie das Verhalten beim Schließen und beim Anmelden ändern.
+6. Unter **Einstellungen** lassen sich Design, Farbschema, Sprache, Pfad zum SAS-Programm sowie das Verhalten beim Schließen und beim Anmelden ändern.
 
 ## Bekannte Einschränkungen
 

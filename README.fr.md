@@ -103,6 +103,7 @@ Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\c
 **Paramètres** regroupe les interrupteurs de l’application ; tous s’appliquent immédiatement, il n’y a pas de bouton d’enregistrement.
 
 - **Thème** – suivre le système, ou forcer sombre/clair. Chaque couleur est une paire `light-dark()`, la barre de titre, les listes natives et les barres de défilement suivent ; cela demande un runtime WebView2 assez récent.
+- **Palette** – huit variantes : sarcelle, indigo, violet, rubis, ambre, graphite, papier, fort contraste. Une palette change la couleur d’accent et le papier sur lequel elle repose ; les couleurs d’état (ok, avertissement, erreur, info) gardent leur sens dans toutes les palettes.
 - **Langue de l’application** – 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español, ou suivre le système. L’installateur propose de son côté 23 langues d’interface et retient le choix.
 - **Chemin du programme SAS** – affiche le `sas.exe` détecté ; saisie manuelle, parcours, ou « Détection automatique » pour abandonner la valeur manuelle et relancer l’analyse.
 - **Lancer automatiquement à l’ouverture de session** – écrit dans `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` de l’utilisateur courant ; un chemin contenant des espaces démarre correctement.
@@ -117,7 +118,7 @@ Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\c
 3. Dans **Projets**, créer un projet : nom, l’une des trois sources de configuration, source des préférences utilisateur (reprendre les réglages d’interface de `My SAS Files`, reprendre les réglages de session enregistrés par une configuration, ou environnement propre), note facultative et fichier de code de démarrage facultatif.
 4. Pour modifier les préférences d’interface SAS d’une configuration, choisir « Ouvrir SAS pour ajuster les paramètres », puis quitter SAS et enregistrer.
 5. Si un lancement se passe mal, ouvrir **Diagnostics de session** pour voir la chaîne de résolution, les arguments et le journal.
-6. Dans **Paramètres**, changer le thème, la langue, le chemin du programme SAS, ainsi que le comportement à la fermeture et à l’ouverture de session.
+6. Dans **Paramètres**, changer le thème, la palette, la langue, le chemin du programme SAS, ainsi que le comportement à la fermeture et à l’ouverture de session.
 
 ## Limites connues
 
