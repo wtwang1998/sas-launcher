@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import rawConfig from '../src-tauri/tauri.conf.json'
 import stylesheet from './style.css?raw'
+import { PALETTES } from './lib/palette-data'
 
 // jsdom has no layout engine, so it cannot see a scrollbar appear. These tests
 // read the files that decide whether Windows ever shows one instead, and lock
@@ -70,8 +71,16 @@ describe('the hidden ⓘ bubble', () => {
 
 // jsdom cannot see colour either, but contrast is arithmetic on the tokens, so
 // it can be locked here. These are the pairs the stylesheet paints text with.
+// Only the `:root` block counts: palette blocks redefine the same names, and
+// reading the last one in the file would silently test the most extreme palette
+// instead of the default.
+const rootBlock = (() => {
+  const start = stylesheet.indexOf(':root {')
+  return stylesheet.slice(start, stylesheet.indexOf('}', start))
+})()
+
 const tokens = new Map<string, { light: string; dark: string }>()
-for (const [, name, light, dark] of stylesheet.matchAll(
+for (const [, name, light, dark] of rootBlock.matchAll(
   /--([a-z0-9-]+):\s*light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/g,
 )) {
   tokens.set(name ?? '', { light: light ?? '', dark: dark ?? '' })
@@ -81,6 +90,29 @@ const token = (name: string, theme: 'light' | 'dark'): string => {
   const pair = tokens.get(name)
   expect(pair, `--${name} is not a light/dark token pair`).toBeDefined()
   return (theme === 'light' ? pair?.light : pair?.dark) ?? ''
+}
+
+/**
+ * The semantic fills are `color-mix(in srgb, var(--<ink>) N%, var(--paper))`,
+ * so their effective colour depends on the paper of whichever palette is on.
+ * sRGB mixing is a per-channel lerp, so the test can recompute the real value
+ * for every paper instead of trusting a single pinned hex.
+ */
+const fills = new Map<string, { ink: string; percent: number }>()
+for (const [, name, ink, percent] of rootBlock.matchAll(
+  /--([a-z0-9-]+):\s*color-mix\(in srgb, var\(--([a-z0-9-]+)\) (\d+)%, var\(--paper\)\)/g,
+)) {
+  fills.set(name ?? '', { ink: ink ?? '', percent: Number(percent) })
+}
+
+const mix = (front: string, back: string, percent: number): string => {
+  const channel = (offset: number) =>
+    Math.round(
+      (Number.parseInt(front.slice(offset, offset + 2), 16) * percent +
+        Number.parseInt(back.slice(offset, offset + 2), 16) * (100 - percent)) /
+        100,
+    )
+  return `#${[1, 3, 5].map((offset) => channel(offset).toString(16).padStart(2, '0')).join('')}`
 }
 
 const luminance = (hex: string): number => {
@@ -109,13 +141,12 @@ const readablePairs: [string, string][] = [
   ['button-text', 'paper'],
   ['chip-text', 'chip-bg'],
   ['placeholder', 'paper'],
-  ['selected-text', 'selected'],
-  ['brand-text', 'brand'],
+  // `--selected-text`, `--selected`, `--brand` and `--brand-text` are
+  // derived from `--accent` with color-mix(), so they have no hex to compare
+  // here; `style.test.ts` holds them against all eight palettes instead.
   ['on-accent', 'accent'],
-  ['danger-text', 'danger-bg'],
-  ['warn-text', 'warn-chip'],
-  ['ok-text', 'ok-bg'],
-  ['info-text', 'info-bg'],
+  // The four semantic fills are mixed from their own ink over `--paper`, so
+  // their value moves with the palette's paper; the test below recomputes them.
 ]
 
 describe('text clears its contrast on the surface it sits on', () => {
@@ -125,6 +156,42 @@ describe('text clears its contrast on the surface it sits on', () => {
         contrast(token(front, theme), token(back, theme)),
         `--${front} on --${back} (${theme})`,
       ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
+
+// A semantic tint is text-coloured pixels over the paper, so its ratio depends
+// on the paper of whichever palette is on: a warm paper lifts the tint, a pure
+// black one darkens it. Each family is checked against every paper it can land
+// on, not just the default one.
+describe('semantic fills stay readable over every paper', () => {
+  const families: [string, string][] = [
+    ['ok-text', 'ok-bg'],
+    ['warn-text', 'warn-chip'],
+    ['danger-text', 'danger-bg'],
+    ['info-text', 'info-bg'],
+  ]
+
+  const papers = [
+    { name: 'default', light: token('paper', 'light'), dark: token('paper', 'dark') },
+    ...PALETTES.filter((palette) => palette.surfaces).map((palette) => ({
+      name: palette.id,
+      light: palette.surfaces?.['--paper'].light ?? '',
+      dark: palette.surfaces?.['--paper'].dark ?? '',
+    })),
+  ]
+
+  it.each(families)('%s on %s holds for every palette paper', (front, back) => {
+    const fill = fills.get(back)
+    expect(fill, `--${back} must be mixed from var(--paper)`).toBeDefined()
+    for (const paper of papers) {
+      for (const theme of ['light', 'dark'] as const) {
+        const tint = mix(token(fill?.ink ?? '', theme), paper[theme], fill?.percent ?? 0)
+        expect(
+          contrast(token(front, theme), tint),
+          `--${front} on --${back} (${paper.name}, ${theme})`,
+        ).toBeGreaterThanOrEqual(4.5)
+      }
     }
   })
 })

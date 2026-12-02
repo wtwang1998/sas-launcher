@@ -38,7 +38,7 @@ import {
   type UpdateTask,
 } from './lib/update'
 import { profileChoiceFor } from './lib/profile'
-import { themeAttribute } from './lib/settings'
+import { paletteAttribute, themeAttribute } from './lib/settings'
 import {
   expireToasts,
   pauseToast,
@@ -155,6 +155,12 @@ export function App() {
     if (theme) document.documentElement.dataset.theme = theme
     else delete document.documentElement.dataset.theme
   }, [view?.themePreference])
+
+  useEffect(() => {
+    const palette = paletteAttribute(view?.palette ?? 'teal')
+    if (palette) document.documentElement.dataset.palette = palette
+    else delete document.documentElement.dataset.palette
+  }, [view?.palette])
 
   useEffect(() => {
     let alive = true
@@ -814,6 +820,9 @@ export function App() {
                   busy={busy}
                   notice={notice}
                   onDismissNotice={dismissNotice}
+                  onPalette={(palette) =>
+                    void mutate(() => api.setPalette(palette), undefined, 'interface')
+                  }
                   onTheme={(preference) =>
                     void mutate(() => api.setTheme(preference), undefined, 'interface')
                   }

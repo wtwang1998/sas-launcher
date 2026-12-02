@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react'
-import type { Preference, ThemePreference, View } from '../api'
+import type { PaletteId, Preference, ThemePreference, View } from '../api'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
+import { PalettePicker } from '../components/PalettePicker'
 import { Switch } from '../components/Switch'
 import { localeLanguageName } from '../lib/config'
 import type { Notice } from '../lib/notice'
@@ -15,6 +16,7 @@ export type SettingsProps = {
   notice: Notice | null
   onDismissNotice: () => void
   onTheme: (preference: ThemePreference) => void
+  onPalette: (palette: PaletteId) => void
   onLanguage: (preference: Preference) => void
   onSavePath: (path: string) => Promise<void>
   onBrowse: () => void
@@ -30,6 +32,7 @@ export function Settings({
   notice,
   onDismissNotice,
   onTheme,
+  onPalette,
   onLanguage,
   onSavePath,
   onBrowse,
@@ -79,6 +82,17 @@ export function Settings({
               <option value="dark">{t('settings.themeDark')}</option>
               <option value="light">{t('settings.themeLight')}</option>
             </select>
+          </div>
+        </div>
+        <div className="setting-row">
+          <span className="setting-label">{t('settings.palette')}</span>
+          <div className="setting-control">
+            <PalettePicker
+              value={view.palette}
+              label={t('settings.palette')}
+              disabled={busy}
+              onChange={onPalette}
+            />
           </div>
         </div>
         <div className="setting-row">

@@ -88,6 +88,7 @@ export function makeView(patch: Partial<View> = {}): View {
     language: 'zh-Hans',
     systemLanguage: 'zh-CN',
     themePreference: 'system',
+    palette: 'teal',
     closeToTray: true,
     version: '0.2.0',
     commit: '1feed56',

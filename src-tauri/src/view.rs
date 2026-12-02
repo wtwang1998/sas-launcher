@@ -5,6 +5,7 @@ use crate::{
     discovery::BuiltIn,
     issue::{FailureNote, Issue},
     language::LanguagePreference,
+    palette::Palette,
     profile::Layers,
     session::{Purpose, Record, Stage, Status},
     store::{ConfigBase, ConfigRef, ProfileOrigin, Project, UserConfig},
@@ -181,6 +182,7 @@ pub struct View {
     pub language: &'static str,
     pub system_language: String,
     pub theme_preference: ThemePreference,
+    pub palette: Palette,
     pub close_to_tray: bool,
     /// This launcher's own version, shown under the app name.
     pub version: String,
@@ -229,6 +231,7 @@ pub fn build_view(app: &App) -> View {
         language,
         system_language: app.system_language.clone(),
         theme_preference: app.store.settings.theme,
+        palette: app.store.settings.palette,
         close_to_tray: app.store.settings.close_to_tray,
         version: env!("CARGO_PKG_VERSION").into(),
         commit: env!("SAS_LAUNCHER_COMMIT").into(),
@@ -633,6 +636,7 @@ mod tests {
         assert_eq!(json["exe"], serde_json::Value::Null);
         assert_eq!(json["scanError"]["code"], "sasMissing");
         assert_eq!(json["themePreference"], "system");
+        assert_eq!(json["palette"], "teal");
         assert_eq!(json["closeToTray"], true);
         assert_eq!(json["version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(json["commit"], env!("SAS_LAUNCHER_COMMIT"));

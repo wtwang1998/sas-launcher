@@ -25,61 +25,65 @@
   /* One palette for both themes: color-scheme picks the side light-dark()
      resolves. The theme setting only flips color-scheme below, so native
      widgets and scrollbars follow along. */
-  --canvas: light-dark(#f6f8f8, #0f1514);
-  --sidebar: light-dark(#edf3f1, #131b1a);
-  --paper: light-dark(#ffffff, #18211f);
-  --paper-soft: light-dark(#f7fbfa, #151d1c);
-  --text: light-dark(#172928, #e4ecea);
-  --muted: light-dark(#536967, #9db0ad);
-  --line: light-dark(#dce6e4, #28332f);
-  --line-faint: light-dark(#ecf1ef, #212a27);
-  --line-strong: light-dark(#c8d7d4, #333f3b);
-  --line-hover: light-dark(#bcd0cb, #46544f);
-  --placeholder: light-dark(#5f7672, #7f918d);
+  --canvas: light-dark(#f7f7f7, #111312);
+  --sidebar: light-dark(#f0f0f0, #161818);
+  --paper: light-dark(#ffffff, #1c1d1d);
+  --paper-soft: light-dark(#f9f9f9, #181a1a);
+  --text: light-dark(#1f2121, #e7e9e8);
+  --muted: light-dark(#5b6160, #a4a9a8);
+  --line: light-dark(#e0e2e2, #2c2f2e);
+  --line-faint: light-dark(#eeefef, #242726);
+  --line-strong: light-dark(#ced1d0, #373b3a);
+  --line-hover: light-dark(#c4c8c7, #4b4f4e);
+  --placeholder: light-dark(#676e6d, #848c8a);
   --accent: light-dark(#12675b, #4fb3a1);
   --accent-hover: light-dark(#0b5147, #66c6b3);
-  --accent-pale: light-dark(#e5f3ee, #1c2f2c);
-  --accent-wash: light-dark(#edf8f4, #16241f);
-  --accent-border: light-dark(#cbe5dc, #2d4a43);
-  --accent-line: light-dark(#62a998, #41867a);
-  --accent-ring: light-dark(#e3f3ec, #1e332e);
-  --selected: light-dark(#dceee7, #22352f);
-  --selected-text: light-dark(#105e53, #7fd6bd);
-  --hover-soft: light-dark(#eff6f4, #1e2825);
-  --nav-text: light-dark(#395451, #b9c8c4);
-  --nav-hover: light-dark(#e0ebe7, #1d2724);
-  --button-text: light-dark(#284441, #cfddda);
-  --chip-bg: light-dark(#f0f5f5, #1d2624);
-  --chip-text: light-dark(#365451, #a9bdb8);
-  --chip-divider: light-dark(#b6cbc6, #3b4a46);
-  --focus: light-dark(#0d806e, #6fd0bd);
-  --brand: light-dark(#155b53, #16645a);
-  --brand-text: light-dark(#eafff7, #eafff7);
+  --accent-pale: color-mix(in oklab, var(--accent) 8%, var(--paper));
+  --accent-wash: color-mix(in oklab, var(--accent) 5%, var(--paper));
+  --accent-border: color-mix(in oklab, var(--accent) 24%, var(--paper));
+  --accent-line: color-mix(in oklab, var(--accent) 55%, var(--paper));
+  --accent-ring: color-mix(in oklab, var(--accent) 12%, var(--paper));
+  --selected: color-mix(in oklab, var(--accent) 14%, var(--paper));
+  --selected-text: color-mix(in oklab, var(--accent) 80%, var(--text));
+  --hover-soft: color-mix(in oklab, var(--accent) 5%, var(--paper));
+  --nav-text: light-dark(#444948, #bfc2c1);
+  --nav-hover: light-dark(#e5e6e6, #212322);
+  --button-text: light-dark(#343837, #d5d7d7);
+  --chip-bg: light-dark(#f2f3f3, #202322);
+  --chip-text: light-dark(#434747, #b1b5b4);
+  --chip-divider: light-dark(#bfc2c1, #414443);
+  --focus: color-mix(in oklab, var(--accent) 85%, var(--text));
+  --brand: var(--accent);
+  --brand-text: var(--on-accent);
   /* 侧栏标记：两块中性色随外观翻转，前窗固定 SAS 蓝。标记不跟配色走——
      它是品牌，不是界面强调色。 */
   --mark-back: light-dark(#14181c, #ffffff);
   --mark-front: light-dark(#006dcf, #57a8f2);
-  --on-accent: light-dark(#ffffff, #06231e);
+  --on-accent: light-dark(#ffffff, #0b1113);
   --on-danger: light-dark(#ffffff, #ffffff);
-  --bubble: light-dark(#203b32, #20302c);
-  --bubble-text: light-dark(#ffffff, #e6eeec);
+  --bubble: light-dark(#2c2f2e, #262a29);
+  --bubble-text: light-dark(#ffffff, #e9ebea);
   --ok-text: light-dark(#166451, #7fd6b4);
-  --ok-bg: light-dark(#eaf7f1, #132a23);
-  --ok-border: light-dark(#cfe8d9, #1e4034);
+  /* Semantic fills are tints of their own ink over --paper, not pinned hexes:
+     the hue stays semantic, the lightness follows whichever surface the
+     palette paints (a warm paper or a pure-black one). Mixed in sRGB so the
+     effective colour is plain arithmetic the contrast test can recompute. */
+  --ok-bg: color-mix(in srgb, var(--ok-text) 12%, var(--paper));
+  --ok-border: color-mix(in srgb, var(--ok-text) 30%, var(--paper));
   --warn-text: light-dark(#77521a, #e2b46a);
-  --warn-bg: light-dark(#fff9ea, #2a2317);
-  --warn-chip: light-dark(#fff6e3, #2c2416);
-  --warn-border: light-dark(#ede3c6, #4a3a1c);
+  --warn-bg: color-mix(in srgb, var(--warn-text) 14%, var(--paper));
+  --warn-chip: color-mix(in srgb, var(--warn-text) 10%, var(--paper));
+  --warn-border: color-mix(in srgb, var(--warn-text) 32%, var(--paper));
   --danger-text: light-dark(#9b302f, #e88a82);
   --danger-strong: light-dark(#9e3d34, #b15047);
   --danger-stronger: light-dark(#80332c, #9a4038);
-  --danger-bg: light-dark(#fff1ef, #2c1917);
-  --danger-border: light-dark(#f2d9d5, #52302b);
-  --danger-hover-bg: light-dark(#f9e8e5, #3a1f1c);
-  --danger-hover-border: light-dark(#c6776d, #a8605a);
+  --danger-bg: color-mix(in srgb, var(--danger-text) 12%, var(--paper));
+  --danger-border: color-mix(in srgb, var(--danger-text) 30%, var(--paper));
+  --danger-hover-bg: color-mix(in srgb, var(--danger-text) 18%, var(--paper));
+  --danger-hover-border: color-mix(in srgb, var(--danger-text) 45%, var(--paper));
   --info-text: light-dark(#24506b, #9dc4dd);
-  --info-bg: light-dark(#eef5fb, #16242f);
-  --info-border: light-dark(#d3e3f0, #24384a);
+  --info-bg: color-mix(in srgb, var(--info-text) 12%, var(--paper));
+  --info-border: color-mix(in srgb, var(--info-text) 30%, var(--paper));
   --shadow-panel: light-dark(#1a39390a, #00000059);
   --shadow-menu: light-dark(#18382c24, #00000066);
   --shadow-dialog: light-dark(#18382c38, #00000099);
@@ -92,6 +96,183 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* 8 个配色族。每个块只定四个主色，派生色由上面 :root 里的 color-mix 统一
+   算出；`palette-data.ts` 存同一组值，`style.test.ts` 比对两边并跑对比度。 */
+:root[data-palette="teal"] {
+  --accent: light-dark(#12675b, #4fb3a1);
+  --accent-hover: light-dark(#105b50, #64bcac);
+  --on-accent: light-dark(#ffffff, #0b1113);
+}
+:root[data-palette="indigo"] {
+  --accent: light-dark(#3b4fd6, #8b9bff);
+  --accent-hover: light-dark(#3446bc, #99a7ff);
+  --on-accent: light-dark(#ffffff, #0b1113);
+}
+:root[data-palette="violet"] {
+  --accent: light-dark(#6b3fd4, #b79bff);
+  --accent-hover: light-dark(#5e37bb, #c0a7ff);
+  --on-accent: light-dark(#ffffff, #0b1113);
+}
+:root[data-palette="ruby"] {
+  --accent: light-dark(#a81f4d, #ff7a9c);
+  --accent-hover: light-dark(#941b44, #ff8aa8);
+  --on-accent: light-dark(#ffffff, #0b1113);
+}
+:root[data-palette="amber"] {
+  --accent: light-dark(#8a4b06, #e0a44a);
+  --accent-hover: light-dark(#794205, #e4af60);
+  --on-accent: light-dark(#ffffff, #0b1113);
+}
+:root[data-palette="graphite"] {
+  --accent: light-dark(#3b4652, #b9c6d4);
+  --accent-hover: light-dark(#343e48, #c1cdd9);
+  --on-accent: light-dark(#ffffff, #0b1113);
+}
+:root[data-palette="paper"] {
+  --accent: light-dark(#7a4a22, #d8a86a);
+  --accent-hover: light-dark(#6b411e, #ddb27c);
+  --on-accent: light-dark(#ffffff, #0b1113);
+  /* Surface-aware: the promise of this palette is a warm ground, so it moves
+     the whole neutral layer rather than painting a warm accent on cold grey. */
+  --canvas: light-dark(#f6f0e3, #1a1713);
+  --sidebar: light-dark(#f0e8d9, #201c17);
+  --paper: light-dark(#fdf8ee, #241f19);
+  --paper-soft: light-dark(#f9f2e4, #201c16);
+  --text: light-dark(#211c16, #efe6d9);
+  --muted: light-dark(#665b4c, #b8ab98);
+  --placeholder: light-dark(#6f6353, #a29584);
+  --nav-text: light-dark(#474035, #cdc2b2);
+  --button-text: light-dark(#3a332b, #ded3c3);
+  --chip-text: light-dark(#4a4237, #c4b8a6);
+  --line: light-dark(#e3d7c3, #332c23);
+  --line-faint: light-dark(#efe6d5, #2b251e);
+  --line-strong: light-dark(#d1c1a7, #42392d);
+  --line-hover: light-dark(#c4b294, #544839);
+}
+:root[data-palette="contrast"] {
+  --accent: light-dark(#000000, #ffffff);
+  --accent-hover: light-dark(#000000, #ffffff);
+  --on-accent: light-dark(#ffffff, #000000);
+  /* Surface-aware: "high contrast" has to mean the paper and the text, not just
+     the accent, or the name lies and neutral text still sits at AA, not AAA. */
+  --canvas: light-dark(#ffffff, #000000);
+  --sidebar: light-dark(#ffffff, #000000);
+  --paper: light-dark(#ffffff, #000000);
+  --paper-soft: light-dark(#f2f2f2, #0d0d0d);
+  --text: light-dark(#000000, #ffffff);
+  --muted: light-dark(#1a1a1a, #e6e6e6);
+  --placeholder: light-dark(#2e2e2e, #d4d4d4);
+  --nav-text: light-dark(#000000, #ffffff);
+  --button-text: light-dark(#000000, #ffffff);
+  --chip-text: light-dark(#000000, #ffffff);
+  --line: light-dark(#000000, #6f6f6f);
+  --line-faint: light-dark(#9a9a9a, #3a3a3a);
+  --line-strong: light-dark(#000000, #ffffff);
+  --line-hover: light-dark(#000000, #ffffff);
+}
+
+/* 配色选择器：一个圆点里同时放该档的强调色与它画的纸面——这两件事就是
+   一个配色能改的全部。数值与 `palette-data.ts` 逐档对齐，`style.test.ts`
+   会比对；名字走 `title`，不写成文字，否则每次换档整行都会左右挪。 */
+.palette-picker {
+  display: flex;
+  align-items: center;
+}
+.palette-swatches {
+  display: flex;
+  gap: 9px;
+}
+.palette-swatch {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  /* A radio by role, a swatch by look: the native dot would sit on top of it. */
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--swatch-accent) 0 50%, var(--swatch-paper) 50% 100%);
+  cursor: pointer;
+}
+.palette-swatch:checked {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3px var(--accent);
+}
+.palette-swatch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.palette-swatch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.palette-swatch[data-palette-id="teal"] {
+  --swatch-accent: light-dark(#12675b, #4fb3a1);
+  --swatch-paper: var(--paper);
+}
+.palette-swatch[data-palette-id="indigo"] {
+  --swatch-accent: light-dark(#3b4fd6, #8b9bff);
+  --swatch-paper: var(--paper);
+}
+.palette-swatch[data-palette-id="violet"] {
+  --swatch-accent: light-dark(#6b3fd4, #b79bff);
+  --swatch-paper: var(--paper);
+}
+.palette-swatch[data-palette-id="ruby"] {
+  --swatch-accent: light-dark(#a81f4d, #ff7a9c);
+  --swatch-paper: var(--paper);
+}
+.palette-swatch[data-palette-id="amber"] {
+  --swatch-accent: light-dark(#8a4b06, #e0a44a);
+  --swatch-paper: var(--paper);
+}
+.palette-swatch[data-palette-id="graphite"] {
+  --swatch-accent: light-dark(#3b4652, #b9c6d4);
+  --swatch-paper: var(--paper);
+}
+.palette-swatch[data-palette-id="paper"] {
+  --swatch-accent: light-dark(#7a4a22, #d8a86a);
+  --swatch-paper: light-dark(#fdf8ee, #241f19);
+}
+.palette-swatch[data-palette-id="contrast"] {
+  --swatch-accent: light-dark(#000000, #ffffff);
+  --swatch-paper: light-dark(#ffffff, #000000);
+}
+
+/* 用户要求更高对比度、但没有开强制颜色时：把次级文字与描边抬到一级，
+   配色选择原样保留。选择器要带上 [data-palette]，否则会被上面的配色块
+   以更高优先级盖掉，等于对这两档静默失效。 */ @media (prefers-contrast: more) {
+  :root,
+  :root[data-palette] {
+    --muted: var(--text);
+    --placeholder: var(--text);
+    --line: var(--line-strong);
+    --line-faint: var(--line-strong);
+  }
+}
+
+/* Windows「对比度主题」下作者颜色被强制覆盖，只有系统色关键字会被尊重，
+   所以这里只做令牌重映射：描边走 CanvasText，选中态与强调色走 Highlight。
+   不要用 forced-color-adjust: none——那会让真正需要这套配色的用户失去它。 */
+@media (forced-colors: active) {
+  :root,
+  :root[data-palette] {
+    --line: CanvasText;
+    --line-faint: CanvasText;
+    --line-strong: CanvasText;
+    --line-hover: CanvasText;
+    --nav-text: CanvasText;
+    --muted: CanvasText;
+    --placeholder: CanvasText;
+    --selected: Highlight;
+    --selected-text: HighlightText;
+    --focus: Highlight;
+    --accent: Highlight;
+    --on-accent: HighlightText;
+  }
 }
 
 * {

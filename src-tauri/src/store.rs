@@ -2,10 +2,11 @@ use crate::{
     configuration,
     issue::Issue,
     language::LanguagePreference,
+    palette::Palette,
     profile::{Layers, copy_profile, copy_profile_layers, has_catalog_files, regular_directory},
     theme::ThemePreference,
 };
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use std::{
     fs::{self, File},
     io,
@@ -114,12 +115,27 @@ pub struct Preset {
     pub ok: bool,
 }
 
+/// Cosmetic enums in `settings.json` must never fail the whole read: a value
+/// written by a newer build (or hand-edited) falls back to that field's default
+/// instead of surfacing `settingsRead` and blanking every other setting.
+/// The enum types themselves stay strict; only this container is lenient.
+fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    Ok(T::deserialize(deserializer).unwrap_or_default())
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Settings {
     pub exe: Option<PathBuf>,
     pub language: LanguagePreference,
+    #[serde(deserialize_with = "lenient")]
     pub theme: ThemePreference,
+    #[serde(deserialize_with = "lenient")]
+    pub palette: Palette,
     /// Closing the window keeps the app alive in the tray.
     pub close_to_tray: bool,
     /// Only meaningful while the login entry is registered.
@@ -133,6 +149,7 @@ impl Default for Settings {
             exe: None,
             language: LanguagePreference::default(),
             theme: ThemePreference::default(),
+            palette: Palette::default(),
             close_to_tray: true,
             start_minimized: false,
             presets: Vec::new(),
@@ -751,6 +768,40 @@ mod tests {
         .unwrap();
         store.reload().unwrap();
         assert!(!store.settings.close_to_tray);
+    }
+
+    #[test]
+    fn the_palette_survives_a_reload_and_defaults_when_absent() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(temp.path().join("data")).unwrap();
+        assert_eq!(store.settings.palette, Palette::Teal);
+
+        // Settings written before palettes existed keep the shipped default.
+        fs::write(
+            store.data_dir().join("settings.json"),
+            br#"{"theme":"dark"}"#,
+        )
+        .unwrap();
+        store.reload().unwrap();
+        assert_eq!(store.settings.theme, ThemePreference::Dark);
+        assert_eq!(store.settings.palette, Palette::Teal);
+
+        store
+            .update(|settings| settings.palette = Palette::Indigo)
+            .unwrap();
+        store.reload().unwrap();
+        assert_eq!(store.settings.palette, Palette::Indigo);
+        assert_eq!(store.settings.theme, ThemePreference::Dark);
+
+        // A palette name this build does not know falls back instead of failing
+        // the whole settings file.
+        fs::write(
+            store.data_dir().join("settings.json"),
+            br#"{"palette":"chartreuse"}"#,
+        )
+        .unwrap();
+        store.reload().unwrap();
+        assert_eq!(store.settings.palette, Palette::Teal);
     }
 
     #[test]

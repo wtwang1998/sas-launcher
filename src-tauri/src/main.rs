@@ -8,6 +8,7 @@ mod discovery;
 mod issue;
 mod labels;
 mod language;
+mod palette;
 mod process;
 mod profile;
 mod sasuser;
@@ -21,6 +22,7 @@ mod view;
 use discovery::{BuiltIn, Installation};
 use issue::Issue;
 use language::LanguagePreference;
+use palette::Palette;
 use profile::Layers;
 use serde::{Deserialize, Serialize};
 use session::{FailureRequest, LaunchRequest, Purpose, Record, Sessions, Stage, Status};
@@ -1040,6 +1042,16 @@ async fn set_theme(
     Ok(view)
 }
 
+/// Switch the accent family. Unlike `set_theme` this never touches the window
+/// chrome: the palette lives entirely in the stylesheet.
+#[tauri::command]
+async fn set_palette(state: State<'_, AppState>, palette: Palette) -> Result<View, Issue> {
+    with_app(&state, |app| {
+        app.store.update(|settings| settings.palette = palette)?;
+        Ok(app.view())
+    })
+}
+
 /// Drop the manually pinned executable and fall back to scanning the machine.
 #[tauri::command]
 async fn clear_installation(state: State<'_, AppState>) -> Result<View, Issue> {
@@ -1737,6 +1749,7 @@ fn main() {
             select_installation,
             set_language,
             set_theme,
+            set_palette,
             set_close_to_tray,
             set_startup,
             set_start_minimized,

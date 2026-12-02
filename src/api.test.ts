@@ -54,6 +54,12 @@ it('commands_match_the_rust_handler_names', async () => {
       args: { preference: 'dark' },
     },
     {
+      name: 'setPalette',
+      run: () => api.setPalette('indigo'),
+      cmd: 'set_palette',
+      args: { palette: 'indigo' },
+    },
+    {
       name: 'setCloseToTray',
       run: () => api.setCloseToTray(false),
       cmd: 'set_close_to_tray',
@@ -243,6 +249,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'setLanguage',
     'clearInstallation',
     'setTheme',
+    'setPalette',
     'setCloseToTray',
     'setStartup',
     'setStartMinimized',

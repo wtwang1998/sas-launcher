@@ -20,6 +20,38 @@ it('settings_page_owns_the_language_switch_and_the_sas_path', async () => {
   expect(screen.queryByText('已找到 SAS 程序')).not.toBeInTheDocument()
 })
 
+it('the_palette_row_is_one_radio_group_whose_names_are_tooltips', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView())
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  const group = screen.getByRole('radiogroup', { name: '配色' })
+  // Radio inputs, not a native <select>: the choice is colour, so it has to be
+  // visible without opening anything.
+  expect(within(group).getAllByRole('radio')).toHaveLength(8)
+  const teal = within(group).getByRole('radio', { name: '松石青' })
+  expect(teal).toBeChecked()
+  // The name is a tooltip, not a label: written out it moved the whole row
+  // every time the selection changed width.
+  expect(teal).toHaveAttribute('title', '松石青')
+  expect(screen.queryByText('松石青')).not.toBeInTheDocument()
+
+  await user.click(within(group).getByRole('radio', { name: '靛蓝' }))
+  expect(backend.calls.find((call) => call.cmd === 'set_palette')?.args).toMatchObject({
+    palette: 'indigo',
+  })
+})
+
+it('the_shell_puts_the_saved_palette_on_the_document', async () => {
+  renderApp(makeView({ palette: 'contrast' }))
+  await screen.findByRole('button', { name: '设置' })
+  // The stylesheet resolves every token from this attribute, so the shell has
+  // to mirror the saved value, not just remember it in React state. The write
+  // happens in an effect, so it lands one commit after the paint: retrying is
+  // the assertion, not a workaround.
+  await waitFor(() => expect(document.documentElement.dataset.palette).toBe('contrast'))
+})
+
 it('changing_the_language_from_settings_calls_set_language', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView())
@@ -130,14 +162,16 @@ it('the_theme_choice_is_persisted_through_set_theme', async () => {
 })
 
 it('an_explicit_theme_marks_the_document_and_following_system_does_not', async () => {
+  // The attribute is written from an effect, so it can land a tick after the
+  // heading does; assert through waitFor instead of reading it straight away.
   const explicit = renderApp(makeView({ themePreference: 'dark' }))
   await screen.findByRole('heading', { name: '项目' })
-  expect(document.documentElement.dataset.theme).toBe('dark')
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
   explicit.unmount()
 
   renderApp(makeView({ themePreference: 'system' }))
   await screen.findByRole('heading', { name: '项目' })
-  expect(document.documentElement.dataset.theme).toBeUndefined()
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined())
 })
 
 it('the_close_to_tray_switch_reflects_and_updates_the_setting', async () => {

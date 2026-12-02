@@ -14,6 +14,15 @@ export type PendingUpdate = { version: string }
 export type Language = 'en' | 'ja' | 'zh-Hans' | 'zh-Hant' | 'ko' | 'de' | 'es' | 'fr'
 export type Preference = 'system' | Language
 export type ThemePreference = 'system' | 'dark' | 'light'
+export type PaletteId =
+  | 'teal'
+  | 'indigo'
+  | 'violet'
+  | 'ruby'
+  | 'amber'
+  | 'graphite'
+  | 'paper'
+  | 'contrast'
 export type PresetStatus = 'verified' | 'failed' | 'unverified'
 export type ConfigRef = { kind: 'builtIn'; code: string } | { kind: 'user'; id: string }
 export type ConfigBase =
@@ -149,6 +158,7 @@ export type View = {
   language: Language
   systemLanguage: string
   themePreference: ThemePreference
+  palette: PaletteId
   closeToTray: boolean
   version: string
   /** The commit this build came from, `-dirty` when the tree was modified. */
@@ -178,6 +188,7 @@ export const api = {
   setLanguage: (preference: Preference) => invoke<View>('set_language', { preference }),
   clearInstallation: () => invoke<View>('clear_installation'),
   setTheme: (preference: ThemePreference) => invoke<View>('set_theme', { preference }),
+  setPalette: (palette: PaletteId) => invoke<View>('set_palette', { palette }),
   setCloseToTray: (enabled: boolean) => invoke<View>('set_close_to_tray', { enabled }),
   setStartup: (enabled: boolean) => invoke<View>('set_startup', { enabled }),
   setStartMinimized: (enabled: boolean) => invoke<View>('set_start_minimized', { enabled }),
