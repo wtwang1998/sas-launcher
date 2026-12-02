@@ -55,6 +55,10 @@
   --focus: light-dark(#0d806e, #6fd0bd);
   --brand: light-dark(#155b53, #16645a);
   --brand-text: light-dark(#eafff7, #eafff7);
+  /* 侧栏标记：两块中性色随外观翻转，前窗固定 SAS 蓝。标记不跟配色走——
+     它是品牌，不是界面强调色。 */
+  --mark-back: light-dark(#14181c, #ffffff);
+  --mark-front: light-dark(#006dcf, #57a8f2);
   --on-accent: light-dark(#ffffff, #06231e);
   --on-danger: light-dark(#ffffff, #ffffff);
   --bubble: light-dark(#203b32, #20302c);
@@ -151,9 +155,6 @@ dd {
 .brand-icon {
   width: 41px;
   height: 41px;
-  background: var(--brand);
-  border-radius: 12px;
-  color: var(--brand-text);
   display: grid;
   place-items: center;
 }

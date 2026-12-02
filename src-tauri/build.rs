@@ -6,6 +6,10 @@ fn main() {
     println!("cargo:rerun-if-env-changed=SAS_LAUNCHER_COMMIT");
     println!("cargo:rerun-if-changed=../.git/HEAD");
     println!("cargo:rerun-if-changed=../.git/refs");
+    // tauri-build embeds icons/icon.ico as the executable's icon resource. Its
+    // own rerun hints do not cover the file, so without this a regenerated icon
+    // keeps the old exe icon until something else forces a rebuild.
+    println!("cargo:rerun-if-changed=icons/icon.ico");
 
     let commit = std::env::var("SAS_LAUNCHER_COMMIT")
         .ok()
