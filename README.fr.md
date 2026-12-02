@@ -1,4 +1,9 @@
-# SAS Launcher
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/svg/sas-launcher-horizontal-reverse.svg">
+  <img src="docs/design/logo/svg/sas-launcher-horizontal.svg" alt="SAS Launcher" width="380">
+</picture>
 
 Exécuter plusieurs projets SAS 9.4 en parallèle sur une même machine, chacun avec son propre environnement de session.
 
@@ -9,6 +14,14 @@ Exécuter plusieurs projets SAS 9.4 en parallèle sur une même machine, chacun 
 [![CI](https://github.com/wtwang1998/sas-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/wtwang1998/sas-launcher/actions/workflows/ci.yml)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-Hant.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md) | [Deutsch](./README.de.md) | **Français** | [Español](./README.es.md)
+
+</div>
+
+## Ce que c'est
+
+Un lanceur de SAS 9.4 pour Windows. Chaque projet garde sa propre configuration, et chaque lancement reçoit un répertoire `SASUSER` privé et inscriptible, supprimé à la fin de la session. Plusieurs projets tournent en même temps et produisent chacun leurs tableaux sans toucher aux réglages des autres.
+
+![Page Projets : trois projets et leurs pastilles de configuration](docs/images/overview-projects.png)
 
 ## Pourquoi
 
@@ -22,7 +35,23 @@ Pour les tableaux, c’est plus direct : le modèle ODS RTF propre au projet ne 
 
 SAS Launcher donne à chaque projet sa propre configuration et prépare pour chaque lancement un dossier `SASUSER` distinct et inscriptible, supprimé à la fin de la session. Plusieurs projets peuvent donc produire des tableaux en même temps sans se gêner.
 
-![Page Projets : trois projets et leurs pastilles de configuration](docs/images/overview-projects.png)
+## Installation
+
+> [!IMPORTANT]
+> SAS Foundation 9.4 doit être installé et sous licence sur la machine. SAS Launcher ne fait que le lancer et ne fournit pas SAS.
+
+- Windows 10 ou 11, x64
+- SAS Foundation 9.4 (vérifié avec TS1M7)
+- Runtime WebView2 – fourni avec Windows 11 ; sous Windows 10, l’Evergreen Runtime peut être nécessaire. Les barres de défilement superposées natives exigent la version 125 ou plus récente, les plus anciennes retombent sur les barres classiques
+
+1. Télécharger `SAS-Launcher-0.6.0-x64-Setup.exe` depuis les [Releases](https://github.com/wtwang1998/sas-launcher/releases).
+2. L’installateur n’installe que pour l’utilisateur courant, dans `%LOCALAPPDATA%\\SAS Launcher`, sans droits administrateur.
+3. La mise à jour et la désinstallation réutilisent ce dossier.
+
+> [!NOTE]
+> L’installateur n’est pas signé, Windows SmartScreen affiche donc « Windows a protégé votre ordinateur ». C’est normal pour une compilation non signée : choisir **Informations complémentaires** → **Exécuter quand même**. Ne télécharger que depuis la page Releases de ce dépôt.
+
+Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\com.saslauncher.desktop`, indépendamment du dossier d’installation. La désinstallation ne supprime que les fichiers du programme, les données restent ; pour repartir de zéro, supprimer ce dossier à la main.
 
 ## Fonctionnalités
 
@@ -57,17 +86,7 @@ Chercher `SAS_EXECFILEPATH`, `_SASPROGRAMFILE` et `getoption(sysin)` dans le scr
 | `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))`, chemin lu dans un autre fichier | reprendre à la main le modèle ci-dessous |
 | chemin en dur, ou script qui ne se localise pas | rien à changer |
 
-Tous ces cas aboutissent au même code, et c’est exactement ce que la migration écrit. La valeur de `&SASLAUNCHER_STARTUP_FILE` est le chemin du fichier de démarrage lui-même, égale à la valeur de `SAS_EXECFILEPATH` lorsqu’on soumet un programme dans la session :
-
-```sas
-%if %symexist(SASLAUNCHER_STARTUP_FILE) %then %do;
-    %let <name> = &SASLAUNCHER_STARTUP_FILE;
-%end;
-%else %do;
-    %let <name> = %sysget(SAS_EXECFILEPATH);  /* the original fallback */
-%end;
-```
-
+Détails : [le fichier de démarrage du projet](docs/startup-script.md).
 
 **Des diagnostics pour comprendre**
 
@@ -76,49 +95,19 @@ Tous ces cas aboutissent au même code, et c’est exactement ce que la migratio
 
 ![Page Diagnostics de session : chaîne de résolution et extrait de journal](docs/images/overview-diagnostics.png)
 
-## Configuration requise
-
-> [!IMPORTANT]
-> SAS Foundation 9.4 doit être installé et sous licence sur la machine. SAS Launcher ne fait que le lancer et ne fournit pas SAS.
-
-- Windows 10 ou 11, x64
-- SAS Foundation 9.4 (vérifié avec TS1M7)
-- Runtime WebView2 – fourni avec Windows 11 ; sous Windows 10, l’Evergreen Runtime peut être nécessaire. Les barres de défilement superposées natives exigent la version 125 ou plus récente, les plus anciennes retombent sur les barres classiques
-
-## Installation
-
-1. Télécharger `SAS-Launcher-0.6.0-x64-Setup.exe` depuis les [Releases](https://github.com/wtwang1998/sas-launcher/releases).
-2. L’installateur n’installe que pour l’utilisateur courant, dans `%LOCALAPPDATA%\\SAS Launcher`, sans droits administrateur.
-3. La mise à jour et la désinstallation réutilisent ce dossier.
-
-> [!NOTE]
-> L’installateur n’est pas signé, Windows SmartScreen affiche donc « Windows a protégé votre ordinateur ». C’est normal pour une compilation non signée : choisir **Informations complémentaires** → **Exécuter quand même**. Ne télécharger que depuis la page Releases de ce dépôt.
-
-### Données et désinstallation
-
-Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\com.saslauncher.desktop`, indépendamment du dossier d’installation. La désinstallation ne supprime que les fichiers du programme, les données restent ; pour repartir de zéro, supprimer ce dossier à la main.
-
 ## Paramètres
 
 **Paramètres** regroupe les interrupteurs de l’application ; tous s’appliquent immédiatement, il n’y a pas de bouton d’enregistrement.
 
-- **Thème** – suivre le système, ou forcer sombre/clair. Chaque couleur est une paire `light-dark()`, la barre de titre, les listes natives et les barres de défilement suivent ; cela demande un runtime WebView2 assez récent.
-- **Palette** – huit variantes : sarcelle, indigo, violet, rubis, ambre, graphite, papier, fort contraste. Une palette change la couleur d’accent et le papier sur lequel elle repose ; les couleurs d’état (ok, avertissement, erreur, info) gardent leur sens dans toutes les palettes.
-- **Langue de l’application** – 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español, ou suivre le système. L’installateur propose de son côté 23 langues d’interface et retient le choix.
-- **Chemin du programme SAS** – affiche le `sas.exe` détecté ; saisie manuelle, parcours, ou « Détection automatique » pour abandonner la valeur manuelle et relancer l’analyse.
-- **Lancer automatiquement à l’ouverture de session** – écrit dans `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` de l’utilisateur courant ; un chemin contenant des espaces démarre correctement.
-- **Réduire dans la zone de notification au démarrage** – seul le lancement automatique à l’ouverture de session démarre en silence ; la ligne n’apparaît qu’une fois « Lancer automatiquement à l’ouverture de session » activé, sa valeur est conservée quand on le désactive et revient au réactivé.
-- **Réduire dans la zone de notification à la fermeture** – activé par défaut : fermer la fenêtre la masque simplement, l’icône propose « Afficher la fenêtre » et « Quitter ». Désactivé, fermer quitte l’application, après confirmation s’il reste des sessions SAS ; relancer le programme ramène la fenêtre masquée.
-
-## Démarrage rapide
-
-
-1. Lancer l’application : elle trouve seule le SAS 9.4 installé ; sinon, la bannière permet de choisir `sas.exe` à la main.
-2. Dans **Configurations**, parcourir les configurations d’usine, ou dériver une configuration utilisateur et ajuster encodage et locale.
-3. Dans **Projets**, créer un projet : nom, l’une des trois sources de configuration, source des préférences utilisateur (reprendre les réglages d’interface de `My SAS Files`, reprendre les réglages de session enregistrés par une configuration, ou environnement propre), note facultative et fichier de code de démarrage facultatif.
-4. Pour modifier les préférences d’interface SAS d’une configuration, choisir « Ouvrir SAS pour ajuster les paramètres », puis quitter SAS et enregistrer.
-5. Si un lancement se passe mal, ouvrir **Diagnostics de session** pour voir la chaîne de résolution, les arguments et le journal.
-6. Dans **Paramètres**, changer le thème, la palette, la langue, le chemin du programme SAS, ainsi que le comportement à la fermeture et à l’ouverture de session.
+| Réglage | Effet |
+| --- | --- |
+| **Thème** | suivre le système, ou forcer sombre/clair. Chaque couleur est une paire `light-dark()`, la barre de titre, les listes natives et les barres de défilement suivent ; cela demande un runtime WebView2 assez récent. |
+| **Palette** | huit variantes : sarcelle, indigo, violet, rubis, ambre, graphite, papier, fort contraste. Une palette change la couleur d’accent et le papier sur lequel elle repose ; les couleurs d’état (ok, avertissement, erreur, info) gardent leur sens dans toutes les palettes. |
+| **Langue de l’application** | 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español, ou suivre le système. L’installateur propose de son côté 23 langues d’interface et retient le choix. |
+| **Chemin du programme SAS** | affiche le `sas.exe` détecté ; saisie manuelle, parcours, ou « Détection automatique » pour abandonner la valeur manuelle et relancer l’analyse. |
+| **Lancer automatiquement à l’ouverture de session** | écrit dans `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` de l’utilisateur courant ; un chemin contenant des espaces démarre correctement. |
+| **Réduire dans la zone de notification au démarrage** | seul le lancement automatique à l’ouverture de session démarre en silence ; la ligne n’apparaît qu’une fois « Lancer automatiquement à l’ouverture de session » activé, sa valeur est conservée quand on le désactive et revient au réactivé. |
+| **Réduire dans la zone de notification à la fermeture** | activé par défaut : fermer la fenêtre la masque simplement, l’icône propose « Afficher la fenêtre » et « Quitter ». Désactivé, fermer quitte l’application, après confirmation s’il reste des sessions SAS ; relancer le programme ramène la fenêtre masquée. |
 
 ## Limites connues
 

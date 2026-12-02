@@ -11,6 +11,45 @@ const LANGUAGES = [
 
 const newlines = /\r\n/g
 
+const LOGO = {
+  light: 'docs/design/logo/svg/sas-launcher-horizontal.svg',
+  dark: 'docs/design/logo/svg/sas-launcher-horizontal-reverse.svg',
+  width: 380,
+  shields: 5,
+}
+
+/**
+ * The block every readme opens with: wordmark, one-line description, shields
+ * and switcher, centred. GitHub is the only renderer that matters, so it is
+ * raw HTML with blank lines between the parts -- without them GitHub prints
+ * the markdown inside `<div>` as text. Returns the lines between the tags, or
+ * null when the readme does not start with the block.
+ */
+function topBlock(markdown) {
+  const lines = markdown.split(/\r?\n/)
+  const start = lines.findIndex((line) => line.trim() !== '')
+  if (start === -1 || lines[start].trim() !== '<div align="center">') return null
+  const end = lines.findIndex((line, index) => index > start && line.trim() === '</div>')
+  return end === -1 ? null : lines.slice(start + 1, end)
+}
+
+/** Splits the `<picture>` into the two halves that follow the GitHub theme. */
+function parseLogo(block) {
+  if (!block) return null
+  const text = block.join('\n')
+  const source = /<source\b[^>]*>/.exec(text)?.[0]
+  const img = /<img\b[^>]*>/.exec(text)?.[0]
+  if (!source || !img) return null
+  const width = /width="(\d+)"/.exec(img)?.[1]
+  return {
+    media: /media="([^"]+)"/.exec(source)?.[1],
+    srcset: /srcset="([^"]+)"/.exec(source)?.[1],
+    src: /src="([^"]*)"/.exec(img)?.[1],
+    width: width === undefined ? null : Number(width),
+    alt: /alt="([^"]*)"/.exec(img)?.[1],
+  }
+}
+
 function readmeHrefs(line) {
   return [...line.matchAll(/\]\(\.\/(README[^)]*\.md)\)/g)].map((match) => match[1])
 }
@@ -134,4 +173,14 @@ function checkReadmes(files) {
   return problems
 }
 
-export { checkReadmes, fences, headingCounts, LANGUAGES, parseSwitcher, relativeLinks }
+export {
+  checkReadmes,
+  fences,
+  headingCounts,
+  LANGUAGES,
+  LOGO,
+  parseLogo,
+  parseSwitcher,
+  relativeLinks,
+  topBlock,
+}

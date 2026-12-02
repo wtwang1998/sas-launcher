@@ -5,8 +5,11 @@ import {
   fences,
   headingCounts,
   LANGUAGES,
+  LOGO,
+  parseLogo,
   parseSwitcher,
   relativeLinks,
+  topBlock,
 } from './readme-languages.mjs'
 
 const switcher = [
@@ -116,6 +119,99 @@ describe('checkReadmes', () => {
       '[한국어](./README.ko.md) | [Deutsch]',
     )
     expect(checkReadmes(files).join('\n')).toContain('README.ko.md links to itself')
+  })
+})
+
+describe('topBlock', () => {
+  const header = [
+    '<div align="center">',
+    '',
+    '<img src="docs/design/logo/svg/sas-launcher-horizontal.svg" width="380">',
+    '',
+    'One line about the product.',
+    '',
+    '</div>',
+  ].join('\n')
+
+  it('reads the lines between the tags', () => {
+    expect(topBlock(`${header}\n\n## Why\n`)).toContain('One line about the product.')
+  })
+
+  it('returns null when the readme opens with a heading', () => {
+    expect(topBlock(`# SAS Launcher\n\n${header}\n`)).toBeNull()
+  })
+
+  it('returns null when the block is never closed', () => {
+    expect(topBlock('<div align="center">\n\ntext\n')).toBeNull()
+  })
+})
+
+describe('parseLogo', () => {
+  const block = [
+    '',
+    '<picture>',
+    `  <source media="(prefers-color-scheme: dark)" srcset="${LOGO.dark}">`,
+    `  <img src="${LOGO.light}" alt="SAS Launcher" width="${LOGO.width}">`,
+    '</picture>',
+    '',
+  ]
+
+  it('separates the dark source from the light image', () => {
+    expect(parseLogo(block)).toEqual({
+      media: '(prefers-color-scheme: dark)',
+      srcset: LOGO.dark,
+      src: LOGO.light,
+      width: 380,
+      alt: 'SAS Launcher',
+    })
+  })
+
+  it('returns null when there is no picture', () => {
+    expect(parseLogo(['text only'])).toBeNull()
+  })
+})
+
+describe('the header every readme opens with', () => {
+  const readmes = LANGUAGES.map(({ file }) => ({ file, markdown: readFileSync(file, 'utf8') }))
+
+  it('starts the file, closes before the first section and holds the top matter', () => {
+    for (const { file, markdown } of readmes) {
+      const block = topBlock(markdown)
+      expect(block, `${file} does not open with the centred block`).not.toBeNull()
+      expect(
+        block.some((line) => line.startsWith('## ')),
+        `${file} block holds a section`,
+      ).toBe(false)
+      const shields = block.filter((line) => /^\[?!\[/.test(line.trim()))
+      expect(shields, `${file} shields`).toHaveLength(LOGO.shields)
+      expect(parseSwitcher(block.join('\n')), `${file} switcher`).not.toBeNull()
+    }
+  })
+
+  it('draws the wordmark twice, once per GitHub theme', () => {
+    for (const { file, markdown } of readmes) {
+      const logo = parseLogo(topBlock(markdown))
+      expect(logo, `${file} has no picture`).not.toBeNull()
+      expect(logo.media, `${file} dark media`).toBe('(prefers-color-scheme: dark)')
+      expect(logo.srcset, `${file} dark srcset`).toBe(LOGO.dark)
+      expect(logo.src, `${file} light src`).toBe(LOGO.light)
+      expect(logo.width, `${file} width`).toBe(LOGO.width)
+      expect(logo.alt?.trim(), `${file} alt`).toBeTruthy()
+    }
+  })
+
+  it('describes the project in one line between the wordmark and the shields', () => {
+    for (const { file, markdown } of readmes) {
+      const block = topBlock(markdown)
+      const picture = block.findIndex((line) => line.includes('</picture>'))
+      const shields = block.findIndex((line) => line.includes('img.shields.io'))
+      const prose = block.slice(picture + 1, shields).filter((line) => line.trim() !== '')
+      expect(prose, `${file} tagline`).toHaveLength(1)
+    }
+  })
+
+  it('points at files that exist', () => {
+    for (const path of [LOGO.light, LOGO.dark]) expect(existsSync(path), path).toBe(true)
   })
 })
 

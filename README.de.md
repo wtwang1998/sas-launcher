@@ -1,4 +1,9 @@
-# SAS Launcher
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/svg/sas-launcher-horizontal-reverse.svg">
+  <img src="docs/design/logo/svg/sas-launcher-horizontal.svg" alt="SAS Launcher" width="380">
+</picture>
 
 Mehrere SAS-9.4-Projekte gleichzeitig auf einem Rechner ausführen – jedes mit seiner eigenen Sitzungsumgebung.
 
@@ -9,6 +14,14 @@ Mehrere SAS-9.4-Projekte gleichzeitig auf einem Rechner ausführen – jedes mit
 [![CI](https://github.com/wtwang1998/sas-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/wtwang1998/sas-launcher/actions/workflows/ci.yml)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-Hant.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md) | **Deutsch** | [Français](./README.fr.md) | [Español](./README.es.md)
+
+</div>
+
+## Was es ist
+
+Ein Launcher für SAS 9.4 unter Windows. Jedes Projekt hat seine eigene Konfiguration, und jeder Start bekommt ein eigenes, beschreibbares `SASUSER`-Verzeichnis, das am Ende der Sitzung gelöscht wird. Mehrere Projekte laufen gleichzeitig und erzeugen ihre Tabellen, ohne die Einstellungen der anderen anzutasten.
+
+![Projektseite: drei Projekte mit ihren Konfigurations-Chips](docs/images/overview-projects.png)
 
 ## Warum
 
@@ -22,7 +35,23 @@ Beim Berichtsexport wird es direkter: Das projektspezifische ODS-RTF-Template l�
 
 SAS Launcher gibt jedem Projekt eine eigene Konfiguration und bereitet für jeden Start ein eigenes, beschreibbares `SASUSER`-Verzeichnis vor, das beim Sitzungsende gelöscht wird. Mehrere Projekte können so gleichzeitig Berichte erzeugen, ohne sich zu stören.
 
-![Projektseite: drei Projekte mit ihren Konfigurations-Chips](docs/images/overview-projects.png)
+## Installation
+
+> [!IMPORTANT]
+> SAS Foundation 9.4 muss auf dem Rechner installiert und lizenziert sein. SAS Launcher startet es nur und bringt SAS nicht mit.
+
+- Windows 10 oder 11, x64
+- SAS Foundation 9.4 (geprüft mit TS1M7)
+- WebView2-Runtime – in Windows 11 enthalten; unter Windows 10 kann die Evergreen-Runtime nötig sein. Native Overlay-Scrollbalken benötigen Version 125 oder neuer, ältere Versionen fallen auf klassische Scrollbalken zurück
+
+1. `SAS-Launcher-0.6.0-x64-Setup.exe` von den [Releases](https://github.com/wtwang1998/sas-launcher/releases) herunterladen.
+2. Das Setup installiert nur für den aktuellen Benutzer nach `%LOCALAPPDATA%\\SAS Launcher`; Administratorrechte sind nicht nötig.
+3. Upgrade und Deinstallation nutzen dieses Verzeichnis weiter.
+
+> [!NOTE]
+> Das Setup ist nicht codesigniert, deshalb meldet Windows SmartScreen „Windows hat den PC geschützt“. Das ist bei unsignierten Builds normal: **Weitere Informationen** → **Trotzdem ausführen**. Bitte nur von der Releases-Seite dieses Repositorys herunterladen.
+
+Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\com.saslauncher.desktop`, unabhängig davon, wo das Programm installiert ist. Die Deinstallation entfernt nur die Programmdateien, die Daten bleiben. Wer sauber beginnen will, löscht dieses Verzeichnis von Hand.
 
 ## Funktionen
 
@@ -57,17 +86,7 @@ Sucht man im Skript nach `SAS_EXECFILEPATH`, `_SASPROGRAMFILE` oder `getoption(s
 | `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))`, Pfad aus einer anderen Datei | von Hand auf das Muster unten umstellen |
 | fest eingetragener Pfad oder Skript lokalisiert sich nicht | keine Änderung nötig |
 
-Alle Fälle enden im selben Code, und genau den schreibt die Schaltfläche. Der Wert von `&SASLAUNCHER_STARTUP_FILE` ist der Pfad der Startdatei selbst und entspricht dem Wert von `SAS_EXECFILEPATH`, wenn in der Sitzung ein Programm eingereicht wird:
-
-```sas
-%if %symexist(SASLAUNCHER_STARTUP_FILE) %then %do;
-    %let <name> = &SASLAUNCHER_STARTUP_FILE;
-%end;
-%else %do;
-    %let <name> = %sysget(SAS_EXECFILEPATH);  /* the original fallback */
-%end;
-```
-
+Einzelheiten: [die Startdatei des Projekts](docs/startup-script.md).
 
 **Diagnose, die zum Nachvollziehen taugt**
 
@@ -76,49 +95,19 @@ Alle Fälle enden im selben Code, und genau den schreibt die Schaltfläche. Der 
 
 ![Sitzungsdiagnose: Auflösungskette und Logauszug](docs/images/overview-diagnostics.png)
 
-## Voraussetzungen
-
-> [!IMPORTANT]
-> SAS Foundation 9.4 muss auf dem Rechner installiert und lizenziert sein. SAS Launcher startet es nur und bringt SAS nicht mit.
-
-- Windows 10 oder 11, x64
-- SAS Foundation 9.4 (geprüft mit TS1M7)
-- WebView2-Runtime – in Windows 11 enthalten; unter Windows 10 kann die Evergreen-Runtime nötig sein. Native Overlay-Scrollbalken benötigen Version 125 oder neuer, ältere Versionen fallen auf klassische Scrollbalken zurück
-
-## Installation
-
-1. `SAS-Launcher-0.6.0-x64-Setup.exe` von den [Releases](https://github.com/wtwang1998/sas-launcher/releases) herunterladen.
-2. Das Setup installiert nur für den aktuellen Benutzer nach `%LOCALAPPDATA%\\SAS Launcher`; Administratorrechte sind nicht nötig.
-3. Upgrade und Deinstallation nutzen dieses Verzeichnis weiter.
-
-> [!NOTE]
-> Das Setup ist nicht codesigniert, deshalb meldet Windows SmartScreen „Windows hat den PC geschützt“. Das ist bei unsignierten Builds normal: **Weitere Informationen** → **Trotzdem ausführen**. Bitte nur von der Releases-Seite dieses Repositorys herunterladen.
-
-### Daten und Deinstallation
-
-Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\com.saslauncher.desktop`, unabhängig davon, wo das Programm installiert ist. Die Deinstallation entfernt nur die Programmdateien, die Daten bleiben. Wer sauber beginnen will, löscht dieses Verzeichnis von Hand.
-
 ## Einstellungen
 
 **Einstellungen** bündelt die Schalter der Anwendung; alle wirken sofort, es gibt keinen Speichern-Knopf.
 
-- **Design** – dem System folgen oder dunkel/hell erzwingen. Jeder Farbwert ist ein `light-dark()`-Paar, Titelleiste, native Dropdowns und Scrollbalken folgen mit; dafür ist eine neuere WebView2-Runtime nötig.
-- **Farbschema** – acht Varianten: Petrol, Indigo, Violett, Rubin, Bernstein, Graphit, Papier, Hoher Kontrast. Ein Farbschema tauscht den Akzent und das Papier darunter; die Statusfarben (ok, Warnung, Fehler, Info) behalten in jedem Schema ihre Bedeutung.
-- **App-Sprache** – 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español oder dem System folgen. Das Setup hat davon unabhängig 23 Oberflächensprachen und merkt sich die Auswahl.
-- **Pfad zum SAS-Programm** – zeigt das gefundene `sas.exe`; Eingabe von Hand, Durchsuchen oder „Automatisch erkennen“, um die manuelle Angabe aufzugeben und neu zu suchen.
-- **Beim Anmelden automatisch starten** – schreibt in `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` des aktuellen Benutzers; Pfade mit Leerzeichen starten ebenfalls korrekt.
-- **Beim Start in den Infobereich minimieren** – nur der Autostart bei der Anmeldung startet still; die Zeile erscheint erst mit „Beim Anmelden automatisch starten“, ihr Wert bleibt beim Ausschalten des Autostarts erhalten und wirkt beim Wiedereinschalten wieder.
-- **Beim Schließen in den Infobereich minimieren** – standardmäßig an: Schließen blendet nur aus, das Symbol im Infobereich bietet „Fenster anzeigen“ und „Beenden“. Ausgeschaltet beendet Schließen die Anwendung, laufen noch SAS-Sitzungen, wird vorher nachgefragt; ein erneuter Start holt das ausgeblendete Fenster zurück.
-
-## Schnellstart
-
-
-1. Die Anwendung starten; sie findet das installierte SAS 9.4 selbst. Wird es nicht gefunden, lässt sich `sas.exe` im Banner auswählen.
-2. Unter **Konfigurationen** die ausgelieferten Konfigurationen durchsehen oder eine Benutzerkonfiguration ableiten und Kodierung sowie Locale anpassen.
-3. Unter **Projekte** ein neues Projekt anlegen: Name, eine von drei Konfigurationsquellen, Quelle der Benutzerpräferenzen (Oberflächeneinstellungen aus `My SAS Files` übernehmen, Sitzungseinstellungen einer Konfiguration übernehmen oder saubere Umgebung), optionale Notiz und optionale Startcodedatei.
-4. Sollen die SAS-Oberflächenpräferenzen einer Konfiguration geändert werden, „SAS öffnen und Einstellungen anpassen“ wählen, SAS beenden und dann speichern.
-5. Läuft ein Start schief, zeigt die **Sitzungsdiagnose** Auflösungskette, Startargumente und Log.
-6. Unter **Einstellungen** lassen sich Design, Farbschema, Sprache, Pfad zum SAS-Programm sowie das Verhalten beim Schließen und beim Anmelden ändern.
+| Einstellung | Wirkung |
+| --- | --- |
+| **Design** | dem System folgen oder dunkel/hell erzwingen. Jeder Farbwert ist ein `light-dark()`-Paar, Titelleiste, native Dropdowns und Scrollbalken folgen mit; dafür ist eine neuere WebView2-Runtime nötig. |
+| **Farbschema** | acht Varianten: Petrol, Indigo, Violett, Rubin, Bernstein, Graphit, Papier, Hoher Kontrast. Ein Farbschema tauscht den Akzent und das Papier darunter; die Statusfarben (ok, Warnung, Fehler, Info) behalten in jedem Schema ihre Bedeutung. |
+| **App-Sprache** | 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español oder dem System folgen. Das Setup hat davon unabhängig 23 Oberflächensprachen und merkt sich die Auswahl. |
+| **Pfad zum SAS-Programm** | zeigt das gefundene `sas.exe`; Eingabe von Hand, Durchsuchen oder „Automatisch erkennen“, um die manuelle Angabe aufzugeben und neu zu suchen. |
+| **Beim Anmelden automatisch starten** | schreibt in `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` des aktuellen Benutzers; Pfade mit Leerzeichen starten ebenfalls korrekt. |
+| **Beim Start in den Infobereich minimieren** | nur der Autostart bei der Anmeldung startet still; die Zeile erscheint erst mit „Beim Anmelden automatisch starten“, ihr Wert bleibt beim Ausschalten des Autostarts erhalten und wirkt beim Wiedereinschalten wieder. |
+| **Beim Schließen in den Infobereich minimieren** | standardmäßig an: Schließen blendet nur aus, das Symbol im Infobereich bietet „Fenster anzeigen“ und „Beenden“. Ausgeschaltet beendet Schließen die Anwendung, laufen noch SAS-Sitzungen, wird vorher nachgefragt; ein erneuter Start holt das ausgeblendete Fenster zurück. |
 
 ## Bekannte Einschränkungen
 

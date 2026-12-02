@@ -81,7 +81,7 @@ docs/design/            设计说明：为什么这么做，写给以后改这�
 - 一次逻辑变更一次 commit；格式化与行为改动分开提交。
 - 不加 AI 署名或 `Co-authored-by` trailer。
 - 设计说明放 `docs/design/`，写给以后改这段代码的人；实施计划、评审记录是过程产物，只放 `.agents/`（已在 `.gitignore`），别提交进仓库。
-- 八份 README（`README.md` 与 `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`）的结构由 `npm run check`（`scripts/readme-languages.test.mjs`）守：标题与代码块逐字一致、切换器列全八项。改散文时同批更新受影响的语言；冲突以 `README.md` 为准。
+- 八份 README（`README.md` 与 `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`）的结构由 `npm run check`（`scripts/readme-languages.test.mjs`）守：顶部居中块逐项一致（横版 LOGO 的浅/深两版、380px 内的一句话、5 枚徽章、八项切换器）、标题与代码块逐字一致。改散文时同批更新受影响的语言；冲突以 `README.md` 为准。
 - commitlint 现在也在 CI 里跑：本地钩子被绕过（见 Known gaps 的 MSYS 条目）不等于通过。
 
 ## CI

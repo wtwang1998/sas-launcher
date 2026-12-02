@@ -1,4 +1,9 @@
-# SAS Launcher
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/svg/sas-launcher-horizontal-reverse.svg">
+  <img src="docs/design/logo/svg/sas-launcher-horizontal.svg" alt="SAS Launcher" width="380">
+</picture>
 
 한 대의 컴퓨터에서 여러 SAS 9.4 프로젝트를 동시에 실행하고, 프로젝트마다 독립된 세션 환경을 제공합니다.
 
@@ -9,6 +14,14 @@
 [![CI](https://github.com/wtwang1998/sas-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/wtwang1998/sas-launcher/actions/workflows/ci.yml)
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-Hant.md) | [日本語](./README.ja.md) | **한국어** | [Deutsch](./README.de.md) | [Français](./README.fr.md) | [Español](./README.es.md)
+
+</div>
+
+## 무엇인가
+
+Windows용 SAS 9.4 실행기입니다. 프로젝트마다 자체 설정이 있고, 실행할 때마다 쓰기 가능한 별도의 `SASUSER` 디렉터리를 만들어 세션이 끝나면 지웁니다. 여러 프로젝트를 동시에 열어도 각자 결과물을 만들 수 있고, 서로의 설정은 건드리지 않습니다.
+
+![프로젝트 페이지: 세 개의 프로젝트와 구성 배지](docs/images/overview-projects.png)
 
 ## 왜 만들었나
 
@@ -22,7 +35,23 @@ SAS 자체는 창을 여러 개 열 수 있습니다. 문제는 다중 실행이
 
 SAS Launcher는 프로젝트마다 자체 구성을 주고, 실행할 때마다 독립적이고 쓰기 가능한 `SASUSER` 폴더를 준비해 세션이 끝나면 삭제합니다. 그래서 여러 프로젝트가 동시에 보고서를 내도 서로 간섭하지 않습니다.
 
-![프로젝트 페이지: 세 개의 프로젝트와 구성 배지](docs/images/overview-projects.png)
+## 설치
+
+> [!IMPORTANT]
+> 이 컴퓨터에 SAS Foundation 9.4가 설치되어 있고 라이선스가 있어야 합니다. SAS Launcher는 실행만 담당하며 SAS 본체를 포함하지 않습니다.
+
+- Windows 10 또는 11, x64
+- SAS Foundation 9.4(TS1M7에서 검증)
+- WebView2 런타임. Windows 11은 기본 포함, Windows 10은 Evergreen Runtime 설치가 필요할 수 있습니다. 네이티브 오버레이 스크롤바에는 125 이상이 필요하고 그 이전 버전은 클래식 스크롤바로 돌아갑니다
+
+1. [Releases](https://github.com/wtwang1998/sas-launcher/releases)에서 `SAS-Launcher-0.6.0-x64-Setup.exe`를 내려받습니다.
+2. 설치 프로그램은 현재 사용자에게만 설치하고 `%LOCALAPPDATA%\\SAS Launcher`에 둡니다. 관리자 권한은 필요 없습니다.
+3. 업그레이드와 제거도 이 폴더를 사용합니다.
+
+> [!NOTE]
+> 설치 프로그램은 코드 서명이 없어 Windows SmartScreen이 "Windows에서 PC를 보호했습니다"를 표시합니다. 이는 서명되지 않은 빌드의 정상 동작입니다. **추가 정보** → **그래도 실행**을 선택하세요. 내려받기는 이 저장소의 Releases 페이지에서만 하세요.
+
+프로젝트, 구성, 진단 기록은 `%LOCALAPPDATA%\\com.saslauncher.desktop`에 저장되며 프로그램 설치 위치와 무관합니다. 제거는 프로그램 파일만 지우고 데이터는 남깁니다. 깨끗한 상태에서 시작하려면 그 폴더를 직접 삭제하세요.
 
 ## 기능
 
@@ -57,17 +86,7 @@ SAS Launcher는 프로젝트마다 자체 구성을 주고, 실행할 때마다 
 | `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))`, 다른 파일에서 읽은 경로 | 아래 형태로 직접 수정 |
 | 경로를 하드코딩했거나 스크립트가 자신을 찾지 않음 | 변경 불필요 |
 
-모든 경우 결국 같은 코드가 되고, 마이그레이션 버튼이 써 내는 것도 그것입니다. `&SASLAUNCHER_STARTUP_FILE`의 값은 시작 파일 자체의 경로이며, 세션에서 프로그램을 제출할 때의 `SAS_EXECFILEPATH` 값과 같습니다.
-
-```sas
-%if %symexist(SASLAUNCHER_STARTUP_FILE) %then %do;
-    %let <name> = &SASLAUNCHER_STARTUP_FILE;
-%end;
-%else %do;
-    %let <name> = %sysget(SAS_EXECFILEPATH);  /* the original fallback */
-%end;
-```
-
+자세한 내용은 [프로젝트 시작 파일](docs/startup-script.md)을 참고하세요.
 
 **원인을 추적할 수 있는 진단**
 
@@ -76,49 +95,19 @@ SAS Launcher는 프로젝트마다 자체 구성을 주고, 실행할 때마다 
 
 ![세션 진단 페이지: 해석 체인과 로그 요약](docs/images/overview-diagnostics.png)
 
-## 요구 사항
-
-> [!IMPORTANT]
-> 이 컴퓨터에 SAS Foundation 9.4가 설치되어 있고 라이선스가 있어야 합니다. SAS Launcher는 실행만 담당하며 SAS 본체를 포함하지 않습니다.
-
-- Windows 10 또는 11, x64
-- SAS Foundation 9.4(TS1M7에서 검증)
-- WebView2 런타임. Windows 11은 기본 포함, Windows 10은 Evergreen Runtime 설치가 필요할 수 있습니다. 네이티브 오버레이 스크롤바에는 125 이상이 필요하고 그 이전 버전은 클래식 스크롤바로 돌아갑니다
-
-## 설치
-
-1. [Releases](https://github.com/wtwang1998/sas-launcher/releases)에서 `SAS-Launcher-0.6.0-x64-Setup.exe`를 내려받습니다.
-2. 설치 프로그램은 현재 사용자에게만 설치하고 `%LOCALAPPDATA%\\SAS Launcher`에 둡니다. 관리자 권한은 필요 없습니다.
-3. 업그레이드와 제거도 이 폴더를 사용합니다.
-
-> [!NOTE]
-> 설치 프로그램은 코드 서명이 없어 Windows SmartScreen이 "Windows에서 PC를 보호했습니다"를 표시합니다. 이는 서명되지 않은 빌드의 정상 동작입니다. **추가 정보** → **그래도 실행**을 선택하세요. 내려받기는 이 저장소의 Releases 페이지에서만 하세요.
-
-### 데이터 및 제거
-
-프로젝트, 구성, 진단 기록은 `%LOCALAPPDATA%\\com.saslauncher.desktop`에 저장되며 프로그램 설치 위치와 무관합니다. 제거는 프로그램 파일만 지우고 데이터는 남깁니다. 깨끗한 상태에서 시작하려면 그 폴더를 직접 삭제하세요.
-
 ## 설정
 
 **설정**에는 앱 수준 스위치가 모여 있고 모두 즉시 적용됩니다. 저장 버튼은 없습니다.
 
-- **테마**——시스템을 따르거나 어둡게/밝게 강제합니다. 색 값마다 `light-dark()` 한 쌍이며 제목 표시줄, 네이티브 드롭다운, 스크롤바가 함께 따라갑니다. 비교적 최신 WebView2 런타임이 필요합니다.
-- **색상 팔레트**——8가지: 청록, 인디고, 바이올렛, 루비, 앰버, 그래파이트, 페이퍼, 고대비. 팔레트가 바꾸는 것은 강조색과 그 색이 놓이는 종이뿐이며, 상태색(성공·경고·오류·정보)은 어떤 팔레트에서도 의미를 유지합니다.
-- **앱 언어**——简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español 중 선택하거나 시스템을 따릅니다. 설치 프로그램에는 별도로 23개 UI 언어가 있고 선택을 기억합니다.
-- **SAS 프로그램 경로**——감지된 `sas.exe`를 표시합니다. 직접 입력, 찾아보기, "자동 감지"로 수동 지정을 포기하고 다시 검색할 수 있습니다.
-- **로그인 시 자동 실행**——현재 사용자의 `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`에 기록하며 경로에 공백이 있어도 정상 실행됩니다.
-- **시작 시 트레이로 최소화**——로그인 자동 실행 때만 조용히 시작합니다. "로그인 시 자동 실행"을 켜야 이 행이 나타나고, 자동 실행을 꺼도 값은 유지되며 다시 켜면 원래 동작으로 돌아옵니다.
-- **닫을 때 트레이로 최소화**——기본으로 켜져 있습니다. 창을 닫으면 숨기기만 하고 트레이 아이콘에 "창 표시"와 "종료"가 있습니다. 끄면 닫을 때 종료되지만 SAS 세션이 돌고 있으면 먼저 확인합니다. 프로그램을 다시 실행하면 숨겨진 창이 되돌아옵니다.
-
-## 빠른 시작
-
-
-1. 앱을 실행하면 설치된 SAS 9.4를 자동으로 찾습니다. 찾지 못하면 배너에서 `sas.exe`를 직접 고를 수 있습니다.
-2. **구성 관리**에서 출하 시 구성을 살펴보거나 사용자 구성을 파생해 인코딩과 로캘을 조정합니다.
-3. **프로젝트**에서 새로 만듭니다. 이름, 세 가지 중 하나인 구성 원본, 사용자 기본 설정 원본(`My SAS Files`의 인터페이스 설정 따르기, 어떤 구성이 저장한 세션 설정 따르기, 깨끗한 환경), 선택 메모, 선택 시작 코드 파일.
-4. 어떤 구성의 SAS 인터페이스 기본 설정을 바꾸려면 "SAS를 열어 설정 조정"을 선택하고, 끝난 뒤 SAS를 종료하고 저장합니다.
-5. 실행이 매끄럽지 않으면 **세션 진단**을 열어 해석 체인, 시작 인수, 로그를 봅니다.
-6. **설정**에서 테마, 색상 팔레트, 언어, SAS 프로그램 경로, 닫을 때와 시작할 때의 동작을 바꿉니다.
+| 설정 | 기능 |
+| --- | --- |
+| **테마** | 시스템을 따르거나 어둡게/밝게 강제합니다. 색 값마다 `light-dark()` 한 쌍이며 제목 표시줄, 네이티브 드롭다운, 스크롤바가 함께 따라갑니다. 비교적 최신 WebView2 런타임이 필요합니다. |
+| **색상 팔레트** | 8가지: 청록, 인디고, 바이올렛, 루비, 앰버, 그래파이트, 페이퍼, 고대비. 팔레트가 바꾸는 것은 강조색과 그 색이 놓이는 종이뿐이며, 상태색(성공·경고·오류·정보)은 어떤 팔레트에서도 의미를 유지합니다. |
+| **앱 언어** | 简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español 중 선택하거나 시스템을 따릅니다. 설치 프로그램에는 별도로 23개 UI 언어가 있고 선택을 기억합니다. |
+| **SAS 프로그램 경로** | 감지된 `sas.exe`를 표시합니다. 직접 입력, 찾아보기, "자동 감지"로 수동 지정을 포기하고 다시 검색할 수 있습니다. |
+| **로그인 시 자동 실행** | 현재 사용자의 `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`에 기록하며 경로에 공백이 있어도 정상 실행됩니다. |
+| **시작 시 트레이로 최소화** | 로그인 자동 실행 때만 조용히 시작합니다. "로그인 시 자동 실행"을 켜야 이 행이 나타나고, 자동 실행을 꺼도 값은 유지되며 다시 켜면 원래 동작으로 돌아옵니다. |
+| **닫을 때 트레이로 최소화** | 기본으로 켜져 있습니다. 창을 닫으면 숨기기만 하고 트레이 아이콘에 "창 표시"와 "종료"가 있습니다. 끄면 닫을 때 종료되지만 SAS 세션이 돌고 있으면 먼저 확인합니다. 프로그램을 다시 실행하면 숨겨진 창이 되돌아옵니다. |
 
 ## 알려진 제한
 
