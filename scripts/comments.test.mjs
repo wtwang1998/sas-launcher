@@ -1,0 +1,154 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { checkFile, KINDS, missingKind, strayGlyph } from './comments.mjs'
+
+// A comment may not re-state what the code already says; it carries the reason,
+// the untestable constraint, or the pointer. The two things a machine can hold
+// us to are: no pictographic alias for a control (the ⓘ that lied), and every
+// reference in prose still resolving. Both are cheap; neither claims to judge
+// whether a sentence is true.
+
+const empty = { exists: () => false, classes: new Set(), vars: new Set(), icons: new Set() }
+
+describe('glyphs in prose', () => {
+  it('catches the pictograph that names a control', () => {
+    expect(strayGlyph('/** The small ⓘ affordance. */')).toEqual(['ⓘ'])
+  })
+
+  it('catches it in a test title, where a stale name also misleads', () => {
+    expect(strayGlyph("describe('the hidden ⓘ bubble', () => {})")).toEqual(['ⓘ'])
+  })
+
+  it('catches warning signs, emoji and enclosed numerals', () => {
+    expect(strayGlyph('// ⚠ checked at start-up')).toEqual(['⚠'])
+    expect(strayGlyph('/* ✅ done, ① first */')).toEqual(['✅', '①'])
+  })
+
+  it('leaves arrows alone: they describe a transform, not a control', () => {
+    expect(strayGlyph('// config → factory → effective options')).toEqual([])
+    expect(strayGlyph('// 外层走 0fr → 1fr 的过渡，⇔ 双向')).toEqual([])
+  })
+
+  it('leaves plain prose and punctuation alone', () => {
+    expect(strayGlyph('/** The commit this build came from, `-dirty` when modified. */')).toEqual(
+      [],
+    )
+    expect(strayGlyph('// 先渲染再量：布局阶段写坐标。')).toEqual([])
+  })
+})
+
+describe('the declared kind', () => {
+  it('rejects a doc comment that never says what it is', () => {
+    expect(missingKind('/** The small affordance that explains an option. */')).toBe(true)
+  })
+
+  it('rejects a capitalised or unpunctuated alias of a kind', () => {
+    expect(missingKind('/** Contract: the rect. */')).toBe(true)
+    expect(missingKind('/** why - because it clips */')).toBe(true)
+  })
+
+  it('accepts the four kinds, on the first line or the second', () => {
+    for (const kind of KINDS) expect(missingKind(`/** ${kind}: the rect. */`)).toBe(false)
+    expect(missingKind('/**\n * why: the card is `overflow: hidden`.\n */')).toBe(false)
+  })
+
+  it('does not demand a kind from a line comment', () => {
+    expect(missingKind('// 先渲染再量。')).toBe(false)
+  })
+})
+
+describe('references in prose', () => {
+  const resolve = {
+    exists: (p) => p === 'docs/design/appearance-and-palette.md',
+    classes: new Set(['help-button', 'tooltip-bubble']),
+    vars: new Set(['--tip-left']),
+    icons: new Set(['CircleHelp', 'Info']),
+  }
+
+  it('fails a path that no longer exists', () => {
+    const source = '/** why: see `docs/design/appearance-and-palette.md`. */'
+    expect(checkFile('src/a.tsx', source, resolve)).toEqual([])
+    expect(checkFile('src/a.tsx', '/** why: see `docs/design/gone.md`. */', resolve)).toHaveLength(
+      1,
+    )
+  })
+
+  it('fails a class name the stylesheet no longer defines', () => {
+    expect(checkFile('src/a.tsx', '/** why: the `.help-button` rule. */', resolve)).toEqual([])
+    expect(
+      checkFile('src/a.tsx', '/** why: the `.info-button` rule. */', resolve)[0].reason,
+    ).toMatch(/info-button/)
+  })
+
+  it('fails a custom property the stylesheet no longer defines', () => {
+    expect(checkFile('src/a.tsx', '/** why: written through `--tip-left`. */', resolve)).toEqual([])
+    expect(
+      checkFile('src/a.tsx', '/** why: written through `--tip-top`. */', resolve),
+    ).toHaveLength(1)
+  })
+
+  it('fails an icon named in prose that this file never imports', () => {
+    const imported =
+      "import { CircleHelp } from 'lucide-react'\n/** why: `CircleHelp` reads as a question. */"
+    expect(checkFile('src/a.tsx', imported, resolve)).toEqual([])
+    expect(
+      checkFile('src/a.tsx', '/** why: `Info` warns rather than asks. */', resolve)[0].reason,
+    ).toMatch(/Info/)
+  })
+
+  it('ignores identifiers written as plain words: only deliberate references count', () => {
+    expect(checkFile('src/a.tsx', '/** why: CircleHelp reads as a question. */', resolve)).toEqual(
+      [],
+    )
+    expect(checkFile('src/a.tsx', '/** why: the `.tooltip` rule. */', empty)).toHaveLength(1)
+  })
+})
+
+describe('the sources in this repository', () => {
+  const roots = ['src', 'src-tauri/src']
+  const files = []
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (/\.(ts|tsx|rs)$/.test(path)) files.push(path)
+    }
+  }
+  for (const root of roots) walk(root)
+
+  const css = readFileSync('src/style.css', 'utf8')
+  const resolve = {
+    exists: (path) => {
+      try {
+        readFileSync(path)
+        return true
+      } catch {
+        return false
+      }
+    },
+    classes: new Set([...css.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((match) => match[1])),
+    vars: new Set([...css.matchAll(/(--[a-z][\w-]*)\s*:/g)].map((match) => match[1])),
+    icons: new Set(
+      files
+        .filter((path) => path.endsWith('.tsx') || path.endsWith('.ts'))
+        .flatMap((path) => {
+          const source = readFileSync(path, 'utf8')
+          const line = source.match(/import \{([^}]+)\} from 'lucide-react'/)
+          return line ? line[1].split(',').map((name) => name.trim()) : []
+        }),
+    ),
+  }
+
+  it('names no control with a glyph and leaves every doc comment declared', () => {
+    const findings = files.flatMap((path) => checkFile(path, readFileSync(path, 'utf8'), resolve))
+    expect(findings).toEqual([])
+  })
+
+  it('reads a glyphed test title as prose too', () => {
+    const findings = files
+      .filter((path) => path.endsWith('.test.tsx') || path.endsWith('.test.ts'))
+      .flatMap((path) => checkFile(path, readFileSync(path, 'utf8'), resolve))
+    expect(findings).toEqual([])
+  })
+})
