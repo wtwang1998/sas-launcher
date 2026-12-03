@@ -966,7 +966,7 @@ details[open] .disclosure {
   padding: 4px 18px 6px;
   margin-bottom: 14px;
 }
-.settings-group > h2 {
+:is(.settings-group > h2, .settings-group > .about-head > h2) {
   padding: 12px 0 4px;
   color: var(--muted);
   font-size: 13px;
@@ -1795,21 +1795,35 @@ details[open] .disclosure {
   color: var(--danger-text);
   font-size: 12px;
 }
-.about-status {
+.about-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 12px;
+}
+.about-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
   padding: 0 0 13px;
   font-size: 12px;
   font-weight: 500;
 }
+.about-status-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.about-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .about-status-text {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.about-status .button {
-  margin-inline-start: auto;
 }
 .about-status-icon {
   flex: none;
@@ -1823,10 +1837,6 @@ details[open] .disclosure {
 }
 .about-status-icon.error {
   color: var(--danger-text);
-}
-/* Two actions share one right edge: only the first one takes the free space. */
-.about-status .button + .button {
-  margin-inline-start: 0;
 }
 .about-progress {
   flex: 1 1 160px;

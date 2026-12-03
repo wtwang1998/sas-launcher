@@ -211,65 +211,72 @@ export function About({
       </section>
 
       <section className="settings-group panel" aria-labelledby={`${id}-update`}>
-        <h2 id={`${id}-update`}>{t('about.updateGroup')}</h2>
-        <div className="setting-row">
-          <span className="setting-label">{t('about.checkUpdate')}</span>
-          <div className="setting-control">
-            <button
-              type="button"
-              className="button small"
-              disabled={check.kind === 'checking'}
-              onClick={() => void runCheck()}
-            >
-              <RefreshCw size={15} aria-hidden="true" />
-              {t('about.checkUpdate')}
-            </button>
-          </div>
+        <div className="about-head">
+          <h2 id={`${id}-update`}>{t('about.updateGroup')}</h2>
+          <button
+            type="button"
+            className="button small"
+            disabled={check.kind === 'checking'}
+            onClick={() => void runCheck()}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {t('about.checkUpdate')}
+          </button>
         </div>
         {shown && (
           <div className="about-status">
-            {statusIcon(check, task)}
-            <span className="about-status-text" id={`${id}-status`} role="status">
-              {text}
+            <span className="about-status-main">
+              {statusIcon(check, task)}
+              <span className="about-status-text" id={`${id}-status`} role="status">
+                {text}
+              </span>
+              {task.kind === 'downloading' && (
+                <>
+                  <progress
+                    className="about-progress"
+                    {...(task.total > 0 ? { value: task.done, max: task.total } : {})}
+                    aria-labelledby={`${id}-status`}
+                  />
+                  <span className="about-progress-percent">
+                    {percentOf(task.done, task.total)}%
+                  </span>
+                </>
+              )}
             </span>
-            {task.kind === 'downloading' && (
-              <>
-                <progress
-                  className="about-progress"
-                  {...(task.total > 0 ? { value: task.done, max: task.total } : {})}
-                  aria-labelledby={`${id}-status`}
-                />
-                <span className="about-progress-percent">{percentOf(task.done, task.total)}%</span>
+            <span className="about-status-actions">
+              {task.kind === 'downloading' && (
                 <button type="button" className="button small" onClick={() => void cancel()}>
                   {t('common.cancel')}
                 </button>
-              </>
-            )}
-            {task.kind === 'ready' && (
-              <button type="button" className="button small primary" onClick={onInstall}>
-                {t('about.updateInstall')}
-              </button>
-            )}
-            {task.kind !== 'downloading' && task.kind !== 'ready' && check.kind === 'available' && (
-              <>
-                <button
-                  type="button"
-                  className="button small"
-                  onClick={() => void open('update', () => onOpenRelease(check.tag))}
-                >
-                  {t('common.openRelease')}
+              )}
+              {task.kind === 'ready' && (
+                <button type="button" className="button small primary" onClick={onInstall}>
+                  {t('about.updateInstall')}
                 </button>
-                {chosen && (
-                  <button
-                    type="button"
-                    className="button small primary"
-                    onClick={() => void download()}
-                  >
-                    {t('about.updateDownload')}
-                  </button>
+              )}
+              {task.kind !== 'downloading' &&
+                task.kind !== 'ready' &&
+                check.kind === 'available' && (
+                  <>
+                    <button
+                      type="button"
+                      className="button small"
+                      onClick={() => void open('update', () => onOpenRelease(check.tag))}
+                    >
+                      {t('common.openRelease')}
+                    </button>
+                    {chosen && (
+                      <button
+                        type="button"
+                        className="button small primary"
+                        onClick={() => void download()}
+                      >
+                        {t('about.updateDownload')}
+                      </button>
+                    )}
+                  </>
                 )}
-              </>
-            )}
+            </span>
           </div>
         )}
         {failure?.where === 'update' && (
