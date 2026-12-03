@@ -3,18 +3,23 @@ import { describe, expect, it } from 'vitest'
 import { PALETTES, SURFACE_TOKENS, type AccentPair } from './lib/palette-data'
 import css from './style.css?raw'
 
+/** why: A rule that sits inside an unterminated comment still matches a text search,
+ *  so every contract below reads the sheet with its comments removed: a rule the
+ *  browser never sees must not pass one. */
+const live = css.replace(/\/\*[\s\S]*?\*\//g, '')
+
 /**
  * contract: A declaration block inside a rule, holding the style contracts that only a
  * manual check can gate. jsdom does no layout and no hit testing, so there is no other
  * way to catch these regressions.
  */
 function declarations(selector: string): string {
-  const start = css.indexOf(`\n${selector} {`)
+  const start = live.indexOf(`\n${selector} {`)
   if (start < 0) throw new Error(`style.css 缺少规则 ${selector}`)
-  const end = css.indexOf('}', start)
+  const end = live.indexOf('}', start)
   // Start after the opening brace so the selector never rides along with the
   // first declaration.
-  return css.slice(css.indexOf('{', start) + 1, end)
+  return live.slice(live.indexOf('{', start) + 1, end)
 }
 
 /** contract: WCAG relative luminance of a `#rrggbb` colour. */
@@ -220,6 +225,24 @@ describe('accessibility media queries', () => {
 })
 
 describe('the style contract', () => {
+  it('every_comment_closes_before_the_rule_it_sits_in', () => {
+    // CSS comments do not nest: one missing */ silently swallows every rule up to the
+    // next */, which is how the row's actions lost their lift above the click overlay.
+    for (const [comment] of css.matchAll(/\/\*[\s\S]*?\*\//g)) {
+      expect(comment).not.toMatch(/[{}]/)
+    }
+  })
+
+  it('the_row_actions_stay_above_the_click_overlay', () => {
+    // The title's ::after spans the summary, so the checkbox and the actions are lifted
+    // above it: pressing the bin or Launch must not also be a click on the row. jsdom
+    // does no hit testing, which is why the contract lives here.
+    const actions = '.project-summary > .card-actions'
+    expect(declared('position', '.project-summary')).toBe('relative')
+    expect(declared('position', actions)).toBe('relative')
+    expect(declared('z-index', actions)).toBe('1')
+  })
+
   it('the_project_chevron_lets_the_click_through_to_the_row', () => {
     // The whole card row is clickable through a pseudo-element over the summary; opening
     // rotates the chevron, and transform creates a stacking context that lifts it above

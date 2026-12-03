@@ -531,6 +531,7 @@ h2 {
 }
 .project-summary {
   /* The title button's ::after covers this row, so icon, title, chips and blank space
+     all become the hit area. */
   position: relative;
   border-radius: 11px 11px 0 0;
   transition: background-color var(--motion-fast) var(--motion-ease);
