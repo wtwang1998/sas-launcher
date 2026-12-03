@@ -3111,7 +3111,7 @@ dependencies = [
 
 [[package]]
 name = "sas-launcher"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "dunce",
  "reqwest 0.12.28",
