@@ -37,7 +37,7 @@ Beim Berichtsexport wird es direkter: Das projektspezifische ODS-RTF-Template l�
 
 Windows 10 oder 11 (x64), SAS Foundation 9.4 auf dem Rechner installiert und lizenziert (geprüft mit TS1M7), dazu die WebView2-Runtime. SAS Launcher startet SAS nur; es bringt SAS weder mit noch lizenziert es. Windows 11 enthält die Runtime, unter Windows 10 kann die Evergreen-Runtime nötig sein, und native Overlay-Scrollbalken gibt es ab Version 125 (ältere Versionen fallen auf klassische Scrollbalken zurück).
 
-1. `SAS-Launcher-0.6.0-x64-Setup.exe` von den [Releases](https://github.com/wtwang1998/sas-launcher/releases) herunterladen.
+1. Den neuesten Installer von den [Releases](https://github.com/wtwang1998/sas-launcher/releases) herunterladen.
 2. Das Setup installiert nur für den aktuellen Benutzer nach `%LOCALAPPDATA%\\SAS Launcher`; Administratorrechte sind nicht nötig.
 3. Upgrade und Deinstallation nutzen dieses Verzeichnis weiter.
 

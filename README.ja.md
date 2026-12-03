@@ -37,7 +37,7 @@ SAS 自体は複数ウィンドウを開けます。問題は多重起動では�
 
 Windows 10 または 11（x64）、本マシンに SAS Foundation 9.4 がインストールされライセンスされていること（TS1M7 で検証済み）、そして WebView2 ランタイム。SAS Launcher は SAS を起動するだけで、SAS 本体の同梱もライセンスもしません。Windows 11 はランタイムを同梱し、Windows 10 では Evergreen Runtime のインストールが必要な場合があります。ネイティブのオーバーレイスクロールバーには 125 以降が必要で、それ以前はクラシックなスクロールバーに戻ります。
 
-1. [Releases](https://github.com/wtwang1998/sas-launcher/releases) から `SAS-Launcher-0.6.0-x64-Setup.exe` をダウンロードします。
+1. [Releases](https://github.com/wtwang1998/sas-launcher/releases) から最新のインストーラーをダウンロードします。
 2. インストーラーは現在のユーザーにだけインストールし、`%LOCALAPPDATA%\\SAS Launcher` に置きます。管理者権限は不要です。
 3. アップグレードとアンインストールもこのフォルダーを使います。
 

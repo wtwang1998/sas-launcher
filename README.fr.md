@@ -36,7 +36,7 @@ Pour les tableaux, c’est plus direct : le modèle ODS RTF propre au projet ne 
 ## Installation
 
 Windows 10 ou 11 (x64), SAS Foundation 9.4 installé et sous licence sur la machine (vérifié avec TS1M7), et le runtime WebView2. SAS Launcher ne fait que lancer SAS ; il ne le fournit pas et ne le licencie pas. Windows 11 fournit le runtime, Windows 10 peut nécessiter l’Evergreen Runtime, et les barres de défilement superposées natives demandent la version 125 (les versions antérieures retombent sur les barres classiques).
-1. Télécharger `SAS-Launcher-0.6.0-x64-Setup.exe` depuis les [Releases](https://github.com/wtwang1998/sas-launcher/releases).
+1. Télécharger le dernier installateur depuis les [Releases](https://github.com/wtwang1998/sas-launcher/releases).
 2. L’installateur n’installe que pour l’utilisateur courant, dans `%LOCALAPPDATA%\\SAS Launcher`, sans droits administrateur.
 3. La mise à jour et la désinstallation réutilisent ce dossier.
 

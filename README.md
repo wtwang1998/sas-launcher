@@ -37,7 +37,7 @@ Output suffers more than appearance. A project's own ODS RTF templates cannot be
 
 Needs Windows 10 or 11 (x64), SAS Foundation 9.4 installed and licensed on the same machine (verified with TS1M7), and the WebView2 Runtime. SAS Launcher only starts SAS; it does not bundle or license it. Windows 11 ships the runtime, Windows 10 may need the Evergreen Runtime, and version 125 or newer gives the native overlay scrollbars (older runtimes fall back to the classic ones).
 
-1. Download `SAS-Launcher-0.6.0-x64-Setup.exe` from [Releases](https://github.com/wtwang1998/sas-launcher/releases).
+1. Download the latest installer from [Releases](https://github.com/wtwang1998/sas-launcher/releases).
 2. The installer installs for the current user into `%LOCALAPPDATA%\SAS Launcher`; no administrator rights are needed.
 3. Upgrades and uninstalls reuse that folder.
 

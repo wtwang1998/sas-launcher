@@ -37,7 +37,7 @@ SAS 同时开几个窗口没问题，难的是让它们各用各的：字体、�
 
 Windows 10 或 11（x64），本机装好 SAS Foundation 9.4 并完成授权（已在 TS1M7 验证），还需要 WebView2 运行时。SAS Launcher 只负责启动 SAS，既不带 SAS 本体，也不替你授权。Windows 11 自带运行时，Windows 10 可能要另装 Evergreen Runtime；要 125 或更新的版本才有原生悬浮滚动条，旧版会退回经典滚动条。
 
-1. 从 [Releases](https://github.com/wtwang1998/sas-launcher/releases) 下载 `SAS-Launcher-0.6.0-x64-Setup.exe`。
+1. 从 [Releases](https://github.com/wtwang1998/sas-launcher/releases) 下载最新安装包。
 2. 安装包只装给当前用户，落在 `%LOCALAPPDATA%\SAS Launcher`，不需要管理员权限。
 3. 升级和卸载都沿用这个目录。
 

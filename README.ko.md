@@ -37,7 +37,7 @@ SAS 자체는 창을 여러 개 열 수 있습니다. 문제는 다중 실행이
 
 Windows 10 또는 11(x64), 이 컴퓨터에 SAS Foundation 9.4가 설치되어 있고 라이선스가 있어야 하며(TS1M7에서 검증), WebView2 런타임이 필요합니다. SAS Launcher는 SAS를 실행할 뿐, SAS 본체를 포함하지도 라이선스하지도 않습니다. Windows 11은 런타임을 기본 포함하고, Windows 10은 Evergreen Runtime 설치가 필요할 수 있습니다. 네이티브 오버레이 스크롤바에는 125 이상이 필요하고 그 이전 버전은 클래식 스크롤바로 돌아갑니다.
 
-1. [Releases](https://github.com/wtwang1998/sas-launcher/releases)에서 `SAS-Launcher-0.6.0-x64-Setup.exe`를 내려받습니다.
+1. [Releases](https://github.com/wtwang1998/sas-launcher/releases)에서 최신 설치 프로그램을 내려받습니다.
 2. 설치 프로그램은 현재 사용자에게만 설치하고 `%LOCALAPPDATA%\\SAS Launcher`에 둡니다. 관리자 권한은 필요 없습니다.
 3. 업그레이드와 제거도 이 폴더를 사용합니다.
 
