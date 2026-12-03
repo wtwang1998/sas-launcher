@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkFile, KINDS, missingKind, strayGlyph } from './comments.mjs'
+import { checkFile, KINDS, missingKind, relativeTargets, strayGlyph } from './comments.mjs'
 
 // A comment may not re-state what the code already says; it carries the reason,
 // the untestable constraint, or the pointer. The two things a machine can hold
@@ -150,5 +150,45 @@ describe('the sources in this repository', () => {
       .filter((path) => path.endsWith('.test.tsx') || path.endsWith('.test.ts'))
       .flatMap((path) => checkFile(path, readFileSync(path, 'utf8'), resolve))
     expect(findings).toEqual([])
+  })
+})
+
+describe('links in the documents', () => {
+  it('keeps relative targets and drops external, absolute and anchor ones', () => {
+    const markdown = [
+      '[a](./README.de.md)',
+      '[b](https://example.com/x)',
+      '[c](#english)',
+      '[d](/etc/passwd)',
+      '[e](docs/images/x.png "shot")',
+      '[f](./docs/i18n.md#langs)',
+      '[g](mailto:someone@example.com)',
+    ].join('\n')
+    expect(relativeTargets(markdown)).toEqual([
+      './README.de.md',
+      'docs/images/x.png',
+      './docs/i18n.md',
+    ])
+  })
+
+  it('points every relative link in the readmes and docs at a file that exists', () => {
+    const documents = [...readdirSync('.').filter((name) => /^README(\.[\w-]+)?\.md$/.test(name))]
+    const walkDocs = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name)
+        if (entry.isDirectory()) walkDocs(path)
+        else if (path.endsWith('.md')) documents.push(path)
+      }
+    }
+    walkDocs('docs')
+
+    const broken = []
+    for (const document of documents) {
+      for (const target of relativeTargets(readFileSync(document, 'utf8'))) {
+        const path = join(dirname(document), decodeURIComponent(target))
+        if (!existsSync(path)) broken.push(`${document} -> ${target}`)
+      }
+    }
+    expect(broken).toEqual([])
   })
 })

@@ -174,3 +174,19 @@ export function checkFile(file, source, resolve) {
 
   return findings.sort((left, right) => left.line - right.line)
 }
+
+// Markdown links are the same class of claim as a backticked path, and the
+// cheapest stale one to catch: 26.7% of popular repos point at code elements
+// that are already gone.
+const LINK = /\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
+
+export function relativeTargets(markdown) {
+  const targets = []
+  for (const match of markdown.matchAll(LINK)) {
+    const target = match[1]
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(target)) continue
+    const path = target.split('#')[0].split('?')[0]
+    if (path) targets.push(path)
+  }
+  return targets
+}
