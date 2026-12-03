@@ -173,8 +173,117 @@ function checkReadmes(files) {
   return problems
 }
 
+/**
+ * The blocks a section is made of, in reading order: a folded paragraph, one
+ * list, one table, one quote, a code block, an image. Wrapping is ignored --
+ * a paragraph is everything up to the next blank line -- so a translation may
+ * break lines wherever it likes; what has to match is whether the reader sees
+ * prose, a list, a table or a screenshot, and in which order.
+ */
+const BLOCK = {
+  fence: 'fence',
+  img: 'img',
+  quote: 'quote',
+  table: 'table',
+  list: 'list',
+  steps: 'steps',
+  para: 'para',
+}
+
+function blockKind(line) {
+  if (line.startsWith('![')) return BLOCK.img
+  if (line.startsWith('>')) return BLOCK.quote
+  if (line.startsWith('|')) return BLOCK.table
+  if (/^[-*] /.test(line)) return BLOCK.list
+  if (/^\d+\. /.test(line)) return BLOCK.steps
+  return BLOCK.para
+}
+
+function sectionBlocks(markdown) {
+  const sections = []
+  let current = null
+  let block = null
+  let inFence = false
+
+  for (const raw of markdown.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (inFence) {
+      if (line.startsWith('```')) {
+        inFence = false
+        block = null
+      }
+      continue
+    }
+    if (line.startsWith('```')) {
+      inFence = true
+      current?.blocks.push(BLOCK.fence)
+      block = BLOCK.fence
+      continue
+    }
+    if (line.startsWith('## ')) {
+      current = { blocks: [], images: [] }
+      sections.push(current)
+      block = null
+      continue
+    }
+    if (!current) continue
+    if (line === '') {
+      block = null
+      continue
+    }
+    const kind = blockKind(line)
+    if (kind !== block) {
+      current.blocks.push(kind)
+      block = kind
+    }
+    if (kind === BLOCK.img) current.images.push(/\]\(([^)]+)\)/.exec(line)?.[1] ?? '')
+  }
+
+  return sections.map((section) => ({ ...section, blocks: section.blocks.join(',') }))
+}
+
+/**
+ * Compares the shape of every section with README.md. Catches a translation
+ * that kept the old bullet lists where the original now runs prose, dropped a
+ * screenshot, or split one paragraph into two. It does not count list items or
+ * table rows, so an item that went missing inside an existing list still slips
+ * through; the headings, code blocks and switcher are `checkReadmes`' job.
+ */
+function checkShape(files) {
+  const problems = []
+  const english = files['README.md']
+  if (english === undefined) return ['README.md is missing']
+  const reference = sectionBlocks(english)
+
+  for (const { file } of LANGUAGES) {
+    const markdown = files[file]
+    if (markdown === undefined) continue
+    const sections = sectionBlocks(markdown)
+    if (sections.length !== reference.length) {
+      problems.push(`${file} has ${sections.length} sections, README.md has ${reference.length}`)
+      continue
+    }
+    sections.forEach((section, index) => {
+      const expected = reference[index]
+      if (section.blocks !== expected.blocks) {
+        problems.push(
+          `${file} section ${index + 1} is ${section.blocks || '(empty)'}, README.md is ${expected.blocks || '(empty)'}`,
+        )
+      }
+      if (section.images.join(',') !== expected.images.join(',')) {
+        problems.push(
+          `${file} section ${index + 1} shows ${section.images.join(',') || 'no image'}, README.md shows ${expected.images.join(',') || 'no image'}`,
+        )
+      }
+    })
+  }
+
+  return problems
+}
+
 export {
   checkReadmes,
+  checkShape,
   fences,
   headingCounts,
   LANGUAGES,
@@ -182,5 +291,6 @@ export {
   parseLogo,
   parseSwitcher,
   relativeLinks,
+  sectionBlocks,
   topBlock,
 }

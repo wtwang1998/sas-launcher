@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   checkReadmes,
+  checkShape,
   fences,
   headingCounts,
   LANGUAGES,
@@ -9,6 +10,7 @@ import {
   parseLogo,
   parseSwitcher,
   relativeLinks,
+  sectionBlocks,
   topBlock,
 } from './readme-languages.mjs'
 
@@ -215,6 +217,84 @@ describe('the header every readme opens with', () => {
   })
 })
 
+describe('sectionBlocks', () => {
+  const document = [
+    '## One',
+    '',
+    'A paragraph that runs over',
+    'two source lines.',
+    '',
+    '- a',
+    '- b',
+    '',
+    '![the projects page](docs/images/projects.png)',
+    '',
+    '## Two',
+    '',
+    '> a note',
+    '> still the same note',
+    '',
+    '1. first',
+    '',
+    '| a | b |',
+    '| --- | --- |',
+    '| c | d |',
+    '',
+    '```sh',
+    'npm ci',
+    '```',
+  ].join('\n')
+
+  it('folds a wrapped paragraph into one block and keeps the rest in order', () => {
+    expect(sectionBlocks(document)).toEqual([
+      { blocks: 'para,list,img', images: ['docs/images/projects.png'] },
+      { blocks: 'quote,steps,table,fence', images: [] },
+    ])
+  })
+
+  it('ignores the centred header and the text before the first section', () => {
+    expect(sectionBlocks('<div align="center">\n\nlogo\n\n</div>\n\n## One\n\ntext\n')).toEqual([
+      { blocks: 'para', images: [] },
+    ])
+  })
+})
+
+describe('checkShape', () => {
+  const section = (body) => `## One\n\n${body}\n`
+  const files = (body) => ({
+    'README.md': section('prose\n'),
+    'README.zh-CN.md': section('prose\n'),
+    'README.zh-Hant.md': section('prose\n'),
+    'README.ja.md': section(body),
+    'README.ko.md': section('prose\n'),
+    'README.de.md': section('prose\n'),
+    'README.fr.md': section('prose\n'),
+    'README.es.md': section('prose\n'),
+  })
+
+  it('accepts a translation whose prose wraps differently', () => {
+    expect(checkShape(files('prose\nthat wraps\n'))).toEqual([])
+  })
+
+  it('reports a section that still uses bullets', () => {
+    expect(checkShape(files('- a\n- b\n')).join('\n')).toContain(
+      'README.ja.md section 1 is list, README.md is para',
+    )
+  })
+
+  it('reports a missing screenshot', () => {
+    const broken = files('prose\n')
+    broken['README.md'] = section('prose\n\n![shot](docs/images/a.png)\n')
+    expect(checkShape(broken).join('\n')).toContain('README.ja.md section 1 shows no image')
+  })
+
+  it('reports an extra section', () => {
+    const broken = files('prose\n')
+    broken['README.de.md'] += '## Two\n\ntext\n'
+    expect(checkShape(broken).join('\n')).toContain('README.de.md has 2 sections')
+  })
+})
+
 describe('the readmes in this repository', () => {
   const files = Object.fromEntries(
     LANGUAGES.map((language) => [language.file, readFileSync(language.file, 'utf8')]),
@@ -222,6 +302,10 @@ describe('the readmes in this repository', () => {
 
   it('keep one structure, one switcher and one set of code blocks', () => {
     expect(checkReadmes(files)).toEqual([])
+  })
+
+  it('keep the same block shape, section by section', () => {
+    expect(checkShape(files)).toEqual([])
   })
 
   it('only link to files that exist', () => {

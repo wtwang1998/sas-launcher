@@ -64,7 +64,7 @@ docs/design/            设计说明：为什么这么做，写给以后改这�
 | 让格式化改掉 CRLF | `biome.json` 的 `lineEnding: "crlf"` 与 `rustfmt.toml` 的 `newline_style = "Windows"` 不得改 |
 | 把 `profbak` / `folder` / `gng` / `parms` 加进 profile 白名单 | 前三个是 SAS 的回退副本与 ASSIST、Graph-N-Go 产品资源，`parms` 是别台机器写的 ASSIST 参数，都不是用户偏好；`profile.rs` 的注释写着排除理由 |
 
-已被测试锁死、无需在此重复：薄壳 cfg 恰好 3 行、启动参数顺序与 `-ENCODING`/`-LOCALE` 缺席、profile 白名单 4 个文件且分界面/环境/模板三层、项目偏好快照保留 2 版、诊断保留 20 条、运行中与待保存的设置会话不可被清空、Rust 发出的每个 issue 码都有八语文案且没有无人发出的码、词典无未知/未用 key、译文占位符与英文源一致、各语言覆盖率不低于 `src/i18n/coverage-baseline.json`、八份 README 的结构与切换器一致。
+已被测试锁死、无需在此重复：薄壳 cfg 恰好 3 行、启动参数顺序与 `-ENCODING`/`-LOCALE` 缺席、profile 白名单 4 个文件且分界面/环境/模板三层、项目偏好快照保留 2 版、诊断保留 20 条、运行中与待保存的设置会话不可被清空、Rust 发出的每个 issue 码都有八语文案且没有无人发出的码、词典无未知/未用 key、译文占位符与英文源一致、各语言覆盖率不低于 `src/i18n/coverage-baseline.json`、八份 README 的结构、块形状与切换器一致。
 
 ## 测试
 
@@ -82,7 +82,7 @@ docs/design/            设计说明：为什么这么做，写给以后改这�
 - 一次逻辑变更一次 commit；格式化与行为改动分开提交。
 - 不加 AI 署名或 `Co-authored-by` trailer。
 - 设计说明放 `docs/design/`，写给以后改这段代码的人；实施计划、评审记录是过程产物，只放 `.agents/`（已在 `.gitignore`），别提交进仓库。
-- 八份 README（`README.md` 与 `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`）的结构由 `npm run check`（`scripts/readme-languages.test.mjs`）守：顶部居中块逐项一致（横版 LOGO 的浅/深两版、380px 内的一句话、5 枚徽章、八项切换器）、标题与代码块逐字一致。改散文时同批更新受影响的语言；冲突以 `README.md` 为准。
+- 八份 README（`README.md` 与 `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`）的结构由 `npm run check`（`scripts/readme-languages.test.mjs`）守：顶部居中块逐项一致（横版 LOGO 的浅/深两版、380px 内的一句话、5 枚徽章、八项切换器）、各节的块形状与标题逐字一致（段落/列表/表格/引用/代码块/截图 的种类与顺序）、代码块逐字一致。改散文时同批更新受影响的语言；冲突以 `README.md` 为准。
 - commitlint 现在也在 CI 里跑：本地钩子被绕过（见 Known gaps 的 MSYS 条目）不等于通过。
 
 ## CI
