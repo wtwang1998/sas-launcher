@@ -55,7 +55,7 @@
   --focus: color-mix(in oklab, var(--accent) 85%, var(--text));
   --brand: var(--accent);
   --brand-text: var(--on-accent);
-  /* Sidebar mark: two neutral halves that flip with the appearance, the front pane fixed
+  /* The app mark: two neutral halves that flip with the appearance, the front pane fixed
      SAS blue. The mark ignores the palette: it is the brand, not the UI's accent. */
   --mark-back: light-dark(#14181c, #ffffff);
   --mark-front: light-dark(#006dcf, #57a8f2);
@@ -344,6 +344,12 @@ dd {
   height: 41px;
   display: grid;
   place-items: center;
+}
+/* why: The mark is a flex item in the About row, so it keeps its square instead of
+   being squeezed, and no inline baseline gap shifts it off centre. */
+.app-mark {
+  display: block;
+  flex: 0 0 auto;
 }
 nav {
   display: grid;

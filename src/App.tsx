@@ -23,6 +23,7 @@ import {
   sameRef,
   type View,
 } from './api'
+import { AppMark } from './components/AppMark'
 import { useConfirmation } from './components/confirmation'
 import { emptyProjectDraft, projectDraft, type ProjectDraft } from './components/ProjectForm'
 import { Toasts } from './components/Toasts'
@@ -669,31 +670,7 @@ export function App() {
         <aside className="sidebar">
           <div className="brand">
             <span className="brand-icon">
-              {/* The icon's mark: three stacked windows, the front one active.
-                  Both tones flip with the appearance — on dark the back windows
-                  drop to a mid grey and the blue brightens, so the front window
-                  stays the lightest thing in the mark instead of the grey. */}
-              <svg viewBox="0 0 100 100" width={30} height={30} aria-hidden="true">
-                <mask
-                  id="brand-gap"
-                  maskUnits="userSpaceOnUse"
-                  x="0"
-                  y="0"
-                  width="100"
-                  height="100"
-                >
-                  <rect width="100" height="100" fill="#fff" />
-                  <rect x="17.5" y="31.5" width="67" height="53" rx="12" fill="#000" />
-                  <rect x="21" y="35" width="60" height="46" rx="8.5" fill="#fff" />
-                  <rect x="2.5" y="46.5" width="67" height="53" rx="12" fill="#000" />
-                  <rect x="6" y="50" width="60" height="46" rx="8.5" fill="#fff" />
-                </mask>
-                <g mask="url(#brand-gap)">
-                  <rect x="36" y="20" width="60" height="46" rx="8.5" fill="var(--mark-back)" />
-                  <rect x="21" y="35" width="60" height="46" rx="8.5" fill="var(--mark-back)" />
-                  <rect x="6" y="50" width="60" height="46" rx="8.5" fill="var(--mark-front)" />
-                </g>
-              </svg>
+              <AppMark />
             </span>
             <span>{t('app.title')}</span>
           </div>

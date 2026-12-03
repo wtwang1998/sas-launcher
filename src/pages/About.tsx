@@ -7,10 +7,10 @@ import {
   GitBranch,
   MessageSquare,
   RefreshCw,
-  SquareTerminal,
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { View } from '../api'
+import { AppMark } from '../components/AppMark'
 import { issueText, type Translator } from '../i18n'
 import { copyVersion, LICENSE } from '../lib/about'
 import { formatBytes, percentOf } from '../lib/format'
@@ -198,9 +198,7 @@ export function About({
       <section className="settings-group panel" aria-labelledby={`${id}-version`}>
         <h2 id={`${id}-version`}>{t('about.versionGroup')}</h2>
         <div className="about-identity">
-          <span className="card-icon">
-            <SquareTerminal size={22} strokeWidth={1.8} aria-hidden="true" />
-          </span>
+          <AppMark size={34} />
           <span className="about-identity-name">
             {t('app.title')}
             <span className="chip chip-name about-version">v{view.version}</span>

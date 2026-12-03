@@ -35,6 +35,21 @@ it('the_about_page_names_the_version_and_the_commit_it_was_built_from', async ()
   expect(screen.getByText('GPL-3.0-or-later')).toBeInTheDocument()
 })
 
+it('the_version_card_shows_the_app_mark_instead_of_a_terminal_glyph', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView())
+
+  await openAbout(user)
+
+  const section = (await screen.findByRole('heading', { name: '版本信息' })).closest('section')
+  const identity = section?.querySelector('.about-identity')
+  const mark = identity?.querySelector('svg.app-mark')
+  // why: The mark leads the row bare, not inside the tinted tile a project card uses.
+  expect(mark).toBeInTheDocument()
+  expect(identity?.firstElementChild).toBe(mark)
+  expect(identity?.querySelector('.card-icon')).toBeNull()
+})
+
 it('copying_the_version_writes_one_pasteable_line', async () => {
   const user = userEvent.setup()
   renderApp(makeView({ version: '9.9.9', commit: 'abc1234' }))
