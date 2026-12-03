@@ -4,8 +4,9 @@ import { PALETTES, SURFACE_TOKENS, type AccentPair } from './lib/palette-data'
 import css from './style.css?raw'
 
 /**
- * contract: 规则里的声明块，用来守住“只能靠手工验”的那几条样式契约。
- * jsdom 不做布局与命中测试，这类回归没有别的办法拦。
+ * contract: A declaration block inside a rule, holding the style contracts that only a
+ * manual check can gate. jsdom does no layout and no hit testing, so there is no other
+ * way to catch these regressions.
  */
 function declarations(selector: string): string {
   const start = css.indexOf(`\n${selector} {`)
@@ -32,7 +33,8 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** why: 规则块里某条声明的值；块内的注释不该把相邻声明吞掉，所以按 token 找。 */
+/** why: The value of one declaration in a rule block. Comments inside the block must not
+ * swallow the declaration next to them, so it is found by token. */
 function declared(token: string, selector: string): string | undefined {
   const match = declarations(selector).match(new RegExp(`${token}:\\s*([^;]+);`))
   return match?.[1].trim()
@@ -45,7 +47,7 @@ function lightDark(token: string, selector: string): AccentPair {
   return { light: hexes[0], dark: hexes[1] }
 }
 
-describe('配色契约', () => {
+describe('the palette contract', () => {
   it('every_palette_has_its_own_accent_block_and_matches_the_data_table', () => {
     for (const palette of PALETTES) {
       const selector = `:root[data-palette="${palette.id}"]`
@@ -55,8 +57,8 @@ describe('配色契约', () => {
   })
 
   it('only_a_surface_aware_palette_moves_neutrals_and_it_moves_all_of_them', () => {
-    // 半套覆盖比不覆盖更糟：暖纸面配冷灰导航文字，肉眼就是“有的地方暖”。
-    // 所以契约有两面——有 surfaces 的档必须 14 个全给，没有的一个也不许动。
+    // Half coverage is worse than none: warm paper under cool grey nav text looks patched.
+    // The contract has two sides: a family with surfaces gives all 14, one without gives none.
     for (const palette of PALETTES) {
       const selector = `:root[data-palette="${palette.id}"]`
       const block = declarations(selector)
@@ -109,7 +111,7 @@ describe('配色契约', () => {
   })
 })
 
-describe('强调色派生', () => {
+describe('accent derivation', () => {
   it('selected_rows_and_the_brand_square_follow_the_accent', () => {
     const root = declarations(':root')
     expect(root).toContain('--brand: var(--accent)')
@@ -119,10 +121,10 @@ describe('强调色派生', () => {
   })
 })
 
-describe('语义底色', () => {
+describe('semantic surfaces', () => {
   it('semantic_backgrounds_tint_the_paper_instead_of_pinning_a_cool_hex', () => {
-    // 纸面变暖或变纯黑时，写死的冷色底会像贴错地方。改成按该族语义色给
-    // --paper 上色：色相留在语义色，明度跟着纸面走，一档配色不用配两套底。
+    // When the paper warms up or turns pure black, a hard-coded cool surface looks pasted
+    // on. So --paper is tinted from the family's semantic colour: hue stays, lightness
     for (const token of [
       '--ok-bg',
       '--ok-border',
@@ -140,10 +142,10 @@ describe('语义底色', () => {
   })
 })
 
-describe('字段说明卡', () => {
+describe('the field help card', () => {
   it('surface_is_the_paper_itself_in_light_and_one_step_up_in_dark', () => {
-    // 朝 --text 混合是随主题反向的：浅色下 --text 是深色，混过去把纸面拉暗，
-    // 气泡就读成卡片上的凹槽。所以浅色侧固定取纸面本身，只给深色侧抬一档。
+    // Mixing towards --text inverts with the theme: in light mode --text is dark, so the
+    // bubble would read as a groove. Light side therefore takes the paper itself, and
     expect(declared('--tip', ':root'), '--tip 的浅色侧应当就是 --paper').toMatch(
       /^light-dark\(var\(--paper\),\s*color-mix\(in srgb, var\(--paper\) \d{1,2}%, var\(--text\)\)\)$/,
     )
@@ -160,7 +162,7 @@ describe('字段说明卡', () => {
   })
 })
 
-/** contract: 某条 @media 的整个块（含嵌套大括号）。 */
+/** contract: One whole @media block, nested braces included. */
 function mediaBlock(query: string): string {
   const start = css.indexOf(`@media ${query} {`)
   if (start < 0) throw new Error(`style.css 缺少 @media ${query}`)
@@ -175,10 +177,10 @@ function mediaBlock(query: string): string {
   throw new Error(`@media ${query} 没有闭合`)
 }
 
-describe('无障碍媒体查询', () => {
+describe('accessibility media queries', () => {
   it('prefers_contrast_more_lifts_secondary_ink_and_keeps_the_palette_choice', () => {
-    // 系统要求更高对比度时增强次级文字与描边，但不改用户选的配色——改档等于
-    // 覆盖用户的显式选择，而“是否显式选过”在默认值上根本没法区分。
+    // A higher-contrast request lifts secondary text and borders but must not change the
+    // chosen palette: that would override an explicit user choice, and on a default value
     const block = mediaBlock('(prefers-contrast: more)')
     expect(block).toContain('--muted: var(--text)')
     expect(block).toContain('--placeholder: var(--text)')
@@ -188,8 +190,8 @@ describe('无障碍媒体查询', () => {
   })
 
   it('every_palette_swatch_paints_that_palette_accent_and_paper', () => {
-    // 选择器里只有颜色，没有名字，所以这两半必须真的是这一档的颜色：
-    // 一半是它换掉的强调色，一半是它画的纸面（不动纸面的档就引用 --paper）。
+    // The selector holds colours only, no names, so both halves must really be that
+    // palette's: one is the accent it swaps, the other the paper it paints.
     const rootPaper = lightDark('--paper', ':root')
     for (const palette of PALETTES) {
       const selector = `.palette-swatch[data-palette-id="${palette.id}"]`
@@ -206,8 +208,8 @@ describe('无障碍媒体查询', () => {
   })
 
   it('forced_colors_mode_remaps_tokens_to_system_colours', () => {
-    // Windows 对比度主题下作者色被强制覆盖，只有系统色关键字会被尊重（spec），
-    // 所以这里只做令牌重映射，别自作聪明去 forced-color-adjust: none。
+    // Under a Windows contrast theme author colours are overridden and only system
+    // colour keywords are honoured (per spec), so remap tokens only.
     const block = mediaBlock('(forced-colors: active)')
     expect(block).toContain('--line: CanvasText')
     expect(block).toContain('--selected: Highlight')
@@ -217,10 +219,10 @@ describe('无障碍媒体查询', () => {
   })
 })
 
-describe('样式契约', () => {
+describe('the style contract', () => {
   it('the_project_chevron_lets_the_click_through_to_the_row', () => {
-    // 卡片整行可点靠一个覆盖摘要的伪元素；展开时箭头旋转，transform 新建了
-    // 层叠上下文，把原本被伪元素盖住的箭头抬到上面，点击就再也落不到开关上。
+    // The whole card row is clickable through a pseudo-element over the summary; opening
+    // rotates the chevron, and transform creates a stacking context that lifts it above
     expect(declarations('.project-chevron')).toContain('pointer-events: none')
   })
 })

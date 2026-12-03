@@ -4,10 +4,11 @@ import { MOTION, MOTION_FALLBACK_MS, prefersReducedMotion } from './motion'
 export type PresencePhase = 'closed' | 'opening' | 'open' | 'closing'
 
 /**
- * contract: 让“正在消失”也能被看见的相位机：open 变 false 后先停在 closing，等动画
- * 播完（transitionend / animationend 或兜底定时器）才真正 closed。
+ * contract: A phase machine that lets "disappearing" be seen: once open turns false
+ * it parks in closing until the animation ends (transitionend / animationend) or a
+ * fallback timer fires, and only then reaches closed.
  *
- * 知道进去与出来的壳都用它：可折叠表单、对话框、模态层都是同一套时序。
+ * Every exiting shell shares the timing: collapsible forms, dialogs and modal layers.
  */
 export function usePresence(open: boolean, duration: number = MOTION.dialog) {
   const [phase, setPhase] = useState<PresencePhase>(open ? 'opening' : 'closed')
@@ -19,7 +20,8 @@ export function usePresence(open: boolean, duration: number = MOTION.dialog) {
     })
   }, [open])
 
-  // opening 只活一帧：先以起点状态上屏，再切到终态，过渡才有起点。
+  // opening lives for a single frame: paint the start state, then switch to the end
+  // state, or the transition has no starting point.
   useEffect(() => {
     if (phase !== 'opening') return
     if (prefersReducedMotion()) {
@@ -45,13 +47,14 @@ export function usePresence(open: boolean, duration: number = MOTION.dialog) {
   return { phase, mounted: phase !== 'closed', closing: phase === 'closing', finish }
 }
 
-/** contract: 列表行的进入/离开状态；离开的行由调用方保留一小段时间再摘掉。 */
+/** contract: Enter/leave state of a list row; the caller keeps a departing row for a moment. */
 export type RowState = 'enter' | 'stable' | 'exit'
 export type PresenceRow<T> = { item: T; state: RowState }
 
 /**
- * contract: 保留刚刚消失的行，让它们能播完退场动画；新出现的行标成 enter。
- * 首屏不播进入动画：一屏本来就在的东西不该一起往上飘。
+ * contract: Keep rows that just disappeared so their exit animation can play; mark new
+ * rows enter. The first screen does not animate in: what was already there should not
+ * all float up together.
  */
 export function usePresenceRows<T extends { id: string }>(
   rows: readonly T[],
@@ -93,7 +96,7 @@ export function usePresenceRows<T extends { id: string }>(
       item,
       state: (entering.has(item.id) ? 'enter' : 'stable') as RowState,
     })),
-    // 同一 id 又在列表里出现时不出两行。
+    // When the same id shows up in the list again, do not render two rows.
     ...leaving
       .filter((row) => !ids.has(row.id))
       .map((item) => ({ item, state: 'exit' as RowState })),
@@ -101,9 +104,10 @@ export function usePresenceRows<T extends { id: string }>(
 }
 
 /**
- * contract: 会话从一个分组搬到另一个分组时，旧分组先看见「行消失」、新分组再看见「行
- * 出现」，同一条记录会在两段里各画一次。退场行只要另一段已经有同一个 id 就
- * 直接摘掉：搬家不是离开，不该播退场动画。
+ * contract: When a session moves from one group to another, the old group sees the
+ * row leave first and the new one sees it arrive, so one record is drawn in both. An
+ * exiting row is dropped outright once the other group already holds that id: a move
+ * is not a departure and must not play the exit animation.
  */
 export function withoutMoved<T extends { id: string }>(
   rows: readonly PresenceRow<T>[],

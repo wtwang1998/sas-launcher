@@ -3,10 +3,11 @@ import { MOTION } from '../lib/motion'
 import { Collapsible } from './Collapsible'
 
 /**
- * why: 通知的常驻槽位。提示清空后槽位还留一帧，把横幅的高度收完再卸载，所以
- * 提示“消失”也是渐进的，页面不会在两帧之间突然抽掉一整条。
+ * why: A permanent slot for a notice. After the notice clears, the slot keeps one
+ * frame to collapse the banner's height before unmounting, so even the disappearance
+ * is gradual: the page never has a whole bar yanked out between two frames.
  *
- * 槽位本身一直在，页面不必为提示的出现与消失各重排一次。
+ * The slot itself stays, so the page never reflows twice for one notice.
  */
 export function NoticeArea({ open, children }: { open: boolean; children: ReactNode }) {
   return (

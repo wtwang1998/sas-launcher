@@ -62,7 +62,7 @@ export function useConfirmation({
   const cancel = useRef<HTMLButtonElement>(null)
   const [active, setActive] = useState<Request | null>(null)
   const [running, setRunning] = useState(false)
-  // 取消、确认、Esc 都只是让它进入 closing：对话框再盖一小会儿才真的关掉。
+  // Cancel, confirm and Esc only switch it to closing: it stays on top a moment longer.
   const { mounted, closing, finish } = usePresence(active !== null, MOTION.dialog)
   const shown = useRef<Request | null>(null)
   if (active) shown.current = active
@@ -72,14 +72,14 @@ export function useConfirmation({
   const detailId = useId()
 
   useLayoutEffect(() => {
-    // mounted 才是对话框第一次真正上屏的那一刻：active 先到，元素后到。
+    // mounted is when the dialog first paints: active arrives before the element does.
     if (!mounted || !dialog.current) return
     showModal(dialog.current)
     cancel.current?.focus({ preventScroll: true })
   }, [mounted])
 
-  // 关到底之后再交代焦点：淡出期间对话框还盖着画面，这时抢焦点等于把光标
-  // 拖进一块正在消失的地方。
+  // Hand focus back only once it is fully closed: while it fades the dialog still
+  // covers the page, and taking focus there moves the caret into a dying surface.
   useEffect(() => {
     if (mounted) return
     const trigger = closingTrigger.current
@@ -131,8 +131,9 @@ export function useConfirmation({
         }}
         onAnimationEnd={(event) => {
           if (event.target !== event.currentTarget || !closing) return
-          // 先把对话框从顶层关掉，再让它被卸载：退出动画已经播完，剩下的只是
-          // 一个看不见的空壳，不该继续占着顶层。
+          // Close it off the top layer before letting it unmount: the exit animation
+          // has played, so what is left is an invisible shell that should not stay on
+          // top.
           if (dialog.current) closeModal(dialog.current)
           finish()
         }}

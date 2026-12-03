@@ -172,7 +172,7 @@ function preferenceValue(
 }
 
 /**
- * why: The region of a locale rendered as a language name (`zh_CN` → 简体中文).
+ * why: The region of a locale rendered as a language name (`zh_CN` → `简体中文`).
  * Chinese needs the script form because `Intl` reports `中文（中国）` otherwise.
  */
 /** contract: SAS writes some factory `-LOCALE` values as bare English language names. */

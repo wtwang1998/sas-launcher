@@ -4,9 +4,10 @@ import { expect, it } from 'vitest'
 import { Tooltip } from './Tooltip'
 
 /**
- * why: jsdom 没有布局：`getBoundingClientRect` 全是 0，量不到像素。所以这里只锁
- * 「看得见什么」——气泡何时出现、出现在哪棵树、读屏拿到什么；落点算术在
- * `src/lib/tooltip.test.ts` 用手算数字锁。
+ * why: jsdom has no layout: `getBoundingClientRect` is all zeroes, so no pixel can be
+ * measured. These tests pin only what is visible — when the bubble appears, which
+ * tree it lands in, what the screen reader gets; the landing arithmetic is pinned
+ * with hand-worked numbers in `src/lib/tooltip.test.ts`.
  */
 
 it('the_help_button_names_itself_and_points_at_its_bubble', async () => {
@@ -16,7 +17,7 @@ it('the_help_button_names_itself_and_points_at_its_bubble', async () => {
   const button = screen.getByRole('button', { name: '帮助' })
   const describedBy = button.getAttribute('aria-describedby')
   expect(describedBy).toBeTruthy()
-  // 气泡还没渲染时不占任何位置，也不在文档里。
+  // Before the bubble renders it occupies nothing and is not in the document.
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 
   await user.hover(button)
@@ -54,7 +55,7 @@ it('the_bubble_is_rendered_outside_the_field_that_owns_it', async () => {
 
   await user.hover(screen.getByRole('button', { name: '帮助' }))
   const bubble = await screen.findByRole('tooltip')
-  // 挂在 body 上，才不会被卡片的 overflow: hidden 裁掉。
+  // Mounted on body, so the card's overflow: hidden cannot clip it.
   expect(container.contains(bubble)).toBe(false)
   expect(bubble.parentElement).toBe(document.body)
 })

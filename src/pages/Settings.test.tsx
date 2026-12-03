@@ -262,7 +262,7 @@ it('a_dismissed_notice_collapses_before_it_leaves_the_document', async () => {
 
   await user.click(within(alert).getByRole('button', { name: '关闭错误' }))
 
-  // 横幅还在页面上收高度，只是读屏与键盘已经碰不到它。
+  // The banner is still collapsing its height, out of reach of the reader and keyboard.
   const slot = document.querySelector('.notice-slot')
   expect(slot).toHaveAttribute('data-state', 'closing')
   expect(slot?.querySelector('.banner')).not.toBeNull()

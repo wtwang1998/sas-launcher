@@ -1,9 +1,9 @@
 //! Trims WebView2's default context menu down to the items a desktop app needs.
 //!
-//! The menu comes from Edge: inside a text field it also offers 表情符号 / 导入密码 /
-//! 书写方向 / 粘贴为纯文本, and debug builds add the devtools submenu. Removing
+//! The menu comes from Edge: inside a text field it also offers `表情符号` / `导入密码` /
+//! `书写方向` / `粘贴为纯文本`, and debug builds add the devtools submenu. Removing
 //! entries from the `ContextMenuRequested` collection trims the native menu, so
-//! 撤销 / 剪切 / 复制 / 粘贴 keep their system behaviour. A self-drawn menu would
+//! `撤销` / `剪切` / `复制` / `粘贴` keep their system behaviour. A self-drawn menu would
 //! have to reimplement paste, which the clipboard APIs do not allow without
 //! another plugin.
 

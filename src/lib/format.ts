@@ -32,7 +32,7 @@ export function percentOf(done: number, total: number): number {
 
 /**
  * why: CLDR gives the zh `Intl.ListFormat` unit pattern no separator at all ("ABC"), and its
- * conjunction pattern inserts 和/及. These labels are compact (`界面设置、环境设置`), so the
+ * conjunction pattern inserts `和/及`. These labels are compact (`界面设置、环境设置`), so the
  * separator stays explicit per language, in `languageProfiles`.
  */
 

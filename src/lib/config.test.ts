@@ -168,7 +168,7 @@ describe('ordering and lookups', () => {
       userConfig('a', '张', 'UTF-8', 'zh_CN'),
       userConfig('b', '阿', 'UTF-8', 'zh_CN'),
     ]
-    // Pinyin: 阿 (a) before 张 (zhang); the English collator keeps its own order.
+    // Pinyin: `阿` (a) before `张` (zhang); the English collator keeps its own order.
     expect(sortConfigs(configs, 'zh-Hans').map((config) => config.name)).toEqual(['阿', '张'])
     expect(sortConfigs(configs, 'en').map((config) => config.name)).toEqual(['张', '阿'])
   })

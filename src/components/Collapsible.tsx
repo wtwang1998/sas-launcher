@@ -3,11 +3,13 @@ import { MOTION } from '../lib/motion'
 import { usePresence } from '../lib/presence'
 
 /**
- * why: 内容高度未知的展开容器：外层走 0fr → 1fr 的网格行过渡，内层裁切并淡入，
- * 因此换行、长便签、多行表单都能平滑撑开，不用写死 max-height。
+ * why: A container of unknown content height: the outer row animates 0fr → 1fr while
+ * the inner one clips and fades in, so long notes and multi-row forms open smoothly
+ * without a hard-coded max-height.
  *
- * 收起期间父组件已经不再渲染 children，这里留住收起前那一份，让它播完再卸载；
- * 这段时间整块内容 inert + aria-hidden，键盘与读屏都碰不到正在消失的东西。
+ * While it collapses the parent no longer renders children, so the last copy is kept
+ * here and unmounted after the animation plays; during that window the block is
+ * inert + aria-hidden, out of reach of both the keyboard and the screen reader.
  */
 export function Collapsible({
   open,
@@ -19,11 +21,11 @@ export function Collapsible({
 }: {
   open: boolean
   id?: string
-  /** contract: 外层网格行的类名，接管原来容器上的布局。 */
+  /** contract: Class of the outer grid row, which now carries the layout. */
   className?: string
-  /** contract: 内层被裁切的内容的类名，放边框与内边距。 */
+  /** contract: Class of the clipped inner content, which carries border and padding. */
   contentClassName?: string
-  /** constraint: 收起时长（毫秒），必须与样式里那条过渡对齐；只影响兜底定时器。 */
+  /** constraint: Collapse duration in ms; must match the stylesheet transition. */
   duration?: number
   children: ReactNode
 }) {

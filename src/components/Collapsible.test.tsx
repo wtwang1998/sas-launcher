@@ -58,7 +58,7 @@ it('closing_keeps_the_last_children_until_the_transition_ends', () => {
   expect(wrapper).toHaveAttribute('data-state', 'closing')
   expect(wrapper).toHaveAttribute('inert')
   expect(wrapper).toHaveAttribute('aria-hidden', 'true')
-  // 父组件此刻已不再渲染 children，留住的必须是收起前那一份。
+  // The parent no longer renders children, so the kept copy is the pre-collapse one.
   expect(screen.getByText('面板内容')).toBeInTheDocument()
 
   fireEvent.transitionEnd(wrapper!)

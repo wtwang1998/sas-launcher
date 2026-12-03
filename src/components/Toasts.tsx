@@ -22,7 +22,7 @@ export function Toasts({
   onResume: (id: string) => void
 }) {
   const { t } = useI18n()
-  // 到期的那条先收高度再卸载，和通知条、列表行同一套收尾。
+  // An expired toast collapses its height before unmounting, like notices and rows.
   const rows = usePresenceRows(toasts, MOTION.dialog)
 
   // One timer for the whole stack, aimed at the first toast that is still

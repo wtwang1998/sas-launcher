@@ -4,23 +4,24 @@ import { createPortal } from 'react-dom'
 import { placeTip, type TipRect } from '../lib/tooltip'
 
 /**
- * why: 字段说明卡：一个加粗的设置名，加一句弱化的解释。
+ * why: The field help card: a bold setting name and one muted explanation.
  *
- * 两种挂法：给 `label` 时渲染带圈问号按钮（字段旁的显式入口）；给 `children`
- * 时把气泡挂到子元素上（配色色块这种「元素本身就是入口」的地方，不额外加 Tab
- * 停点）。
+ * Two ways in: with `label` it renders the circled question button, an explicit
+ * entry beside the field; with `children` the bubble hangs on the child itself —
+ * swatches, where the element already is the entry, so no extra tab stop.
  *
- * 气泡用 portal 挂到 body 上、`position: fixed` 定位，因为卡片是
- * `overflow: hidden` 的收起容器：留在原地会被裁掉（这正是它以前被切掉的原因）。
- * 坐标在布局阶段算好，通过 CSS 自定义属性下发——CSP 是 `style-src 'self'`，
- * 写 `style` 属性会被拦，而 CSSOM 写入不受影响，所以坐标只能这么传。
+ * The bubble is portaled to body and positioned `fixed`, because the card is a
+ * collapsing `overflow: hidden` container: left in place it would be clipped, which
+ * is exactly why it used to be cut off. Coordinates are computed during layout and
+ * handed over as CSS custom properties — the CSP is `style-src 'self'`, so a `style`
+ * attribute is blocked while a CSSOM write is not, and that is the only way in.
  */
 
 type TooltipProps =
   | { title: string; text?: string; label: string; children?: undefined }
   | { title: string; text?: string; label?: undefined; children: ReactNode }
 
-/** contract: 视口矩形，`fixed` 定位的坐标基准。 */
+/** contract: The viewport rectangle, the basis for `fixed` coordinates. */
 function viewportRect(): TipRect {
   return {
     left: 0,
@@ -31,8 +32,9 @@ function viewportRect(): TipRect {
 }
 
 /**
- * contract: 气泡允许落点的范围：最近一个会裁切子元素的祖先（卡片、对话框滚动区），
- * 再与视口求交——长表单的卡片可以比屏幕高，只按卡片算会把气泡放到屏幕外。
+ * contract: Where the bubble may land: the nearest ancestor that clips its children
+ * (a card, a dialog scroller), intersected with the viewport — a tall form's card can
+ * exceed the screen, and card-only bounds would put the bubble off-screen.
  */
 function clipBounds(anchor: HTMLElement): TipRect {
   const viewport = viewportRect()
@@ -64,8 +66,9 @@ export function Tooltip(props: TooltipProps) {
   const bubbleRef = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
 
-  // 气泡是 fixed 的，锚点一动它就和锚点脱节；收起比跟着重算便宜，也不会让人
-  // 盯着一条悬在旧位置上的说明。
+  // The bubble is fixed, so it detaches from the anchor as soon as anything moves;
+  // closing is cheaper than recomputing and never leaves a note floating over an
+  // old position.
   useEffect(() => {
     if (!open) return
     const close = () => setOpen(false)
@@ -77,7 +80,7 @@ export function Tooltip(props: TooltipProps) {
     }
   }, [open])
 
-  // 先渲染再量：布局阶段写坐标，绘制前完成，不会闪一下。
+  // Render, then measure: coordinates are written during layout, before paint.
   useLayoutEffect(() => {
     if (!open) return
     const anchor = anchorRef.current
@@ -103,8 +106,9 @@ export function Tooltip(props: TooltipProps) {
       )
     : null
 
-  // 悬停与焦点只用来「观察」锚点，不是它自己提供的交互；所以监听挂在 DOM 上，
-  // 不往包装元素上写事件处理器——包装元素本身不是控件，读屏也不该把它当控件。
+  // Hover and focus only observe the anchor, they are not interactions it offers,
+  // so the listeners go on the DOM node rather than handlers on the wrapper — the
+  // wrapper is not a control and the screen reader should not treat it as one.
   useEffect(() => {
     const node = anchorRef.current
     if (!node) return

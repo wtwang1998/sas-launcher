@@ -96,8 +96,8 @@ export function Projects({
   }
 
   const newProjectOpen = draft !== null && draft.id === null
-  // 新建面板收起后（取消、保存成功），焦点回到打开它的按钮；别人抢走焦点
-  // 时不插手，例如直接点了另一张项目卡。
+  // After the panel collapses (cancel, successful save) focus returns to the button that
+  // opened it. Stay out when something else took focus, e.g. a click on another card.
   const wasNewProjectOpen = useRef(newProjectOpen)
   useEffect(() => {
     if (wasNewProjectOpen.current && !newProjectOpen) {
@@ -109,7 +109,7 @@ export function Projects({
     wasNewProjectOpen.current = newProjectOpen
   }, [newProjectOpen])
 
-  /** contract: 点行就展开那一行的表单；再点同一行收回。单开手风琴。 */
+  /** contract: Clicking a row opens that row's form; clicking it again closes it. */
   function toggleEditor(project: Project) {
     if (draft?.id === project.id) {
       onDraft(null)

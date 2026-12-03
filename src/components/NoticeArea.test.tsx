@@ -18,7 +18,7 @@ it('keeps_the_last_notice_while_it_collapses', () => {
 
   rerender(<NoticeArea open={false}>一条提示</NoticeArea>)
 
-  // 收起期间内容还在，只是够不到了。
+  // While collapsed the content is still there, it is simply out of reach.
   const slot = container.querySelector('.notice-slot')
   expect(slot).toHaveAttribute('data-state', 'closing')
   expect(slot).toHaveAttribute('aria-hidden', 'true')

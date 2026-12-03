@@ -256,7 +256,7 @@ fn dbcs_run_before(line: &[u8], invalid_at: usize) -> Option<(usize, usize)> {
             continue;
         }
         // Take the longest run, not the first one whose tail reads as UTF-8
-        // again: 目 is `C4 BF`, a GBK pair that is also the valid UTF-8
+        // again: `目` is `C4 BF`, a GBK pair that is also the valid UTF-8
         // character Ŀ, so stopping at the first such point splits the run and
         // leaves `Ŀ` in the text. Bytes past the run are either ASCII (which
         // decodes the same either way) or break the GBK walk, so this only

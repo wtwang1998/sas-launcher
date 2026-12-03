@@ -1,13 +1,13 @@
 @charset "UTF-8";
 
 :root {
-  /* 卡片内的字号只走这四档，避免层级由零散的像素值决定。 */
+  /* Inside a card, font sizes come from these four steps only: no stray pixel values. */
   --fs-card: 14px;
   --fs-entry: 13px;
   --fs-evidence: 12px;
   --fs-label: 11px;
-  /* 动效只走这四个令牌。src/lib/motion.ts 存同一组毫秒数，供 JS 等动画
-     结束时使用；motion.test.ts 比对两边，改一处漏一处会红。 */
+  /* Motion uses these four tokens only. `src/lib/motion.ts` holds the same milliseconds
+     for JS to wait on; motion.test.ts compares both sides, so one-sided edits go red. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --motion-dialog: 140ms;
@@ -55,15 +55,16 @@
   --focus: color-mix(in oklab, var(--accent) 85%, var(--text));
   --brand: var(--accent);
   --brand-text: var(--on-accent);
-  /* 侧栏标记：两块中性色随外观翻转，前窗固定 SAS 蓝。标记不跟配色走——
-     它是品牌，不是界面强调色。 */
+  /* Sidebar mark: two neutral halves that flip with the appearance, the front pane fixed
+     SAS blue. The mark ignores the palette: it is the brand, not the UI's accent. */
   --mark-back: light-dark(#14181c, #ffffff);
   --mark-front: light-dark(#006dcf, #57a8f2);
   --on-accent: light-dark(#ffffff, #0b1113);
   --on-danger: light-dark(#ffffff, #ffffff);
-  /* 字段说明卡：浅色下就是纸面本身（比纸面暗会读成卡片上的凹槽），深色下
-     比纸面抬一档——朝 --text 混合的方向随主题反相，所以只有深色侧能这么算。
-     两档都从纸面派生，暖纸面和纯黑白配色不用各写一行。 */
+  /* Field help card: in light mode it is the paper itself (any darker reads as a groove
+     on the card); in dark mode one step above it. Mixing towards --text inverts with
+     the theme, so only the dark side can compute it that way. Both sides derive from
+     the paper, so warm paper and pure black-white need no separate lines. */
   --tip: light-dark(var(--paper), color-mix(in srgb, var(--paper) 92%, var(--text)));
   --ok-text: light-dark(#166451, #7fd6b4);
   /* Semantic fills are tints of their own ink over --paper, not pinned hexes:
@@ -99,8 +100,9 @@
   color-scheme: dark;
 }
 
-/* 8 个配色族。每个块只定四个主色，派生色由上面 :root 里的 color-mix 统一
-   算出；`palette-data.ts` 存同一组值，`style.test.ts` 比对两边并跑对比度。 */
+/* The eight accent families. Each block sets only four base colours; every derived
+   colour comes from the color-mix rules in :root above. `palette-data.ts` holds the
+   same values, and `style.test.ts` compares both sides and runs the contrast gate. */
 :root[data-palette="teal"] {
   --accent: light-dark(#12675b, #4fb3a1);
   --accent-hover: light-dark(#105b50, #64bcac);
@@ -174,9 +176,10 @@
   --line-hover: light-dark(#000000, #ffffff);
 }
 
-/* 配色选择器：一个圆点里同时放该档的强调色与它画的纸面——这两件事就是
-   一个配色能改的全部。数值与 `palette-data.ts` 逐档对齐，`style.test.ts`
-   会比对；名字走 `title`，不写成文字，否则每次换档整行都会左右挪。 */
+/* Palette picker: one dot holds both that palette's accent and the paper it paints —
+   together those are everything a palette can change. The values match
+   `palette-data.ts` family by family and `style.test.ts` compares them; the name goes
+   in `title` rather than visible text, or the row would shift on every switch. */
 .palette-picker {
   display: flex;
   align-items: center;
@@ -243,9 +246,10 @@
   --swatch-paper: light-dark(#ffffff, #000000);
 }
 
-/* 用户要求更高对比度、但没有开强制颜色时：把次级文字与描边抬到一级，
-   配色选择原样保留。选择器要带上 [data-palette]，否则会被上面的配色块
-   以更高优先级盖掉，等于对这两档静默失效。 */ @media (prefers-contrast: more) {
+/* The user asked for more contrast without forced colours: lift secondary text and
+   borders while leaving the chosen palette alone. The selector must carry
+   [data-palette], or the palette blocks above win on specificity and these two
+   families silently lose the rule. */ @media (prefers-contrast: more) {
   :root,
   :root[data-palette] {
     --muted: var(--text);
@@ -255,9 +259,10 @@
   }
 }
 
-/* Windows「对比度主题」下作者颜色被强制覆盖，只有系统色关键字会被尊重，
-   所以这里只做令牌重映射：描边走 CanvasText，选中态与强调色走 Highlight。
-   不要用 forced-color-adjust: none——那会让真正需要这套配色的用户失去它。 */
+/* Under a Windows contrast theme author colours are overridden and only system colour
+   keywords are honoured, so this remaps tokens only: CanvasText for borders, Highlight
+   for selection and accent. Never forced-color-adjust: none — that would take the
+   palette away from the users who actually need it. */
 @media (forced-colors: active) {
   :root,
   :root[data-palette] {
@@ -461,9 +466,10 @@ h2 {
   background: var(--accent-wash);
   border-color: var(--accent-border);
 }
-/* 项目行的启动按钮定宽：启动 65px、运行中 77px、Launch 84px、Running 92px，
-   宽度由文案撑开时，右边距一固定，多出来的宽度就向左挤，把前面的铅笔与垃圾桶推走。
-   写 96px 是因为 Running 实测就到了 92px；再窄这条规则对英文那行不生效。 */
+/* The project row's launch button is fixed-width: 65px launch, 77px running, 84px
+   Launch, 92px Running, so the button is 96px. Left to the label the row shifts and
+   pushes the pencil and the bin sideways; 96px clears the 92px the English word
+   "Running" actually measures. */
 .project-summary .button.launch {
   min-width: 96px;
 }
@@ -524,7 +530,7 @@ h2 {
   padding: 13px 15px;
 }
 .project-summary {
-  /* 标题按钮的 ::after 会铺满这一行，让图标、标题、标签与空白都成为命中区。 */
+  /* The title button's ::after covers this row, so icon, title, chips and blank space
   position: relative;
   border-radius: 11px 11px 0 0;
   transition: background-color var(--motion-fast) var(--motion-ease);
@@ -537,7 +543,7 @@ h2 {
 }
 .project-summary > .project-checkbox,
 .project-summary > .card-actions {
-  /* 抬到覆盖层之上：勾选、编辑、删除、启动都不该顺手展开表单。 */
+  /* Lift above the overlay: checking, editing, deleting and launching must not open it. */
   position: relative;
   z-index: 1;
 }
@@ -562,8 +568,9 @@ h2 {
   inset: 0;
   border-radius: inherit;
 }
-/* 纯装饰：点击要穿到盖住整行的伪元素上，否则展开后旋转出的新层
-   叠上下文会让它挡住自己那次“收起”的点击。src/style.test.ts 守着。 */
+/* Decoration only: clicks must pass through to the pseudo-element covering the row,
+   or the stacking context the rotation creates would block its own toggle's click.
+   src/style.test.ts guards this. */
 .project-chevron {
   flex-shrink: 0;
   pointer-events: none;
@@ -576,7 +583,7 @@ h2 {
   transform: rotate(180deg);
   color: var(--accent);
 }
-/* 打开时左侧一道浅色竖线，不重新描边整张卡。 */
+/* When open, a pale vertical line on the left, rather than re-stroking the whole card. */
 .project-card.is-open {
   box-shadow:
     inset 3px 0 0 var(--accent-line),
@@ -898,7 +905,7 @@ details[open] .disclosure {
   max-width: calc(100vw - 40px);
   pointer-events: none;
 }
-/* 间距跟着折叠一起收：用 margin 而不是 gap，退场时缝隙才会同步消失。 */
+/* Spacing collapses with the row: margin, not gap, so the gap disappears on exit too. */
 .toasts > .row-slot {
   margin-top: 8px;
   transition-duration: var(--motion-dialog);
@@ -909,7 +916,7 @@ details[open] .disclosure {
 .toasts > .row-slot[data-state="exit"] {
   margin-top: 0;
 }
-/* 进场已经由 .toast 的 toast-in 负责，这里不再叠一层位移。 */
+/* Entry is already handled by .toast's toast-in, so no second translate is stacked here. */
 .toasts .row-slot[data-state="enter"] > .row-slot-clip {
   animation: none;
 }
@@ -942,8 +949,8 @@ details[open] .disclosure {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* 只留 1ms 而不是 none：动画几乎瞬时完成，但 transitionend 仍会派发，
-     等过渡结束的收起逻辑不必再走另一条分支。 */
+  /* 1ms rather than none: the animation is effectively instant, but transitionend still
+     fires, so the collapse logic that waits for it needs no second branch. */
   *,
   *::before,
   *::after {
@@ -954,7 +961,7 @@ details[open] .disclosure {
   }
 }
 
-/* ---------- 设置页 ---------- */
+/* ---------- Settings page ---------- */
 .settings-group {
   padding: 4px 18px 6px;
   margin-bottom: 14px;
@@ -1167,7 +1174,7 @@ details[open] .disclosure {
   }
 }
 
-/* 边框与内边距放在内容层：外层只负责收放高度，收到底时不会留下一条线。 */
+/* Border and padding live on the content layer: the outer one only collapses height. */
 .inline-project-editor-content {
   border-top: 1px solid var(--line);
   padding: 14px 15px;
@@ -1493,8 +1500,7 @@ details[open] .disclosure {
   font-weight: 650;
 }
 
-/* ---------- v0.2 三页布局：配置管理 / 项目 / 会话诊断 ---------- */
-
+/* ---------- v0.2 three-page layout: configurations / projects / session diagnostics ---------- */
 .app .content {
   display: block;
 }
@@ -1624,7 +1630,7 @@ details[open] .disclosure {
   flex: 0 0 auto;
 }
 
-/* 单选卡片组 */
+/* Radio card group */
 .radio-cards {
   display: grid;
   gap: 7px;
@@ -1733,7 +1739,7 @@ details[open] .disclosure {
   color: var(--accent-hover);
 }
 
-/* ---------- 关于页 ---------- */
+/* ---------- About page ---------- */
 .about-identity {
   display: flex;
   align-items: center;
@@ -1851,8 +1857,9 @@ details[open] .disclosure {
   font-size: 12px;
 }
 
-/* 字段说明。气泡挂在 body 上由 Tooltip 组件定位，所以这里只管长相，不用管
-   被谁裁掉——留在卡片里会被收起容器的 overflow: hidden 切掉。 */
+/* Field help. The bubble is portalled to body and positioned by the Tooltip component,
+   so this only styles the look. Left inside the card it would be cut off by the
+   collapsing container overflow: hidden. */
 .tooltip {
   display: inline-flex;
 }
@@ -1872,7 +1879,7 @@ details[open] .disclosure {
   font-weight: 500;
   line-height: 1.55;
   box-shadow: 0 20px 64px var(--shadow-dialog);
-  /* 气泡只是说明，不该抢走指针，也不该挡住它解释的控件。 */
+  /* The bubble is only an explanation: it must not take the pointer or cover its control. */
   pointer-events: none;
   translate: 0 -3px;
   transition:
@@ -1896,7 +1903,7 @@ details[open] .disclosure {
   }
 }
 
-/* 配置列表 */
+/* Configuration list */
 .config-group {
   margin-bottom: 24px;
 }
@@ -2030,7 +2037,7 @@ details[open] .disclosure {
   margin: 0;
 }
 
-/* 对话框 */
+/* Dialogs */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2061,7 +2068,7 @@ details[open] .disclosure {
   margin-top: 2px;
 }
 
-/* 会话诊断 */
+/* Session diagnostics */
 .session-group {
   margin-bottom: 24px;
 }
@@ -2108,7 +2115,7 @@ details[open] .disclosure {
   background: transparent;
   color: var(--text);
   text-align: left;
-  /* 折叠行的基准字号，标题在上覆盖一档。 */
+  /* Base font size of a diagnostic row; the title sits one step above it. */
   font-size: var(--fs-entry);
 }
 .session-toggle:hover {
@@ -2223,7 +2230,8 @@ details[open] .disclosure {
   color: var(--muted);
   font-size: var(--fs-label);
 }
-/* 折叠行上的 ERROR/WARNING 只提示、不可点：数目是第二层入口，先展开卡片。 */
+/* ERROR/WARNING on the collapsed row only hint, they are not clickable: the count is a
+   second-level entry, so open the card first. */
 .session-hint {
   margin-left: auto;
   color: var(--muted);
@@ -2231,7 +2239,7 @@ details[open] .disclosure {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* 两个计数各自是一个入口，但展开的是同一条按行号排序的时间线。 */
+/* The two counts are separate entries, but both open the same line-ordered timeline. */
 .session-log-counts {
   display: flex;
   gap: 6px;
@@ -2348,7 +2356,8 @@ details[open] .disclosure {
   background: var(--hover-soft);
   opacity: 1;
 }
-/* 点了就换成对勾、失败了就换成警告：两块色只出现在被点的那一行。 */
+/* Clicking turns it into a tick, a failure into a warning: both colours touch only
+   the clicked row. */
 .session-log-entry .session-log-copy.copied {
   color: var(--ok-text);
   opacity: 1;
@@ -2414,9 +2423,10 @@ details[open] .disclosure {
   gap: 5px;
 }
 
-/* ---------- 展开与收起 ---------- */
-/* 高度未知也能动画：网格行 0fr ↔ 1fr，外层定高度，内层裁切并淡入淡出。
-   0fr 时内容高度归零，因此收起的最后一帧不会留下一条边框。 */
+/* ---------- Expanding and collapsing ---------- */
+/* Animate an unknown height: grid rows 0fr ↔ 1fr, the outer holds the height, the
+   inner clips and fades. At 0fr the content height is zero, so the last frame of a
+   collapse leaves no border behind. */
 .collapsible {
   display: grid;
   grid-template-rows: 0fr;
@@ -2434,7 +2444,8 @@ details[open] .disclosure {
 .collapsible[data-state="open"] .collapsible-clip {
   opacity: 1;
 }
-/* 通知槽位收得比表单快一档，横幅再自上方 6px 落下，读起来像一句话浮现。 */
+/* The notice slot collapses one step faster than a form, and the banner drops in from
+   6px above, so it reads like a sentence surfacing. */
 .notice-slot {
   transition-duration: var(--motion-dialog);
 }
@@ -2447,8 +2458,9 @@ details[open] .disclosure {
   transform: none;
 }
 
-/* 对话框进出场：进场 8px 下沉并轻微放大，退场更浅更快；遮罩同步淡入淡出。
-   forwards 让退场停在最后一帧，React 卸载时才不会回弹。 */
+/* Dialog entry and exit: 8px down and slightly scaled in, shallower and faster out;
+   the backdrop fades in step. `forwards` keeps the exit on its last frame, so React
+   does not snap it back when the element unmounts. */
 @keyframes dialog-in {
   from {
     opacity: 0;
@@ -2496,8 +2508,9 @@ details[open] .disclosure {
   animation: dialog-out var(--motion-dialog) var(--motion-ease) forwards;
 }
 
-/* 列表行：进场从上方 4px 落下，退场把行压平、连同它的间距一起收走。
-   margin 跟着动画归零，所以最后一行摘掉时不会留下一条缝。 */
+/* List rows: enter drops 4px from above, exit flattens the row and takes its spacing
+   with it. The margin animates to zero as well, so dropping the last row leaves no
+   gap behind. */
 .row-slot {
   display: grid;
   grid-template-rows: 1fr;
@@ -2529,9 +2542,10 @@ details[open] .disclosure {
   animation: row-in var(--motion-base) var(--motion-ease);
 }
 
-/* ---------- 其余动效 ---------- */
-/* 页面切换：整块内容淡入并自下而上 6px；起始不透明度取 0.001 而不是 0，
-   免得首帧被浏览器当成「没有绘制」而闪一下。 */
+/* ---------- Remaining motion ---------- */
+/* Page switch: the whole page fades in and lifts 6px; the start opacity is 0.001
+   rather than 0, so the browser does not read the first frame as "nothing painted"
+   and flash. */
 .page-view {
   animation: page-in var(--motion-dialog) var(--motion-ease);
 }
@@ -2541,7 +2555,8 @@ details[open] .disclosure {
     transform: translateY(6px);
   }
 }
-/* 配置行的 ⋯ 菜单只做进场：收起时的消失不值得让人多等一帧。 */
+/* The configuration row's ⋯ menu only animates in: disappearing on close is not worth
+   an extra frame. */
 .menu {
   animation: menu-in var(--motion-fast) var(--motion-ease);
 }
@@ -2551,7 +2566,7 @@ details[open] .disclosure {
     transform: translateY(-2px);
   }
 }
-/* 悬停与聚焦的颜色统一走 120ms，键盘扫过时不再硬切。 */
+/* Hover and focus colours all run at 120ms, so a keyboard sweep no longer hard-cuts. */
 .button,
 .icon-button,
 .nav-item,

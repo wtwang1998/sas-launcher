@@ -44,8 +44,9 @@ export function ProjectCard({
   const toggleRef = useRef<HTMLButtonElement>(null)
   const wasEditing = useRef(editing)
 
-  // 收起会卸载焦点所在的表单（取消、保存成功都走这条路），所以把焦点还给
-  // 行上的开关。别人抢走焦点时不插手：切到另一张卡时焦点已经在那一行。
+  // Collapsing unmounts the form that holds focus (cancel and a successful save
+  // both go this way), so focus returns to the row toggle. When something else has
+  // already taken it, stay out: switching cards left focus on that row.
   useEffect(() => {
     if (wasEditing.current && !editing) {
       const active = document.activeElement

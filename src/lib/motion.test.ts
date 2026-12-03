@@ -5,15 +5,15 @@ import { MOTION, prefersReducedMotion } from './motion'
 
 describe('motion tokens', () => {
   it('every_duration_constant_matches_its_css_token', () => {
-    // 两份事实源：JS 等动画结束时用毫秒数，CSS 用令牌。漂移会让收起动画
-    // 被提前截断，或让卸载迟一拍、挡住下一次点击。
+    // Two sources of truth: JS waits in ms, CSS uses tokens. Drift either cuts the
+    // collapse animation short or delays the unmount by a frame and blocks a click.
     for (const [name, ms] of Object.entries(MOTION)) {
       expect(css).toContain(`--motion-${name}: ${ms}ms;`)
     }
   })
 
   it('reduced_motion_is_unknown_until_the_platform_says_so', () => {
-    // jsdom 没有 matchMedia，把它当“没要求减少动画”处理。
+    // jsdom has no matchMedia; treat that as "no reduced-motion request".
     expect(prefersReducedMotion()).toBe(false)
   })
 })

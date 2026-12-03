@@ -32,7 +32,7 @@ const stageKeys: Record<SessionStage, MessageKey> = {
   started: 'session.stageStarted',
 }
 
-/** contract: 复制反馈在被点的按钮上停留这么久，然后退回常态。 */
+/** contract: How long the copy feedback stays on the button before it resets. */
 const COPY_FEEDBACK_MS = 2000
 
 export function SessionRow({
@@ -112,7 +112,8 @@ export function SessionRow({
     [],
   )
 
-  /** contract: 复制结果只落在被点的那一行：名字与图标一起变，2 秒后一起退回。 */
+  /** contract: The copy result lands on the clicked row only: name and icon change
+   *  together and reset together after 2 seconds. */
   function copyLabel(line: number) {
     if (copiedLine !== line) return t('session.logCopyLine', { line })
     return copiedOk

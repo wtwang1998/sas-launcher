@@ -33,8 +33,9 @@ export function Diagnostics({
 }: DiagnosticsProps) {
   const t = useT()
   const groups = useMemo(() => groupSessions(view.sessions), [view.sessions])
-  // 两组各记一份在场状态。会话从一组搬到另一组时，旧组里的退场行只要另一组
-  // 已经持有同一个 id 就摘掉：搬家不是离开，同一张卡片不该在两段里各播一次。
+  // Each group keeps its own presence state. When a session moves from one group to
+  // the other, an exiting row is dropped as soon as the other group holds that id:
+  // a move is not a departure and one card must not play its exit twice.
   const runningRows = usePresenceRows(groups.running)
   const exitedRows = usePresenceRows(groups.exited)
   const runningTitleId = useId()
@@ -113,7 +114,7 @@ export function Diagnostics({
         <button
           type="button"
           className="button"
-          // clear() 只删已退出的记录，运行时按下去什么也不会发生。
+          // clear() drops exited records only; with running sessions it does nothing.
           disabled={busy || !view.sessions.some((session) => session.status === 'exited')}
           onClick={() => void onClear()}
         >

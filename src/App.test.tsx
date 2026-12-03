@@ -113,7 +113,8 @@ it('a_project_delete_reports_in_a_toast_after_the_dialog_closes', async () => {
   const dialog = await screen.findByRole('dialog')
   await user.click(within(dialog).getByRole('button', { name: '删除' }))
 
-  // 成功的回执不上页面顶部：确认框收起来以后，结果只剩右下角的 toast。
+  // A successful receipt never reaches the top of the page: once the dialog
+  // closes, all that is left is the toast in the bottom corner.
   const status = await screen.findByRole('status')
   expect(status).toHaveTextContent('项目已删除。')
   expect(status.classList.contains('toasts')).toBe(true)

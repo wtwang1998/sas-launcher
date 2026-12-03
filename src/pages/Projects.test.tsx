@@ -943,10 +943,11 @@ it('a_saved_project_reports_in_a_toast_once_the_form_closes', async () => {
 
   const status = await screen.findByRole('status')
   expect(status).toHaveTextContent('项目已保存')
-  // 回执不占页面顶部：保存完表单已经收起，列表本身就说明了结果。
+  // The receipt does not sit at the top of the page: the form has closed and the list
+  // itself shows the result.
   expect(status.classList.contains('toasts')).toBe(true)
   expect(document.querySelector('.page-notice')).toBeNull()
-  // 表单收起要播完动画才卸载，所以“已经看不见”是异步成立的。
+  // The form unmounts only after the collapse animation, so "not visible" is async.
   await waitFor(() => expect(screen.queryByLabelText(/项目名称/)).not.toBeInTheDocument())
 })
 
@@ -989,7 +990,7 @@ it('a_toast_folds_away_after_five_seconds', async () => {
     await act(async () => vi.advanceTimersByTime(4999))
     expect(screen.getByText('已启动「项目 A」。')).toBeInTheDocument()
 
-    // 到期先收高度再卸载，读屏与键盘当场就够不到它了。
+    // It collapses its height before unmounting, out of reach of keyboard and reader.
     await act(async () => vi.advanceTimersByTime(1))
     const slot = document.querySelector('.toasts .row-slot[data-state="exit"]')
     expect(slot).not.toBeNull()
@@ -1139,7 +1140,7 @@ it('a_deleted_row_fades_out_before_it_leaves_the_list', async () => {
     expect(slot).not.toBeNull()
     return slot as HTMLElement
   })
-  // 退场的行还在画，但已经对键盘和读屏关门了。
+  // An exiting row still paints, but it is already closed to keyboard and screen reader.
   expect(leaving).toHaveAttribute('aria-hidden', 'true')
   expect(leaving.textContent).toContain('项目 A')
   expect(screen.queryByRole('button', { name: '删除 项目 A' })).toBeNull()
@@ -1211,7 +1212,7 @@ it('clicking_a_project_row_opens_its_form_and_clicking_it_again_closes_it', asyn
   await user.click(open)
 
   expect(await screen.findByLabelText(/项目名称/)).toHaveDisplayValue('项目 A')
-  // 标题与铅笔是同一个开关的两个入口，状态必须一致。
+  // The title and the pencil are two entries into one toggle, so their state must agree.
   const collapse = screen.getByRole('button', { name: '收起 项目 A' })
   expect(collapse).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: '编辑 项目 A' })).toHaveAttribute(
@@ -1241,7 +1242,7 @@ it('opening_another_project_closes_the_one_before_it', async () => {
 
   await user.click(screen.getByRole('button', { name: '展开 项目 B' }))
 
-  // 单开手风琴：那张卡收起要播完动画，所以同一时刻会短暂存在两份表单。
+  // One-at-a-time accordion: the closing card animates out, so two forms briefly coexist.
   await waitFor(() => expect(nameFields()).toHaveLength(1))
   expect(screen.getByLabelText(/项目名称/)).toHaveDisplayValue('项目 B')
   expect(screen.getByRole('button', { name: '展开 项目 A' })).toHaveAttribute(

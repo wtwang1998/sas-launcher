@@ -53,7 +53,8 @@ export function Configurations({
   const [setupPrompt, setSetupPrompt] = useState<Config | null>(null)
   const editPresence = usePresence(editing !== null, MOTION.dialog)
   const setupPresence = usePresence(setupPrompt !== null, MOTION.dialog)
-  // 收起动画期间状态已经清空了，但画面还得有内容可画，所以留一份最近一次的。
+  // The state is already cleared while the collapse animates, but the frame still
+  // needs something to draw, so the last value is kept.
   const editShown = useRef<Editing | null>(null)
   if (editing) editShown.current = editing
   const edit = editing ?? editShown.current

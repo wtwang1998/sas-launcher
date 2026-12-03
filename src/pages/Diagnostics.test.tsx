@@ -322,7 +322,7 @@ it('the_copy_confirmation_goes_away_after_two_seconds', async () => {
   await userEvent.setup().click(screen.getByRole('button', { name: 'ERROR 1' }))
   const copy = await screen.findByRole('button', { name: '复制第 6643 行' })
 
-  // fake timers 从点击这一刻开始：user-event 自己的等待靠真定时器，交给 act 之外。
+  // Fake timers start at the click: user-event waits on real timers, outside act.
   vi.useFakeTimers()
   try {
     await act(async () => {
@@ -410,7 +410,8 @@ it('clearing_is_disabled_while_no_exited_record_can_be_dropped', async () => {
   )
   await openDiagnostics()
 
-  // clear() 只删 exited 记录：只剩运行时，按下去什么也不会发生，所以不给按。
+  // clear() drops exited records only: with nothing but running sessions it does
+  // nothing, so it is not offered.
   expect(await screen.findByRole('button', { name: '清空记录' })).toBeDisabled()
 })
 

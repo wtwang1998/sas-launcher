@@ -13,7 +13,7 @@ export type LanguageProfile = {
   dateTag: string
   /**
    * why: What `joinList` puts between compact labels. CLDR's zh `Intl.ListFormat` unit pattern
-   * has no separator at all and its conjunction pattern inserts 和/及, so the separator
+   * has no separator at all and its conjunction pattern inserts `和/及`, so the separator
    * stays explicit here instead of being inferred.
    */
   listSeparator: string
