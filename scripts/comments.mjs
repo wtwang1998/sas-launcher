@@ -190,3 +190,44 @@ export function relativeTargets(markdown) {
   }
   return targets
 }
+
+// The layer boundary: comments and test titles carry the machine-facing
+// reason, so they are written in English; the long reasoning lives in
+// docs/design/ in Chinese. A Chinese token the sentence quotes as code or in
+// quotes is data being pointed at, not prose.
+const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u
+
+function stripQuoted(text) {
+	return text.replace(/`[^`]*`/g, ' ').replace(/"[^"]*"|'[^']*'/g, ' ')
+}
+
+export function chineseProse(source) {
+	const found = []
+	for (const comment of commentLines(source)) {
+		if (CJK.test(stripQuoted(comment.text))) {
+			found.push({ line: comment.line, text: comment.text.trim() })
+		}
+	}
+	for (const match of source.matchAll(TITLE)) {
+		if (CJK.test(stripQuoted(match[2]))) {
+			found.push({ line: lineAt(source, match.index), text: match[2] })
+		}
+	}
+	return found.sort((left, right) => left.line - right.line)
+}
+
+export function missingSummary(markdown) {
+	const lines = markdown.split(/\r?\n/)
+	const heading = lines.findIndex((line) => line.startsWith('# '))
+	if (heading === -1) return true
+	for (let index = heading + 1; index < lines.length; index++) {
+		const line = lines[index].trim()
+		if (!line) continue
+		return !line.startsWith('> Summary: ')
+	}
+	return true
+}
+
+export function hasCjk(text) {
+	return CJK.test(text)
+}

@@ -1,7 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkFile, KINDS, missingKind, relativeTargets, strayGlyph } from './comments.mjs'
+import {
+  checkFile,
+  chineseProse,
+  hasCjk,
+  KINDS,
+  missingKind,
+  missingSummary,
+  relativeTargets,
+  strayGlyph,
+} from './comments.mjs'
 
 // A comment may not re-state what the code already says; it carries the reason,
 // the untestable constraint, or the pointer. The two things a machine can hold
@@ -190,5 +199,45 @@ describe('links in the documents', () => {
       }
     }
     expect(broken).toEqual([])
+  })
+})
+
+describe('the language of prose', () => {
+  it('fails Chinese prose in a line comment, a doc comment or a test title', () => {
+    expect(chineseProse('// 先渲染再量。')).toHaveLength(1)
+    expect(chineseProse('/** why: 卡片会被裁掉。 */')).toHaveLength(1)
+    expect(chineseProse("describe('气泡不越界', () => {})")).toHaveLength(1)
+    expect(chineseProse('/* 侧栏标记 */')).toHaveLength(1)
+  })
+
+  it('allows a Chinese token the sentence quotes as code or in quotes', () => {
+    expect(chineseProse('// the separator inserts `和/及` between labels.')).toHaveLength(0)
+    expect(chineseProse('// "衍生" means derived, not deleted.')).toHaveLength(0)
+  })
+
+  it('leaves Chinese data alone: a string is not prose', () => {
+    expect(chineseProse("const label = '松石青'")).toHaveLength(0)
+    expect(chineseProse("const script = '/*设置常用文件夹路径*/'")).toHaveLength(0)
+  })
+})
+
+describe('the design summaries', () => {
+  it('wants one English line directly under the heading', () => {
+    expect(missingSummary('# Title\n\n> Summary: the card is portaled.\n\n正文\n')).toBe(false)
+    expect(missingSummary('# Title\n\n## 结论先说\n\n正文\n')).toBe(true)
+    expect(missingSummary('# Title\n\n> the card is portaled.\n')).toBe(true)
+  })
+})
+
+describe('the layer boundary in this repository', () => {
+  it('opens every design note with one English summary line', () => {
+    const missing = readdirSync('docs/design')
+      .filter((name) => name.endsWith('.md'))
+      .filter((name) => missingSummary(readFileSync(join('docs/design', name), 'utf8')))
+    expect(missing).toEqual([])
+  })
+
+  it('keeps the agent instructions in English', () => {
+    expect(hasCjk(readFileSync('AGENTS.md', 'utf8'))).toBe(false)
   })
 })
