@@ -461,6 +461,18 @@ h2 {
   font-size: 12px;
   padding: 0 9px;
 }
+/* A quiet button keeps its hit area and its place in the row but gives up the
+   border, so the one action that matters on that row reads first. */
+.button.quiet {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.button.quiet:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover-soft);
+  border-color: transparent;
+}
 .button.launch {
   color: var(--accent);
   background: var(--accent-wash);
@@ -967,7 +979,7 @@ details[open] .disclosure {
   padding: 4px 18px 6px;
   margin-bottom: 14px;
 }
-:is(.settings-group > h2, .settings-group > .about-head > h2) {
+.settings-group > h2 {
   padding: 12px 0 4px;
   color: var(--muted);
   font-size: 13px;
@@ -1791,34 +1803,34 @@ details[open] .disclosure {
   margin-inline-start: auto;
   color: var(--muted);
 }
+.about-action-arrow {
+  color: var(--muted);
+}
 .about-error {
   padding: 0 0 12px;
   color: var(--danger-text);
   font-size: 12px;
 }
-.about-head {
+/* One row per state: the status column takes what it needs, the actions keep
+   their size, and the text is the only thing that may become taller. */
+.about-status {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.about-status {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   gap: 10px 14px;
-  padding: 0 0 13px;
+  padding: 6px 0 13px;
   font-size: 12px;
   font-weight: 500;
 }
 .about-status-main {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 9px;
   min-width: 0;
 }
 .about-status-actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
 }
@@ -1826,8 +1838,12 @@ details[open] .disclosure {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The icon marks the first line, not the block, so it stays up there while the
+   text below it grows and the actions stay centred on the whole row. */
 .about-status-icon {
   flex: none;
+  align-self: flex-start;
+  margin-top: 1px;
   color: var(--muted);
 }
 .about-status-icon.ok {
@@ -1840,8 +1856,8 @@ details[open] .disclosure {
   color: var(--danger-text);
 }
 .about-progress {
-  flex: 1 1 160px;
-  min-width: 110px;
+  flex: 0 1 140px;
+  min-width: 80px;
   height: 6px;
   border: 0;
   border-radius: 999px;

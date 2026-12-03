@@ -161,10 +161,25 @@ export function About({
     }
   }
 
-  const shown = check.kind !== 'idle' || task.kind !== 'idle'
+  /** why: The release page is the way out when the download is blocked, so it stays quiet next to the update it backs up. */
+  function releasePage(action: () => Promise<void>) {
+    return (
+      <button
+        type="button"
+        className="button small quiet"
+        onClick={() => void open('update', action)}
+      >
+        {t('common.openRelease')}
+        <ExternalLink className="about-action-arrow" size={14} aria-hidden="true" />
+      </button>
+    )
+  }
+
+  const busy = task.kind === 'downloading' || task.kind === 'ready'
+  /** why: The row names what the person can do; the shell's own words about why it failed stay in the payload. */
   const text =
     task.kind === 'failed'
-      ? issueText(language, { code: task.code, detail: task.detail })
+      ? issueText(language, { code: task.code })
       : task.kind !== 'idle'
         ? taskText(task, t)
         : check.kind === 'failed'
@@ -206,84 +221,65 @@ export function About({
       </section>
 
       <section className="settings-group panel" aria-labelledby={`${id}-update`}>
-        <div className="about-head">
-          <h2 id={`${id}-update`}>{t('about.updateGroup')}</h2>
-          <button
-            type="button"
-            className="button small"
-            disabled={check.kind === 'checking'}
-            onClick={() => void runCheck()}
-          >
-            <RefreshCw size={15} aria-hidden="true" />
-            {t('about.checkUpdate')}
-          </button>
-        </div>
-        {shown && (
-          <div className="about-status">
-            <span className="about-status-main">
-              {statusIcon(check, task)}
-              <span className="about-status-text" id={`${id}-status`} role="status">
-                {text}
-              </span>
-              {task.kind === 'downloading' && (
-                <>
-                  <progress
-                    className="about-progress"
-                    {...(task.total > 0 ? { value: task.done, max: task.total } : {})}
-                    aria-labelledby={`${id}-status`}
-                  />
-                  <span className="about-progress-percent">
-                    {percentOf(task.done, task.total)}%
-                  </span>
-                </>
-              )}
+        <h2 id={`${id}-update`}>{t('about.updateGroup')}</h2>
+        <div className="about-status">
+          <span className="about-status-main">
+            {text && statusIcon(check, task)}
+            <span className="about-status-text" id={`${id}-status`} role="status">
+              {text}
             </span>
-            <span className="about-status-actions">
-              {task.kind === 'downloading' && (
-                <button type="button" className="button small" onClick={() => void cancel()}>
-                  {t('common.cancel')}
-                </button>
-              )}
-              {task.kind === 'ready' && (
-                <button type="button" className="button small primary" onClick={onInstall}>
-                  {t('about.updateInstall')}
-                </button>
-              )}
-              {task.kind === 'idle' && check.kind === 'failed' && (
+            {task.kind === 'downloading' && (
+              <>
+                <progress
+                  className="about-progress"
+                  {...(task.total > 0 ? { value: task.done, max: task.total } : {})}
+                  aria-labelledby={`${id}-status`}
+                />
+                <span className="about-progress-percent">{percentOf(task.done, task.total)}%</span>
+              </>
+            )}
+          </span>
+          <span className="about-status-actions">
+            {task.kind === 'downloading' && (
+              <button type="button" className="button small" onClick={() => void cancel()}>
+                {t('common.cancel')}
+              </button>
+            )}
+            {task.kind === 'ready' && (
+              <button type="button" className="button small primary" onClick={onInstall}>
+                {t('about.updateInstall')}
+              </button>
+            )}
+            {!busy && check.kind === 'failed' && releasePage(onOpenReleases)}
+            {!busy && check.kind === 'available' && (
+              <>
+                {releasePage(() => onOpenRelease(check.manifest.tag))}
                 <button
                   type="button"
-                  className="button small"
-                  onClick={() => void open('update', onOpenReleases)}
+                  className="button small primary"
+                  onClick={() => void download()}
                 >
-                  {t('common.openRelease')}
+                  {t('about.updateDownload')}
                 </button>
-              )}
-              {task.kind !== 'downloading' &&
-                task.kind !== 'ready' &&
-                check.kind === 'available' && (
-                  <>
-                    <button
-                      type="button"
-                      className="button small"
-                      onClick={() => void open('update', () => onOpenRelease(check.manifest.tag))}
-                    >
-                      {t('common.openRelease')}
-                    </button>
-                    <button
-                      type="button"
-                      className="button small primary"
-                      onClick={() => void download()}
-                    >
-                      {t('about.updateDownload')}
-                    </button>
-                  </>
-                )}
-            </span>
-          </div>
-        )}
+              </>
+            )}
+            {/* why: The check steps aside while an update is in hand; looking again is not a question anyone asked. */}
+            {!busy && check.kind !== 'available' && (
+              <button
+                type="button"
+                className="button small"
+                disabled={check.kind === 'checking'}
+                onClick={() => void runCheck()}
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+                {t('about.checkUpdate')}
+              </button>
+            )}
+          </span>
+        </div>
         {failure?.where === 'update' && (
           <p className="about-error" role="status">
-            {issueText(language, failure.error)}
+            {issueText(language, { code: issueCode(failure.error) })}
           </p>
         )}
       </section>
@@ -310,7 +306,7 @@ export function About({
         </button>
         {failure?.where === 'links' && (
           <p className="about-error" role="status">
-            {issueText(language, failure.error)}
+            {issueText(language, { code: issueCode(failure.error) })}
           </p>
         )}
       </section>

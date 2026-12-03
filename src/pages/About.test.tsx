@@ -57,6 +57,7 @@ it('a_link_that_will_not_open_says_so_where_it_was_clicked', async () => {
 
   expect(backend.calls.map((call) => call.cmd)).toContain('open_issues')
   expect(await screen.findByText(/无法在浏览器中打开链接/)).toBeInTheDocument()
+  expect(screen.queryByText(/explorer\.exe/)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '报告问题' })).toBeEnabled()
 })
 
@@ -130,6 +131,39 @@ async function report(detail: unknown) {
     document.dispatchEvent(new CustomEvent('update-state', { detail }))
   })
 }
+
+it('a_failed_download_reads_as_advice_not_as_the_shells_own_words', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ version: '0.3.0' }))
+
+  await openAbout(user)
+  await report({
+    kind: 'failed',
+    code: 'updateDownload',
+    detail: 'connection reset by peer while reading the body',
+  })
+
+  expect(await screen.findByText('无法下载更新文件，请检查网络后重试。')).toBeInTheDocument()
+  expect(screen.queryByText(/connection reset/)).not.toBeInTheDocument()
+})
+
+it('the_check_button_steps_aside_while_an_update_is_in_hand', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ version: '0.3.0' }), { release_manifest: () => manifest('0.4.0') })
+
+  await openAbout(user)
+  await user.click(await screen.findByRole('button', { name: '检查更新' }))
+
+  expect(await screen.findByRole('button', { name: '下载更新' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '检查更新' })).not.toBeInTheDocument()
+
+  await report({ kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: 1, total: 2 })
+  expect(screen.queryByRole('button', { name: '检查更新' })).not.toBeInTheDocument()
+
+  await report({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 2 })
+  expect(screen.getByRole('button', { name: '安装并重启' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '检查更新' })).not.toBeInTheDocument()
+})
 
 it('a_download_in_progress_shows_how_far_it_has_come_and_can_be_stopped', async () => {
   const user = userEvent.setup()
