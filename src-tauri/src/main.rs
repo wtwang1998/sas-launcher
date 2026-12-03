@@ -1602,6 +1602,14 @@ async fn acknowledge_pending_update(app: AppHandle) -> Result<(), Issue> {
 
 /// The one tray icon this app owns.
 const TRAY_ID: &str = "main";
+
+/// The window icon's side in pixels. The taskbar button is drawn from the window icon,
+/// which tao creates at SM_CXICON -- 32 px, because the icon is decoded before the
+/// process becomes DPI-aware -- and the shell then stretches it to 48 px on a 200%
+/// display. Handing over the 96 px frame keeps the shell shrinking instead of growing,
+/// and the .ico's 96 px frame is the 48 px one doubled, so nothing is resampled twice.
+#[cfg(windows)]
+const WINDOW_ICON: u32 = 96;
 /// Reveal the main window, whether it is hidden in the tray or minimized.
 fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -1698,6 +1706,10 @@ fn main() {
                     .unwrap_or_default();
                 let _ = window.set_theme(theme.window_theme());
                 let _ = context_menu::install(&window);
+                #[cfg(windows)]
+                if let Ok(icon) = tauri::image::Image::from_app_icon_resource(WINDOW_ICON) {
+                    let _ = window.set_icon(icon);
+                }
             }
             if autostart::requested_minimized(&std::env::args().collect::<Vec<_>>())
                 && let Some(window) = app.get_webview_window("main")
