@@ -11,7 +11,7 @@
 
 ## 非目标
 
-- 不做启动时自动检查。GitHub releases 未鉴权时限 60 次/小时/IP，只在用户点击时请求。
+- 不做启动时自动检查：启动不发起任何网络请求，更新只在用户点击时查询。清单是 CDN 上的发布资产、不占 REST 配额，所以这条现在是产品选择，不是限流妥协。
 - 不做断点续传，不估算速度与剩余时间。
 - 不引入 `tauri-plugin-updater`，不使用任何签名密钥。
 - 不改 CSP、不改 capabilities、不改 identifier / installerHooks / NSIS 安装范围。
@@ -32,9 +32,9 @@
 
 **交互位置**：行内状态机，落在「关于」的更新区，不弹独立对话框。用户不需要离开当前页。
 
-**触发**：只保留手动「检查更新」，不加启动时自动检查（未鉴权 API 的限流）。
+**触发**：只保留手动「检查更新」，不加启动时自动检查。限流曾是这条决定的理由，清单改走 CDN 后理由消失；保留手动是因为启动即请求等于替用户决定什么时候被打断。
 
-**预发布**：rc 允许在应用内安装，文案沿用 `about.updatePreRelease`。现有界面已经明确区分 rc，砍掉会丢功能。
+**预发布**：应用内不再安装 rc。检查读 `releases/latest` 上的清单，而该地址只指向正式发布，rc 只出现在发布页；原先「预发布要不要允许安装」的待办随之作废。
 
 **进度**：进度条 + 百分比 + 已下载/总大小；下载中可取消；不显示速度与 ETA，不做续传。速度估算的噪声大于价值，两个参考实现也都没做。
 
@@ -54,7 +54,7 @@
 
 **校验**：CI 在安装包旁发布 `SHA256SUMS.txt`，Rust 用 `sha2` 比对，不符删包并拒绝启动安装器。防的是传输损坏与中间代理注入。
 
-**URL 来源**：安装包地址取自同一次 releases 请求的 `assets[].browser_download_url`，检查时即得 `size`，免第二次请求；Rust 侧再校验 scheme 为 https、host 为 `github.com` 或 `objects.githubusercontent.com`，并拒绝任何不是 `-Setup.exe` 的资产名。
+**URL 来源**：检查只取 `releases/latest/download/latest.json`，版本、资产名、sha256 与大小都在这一份清单里，安装包地址由 `src/lib/update.ts` 按 `releases/download/<tag>/<asset>` 拼出，不再有第二次 releases 请求；Rust 侧仍校验 scheme 为 https、host 为 `github.com` 或 `objects.githubusercontent.com`，并拒绝任何不是 `-Setup.exe` 的资产名。
 
 **HTTP 客户端**：`reqwest` + `native-tls`（SChannel）。需要跟随 302 到 `objects.githubusercontent.com`，且系统证书库与企业代理的语义与 WebView2 一致。
 
@@ -65,8 +65,8 @@
 ```
 关于页（点击「检查更新」）
   → checkForUpdate()                                    src/lib/update.ts
-  → GitHub releases API（含 assets）
-  → available{ tag, prerelease, assets }
+  → api.releaseManifest() → Rust 读 releases/latest/download/latest.json
+  → parseManifest → checkManifest → latest | available{ tag, version, asset, sha256, size }
 关于页（点击「下载更新」）
   → api.startUpdateDownload({ tag, version, url, size, checksumsUrl })
   → Rust：校验 host / 版本 / 资产名 → 线程下载到 updates/<version>/<名字>.part
@@ -89,7 +89,8 @@ App 持有快照 → 关于页渲染
 |---|---|---|
 | 主机、资产名或版本非法 | `updateHost` | 拒绝启动下载 |
 | HTTP/IO 失败 | `updateDownload` | 删 `.part`，回到可重试 |
-| 哈希不符或清单缺失 | `updateChecksum` | 删包，不启动安装器 |
+| 哈希不符或 `SHA256SUMS.txt` 缺失 | `updateChecksum` | 删包，不启动安装器 |
+| 清单取不到或内容不合法 | `updateMetadata` | 报「无法检查更新」，保留「打开发布页」 |
 | 磁盘写入失败 | `updateDisk` | 删 `.part` |
 | 已有任务在跑 | `updateBusy` | 忽略重复请求，页面保留正在下载的行 |
 | 安装器启动失败 | `updateInstall` | 不写 pending，保留安装包可重试 |
@@ -108,11 +109,12 @@ SHA-256 只防传输损坏与中间人注入，**不防上游篡改**：安装�
 1. 自定义安装目录（如 `D:\SAS Launcher`）→ 应用内升级 → 目录不变、快捷方式不变、自启项保留。
 2. 升级后自动重启到新版本；托盘图标不残留。
 3. 未签名安装包由进程直接启动时是否触发 SmartScreen/Defender。
-4. 断网、GitHub 限流（403 + `x-ratelimit-remaining: 0`）两条错误路径的文案。
+4. 断网、清单不存在（`releases/latest` 上没有 `latest.json`）两条错误路径的文案：都应报「无法检查更新」，并保留「打开发布页」。
 5. 下载中关闭窗口：无残留可执行文件。
 6. 安装器被强杀：下次启动出现一次「上次更新未完成」提示。
+7. 发布之后：`releases/latest/download/latest.json` 返回 200，其中的 `sha256` 与发布页的 `SHA256SUMS.txt` 一致。
 
-2026-12-03 以 0.7.0 走通：六条全过，unsigned 安装包由应用直接拉起时没有弹 SmartScreen。验收用的靶子包是本地构建的 0.6.9，装到自定义目录后由它把正式版拉下来。
+2026-12-03 以 0.7.0 走通前六条：六条全过，unsigned 安装包由应用直接拉起时没有弹 SmartScreen。验收用的靶子包是本地构建的 0.6.9，装到自定义目录后由它把正式版拉下来。第 7 条随 0.7.1 发布后补验。
 
 ## 检查为什么改读 `latest.json`
 
