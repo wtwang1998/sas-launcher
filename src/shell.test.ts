@@ -48,20 +48,24 @@ describe('window scrollbars', () => {
   })
 })
 
-describe('the hidden ⓘ bubble', () => {
-  // The bubble is 320px wide and anchored to an icon that sits at the right
-  // edge of a radio row. While it was hidden with `visibility`, it still took
-  // part in layout and pushed the document 86px past the viewport, which is
-  // what kept both scrollbars on screen.
-  it('stays out of layout while hidden and only shows on demand', () => {
+describe('the help bubble', () => {
+  // The form lives inside a collapsible whose inner box is `overflow: hidden`,
+  // so an absolutely positioned bubble anchored mid-row was cut off at the
+  // card's left edge. It is now portalled to the body and pinned with `fixed`,
+  // which no ancestor can clip and no scroll container can stretch.
+  it('floats out of every clipping ancestor', () => {
     const bubble = rule('.tooltip-bubble')
-    expect(bubble).toMatch(/display:\s*none/)
-    expect(bubble).not.toMatch(/visibility/)
-    expect(stylesheet).toMatch(/\.tooltip:hover \.tooltip-bubble[^{]*\{[^}]*display:\s*block/)
+    expect(bubble).toMatch(/position:\s*fixed/)
+    expect(bubble).toMatch(/pointer-events:\s*none/)
+    expect(bubble).toMatch(/left:\s*var\(--tip-left/)
+    expect(bubble).toMatch(/top:\s*var\(--tip-top/)
   })
 
-  it('anchors to the right edge so it cannot leave the viewport', () => {
-    expect(rule('.tooltip-bubble')).toMatch(/right:\s*0/)
+  // The arrow only ever pointed at the icon because the bubble was glued to it;
+  // once the placement clamps the bubble back inside the card it would point at
+  // nothing, so the card stands on its own.
+  it('drops the arrow the anchored bubble needed', () => {
+    expect(stylesheet).not.toMatch(/\.tooltip-bubble::before/)
   })
 
   it('has no retired copy of the same defect', () => {

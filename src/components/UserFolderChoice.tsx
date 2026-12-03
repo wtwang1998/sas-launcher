@@ -127,7 +127,7 @@ export function UserFolderChoice({
               <div className="radio-head">
                 <span className="radio-dot" aria-hidden="true" />
                 <span className="radio-label">{card.label}</span>
-                <Tooltip label={t('common.helpHint')} text={card.hint} />
+                <Tooltip label={t('common.helpHint')} title={card.label} text={card.hint} />
               </div>
               {!card.ready && card.kind === 'configSnapshot' && (
                 <p className="radio-hint">{t('profile.inheritConfigSnapshotEmpty')}</p>
@@ -229,6 +229,7 @@ export function UserFolderChoice({
                       </label>
                       <Tooltip
                         label={t('common.helpHint')}
+                        title={t('profile.profileLayersEnvironment')}
                         text={t('profile.profileLayersEnvironmentHint')}
                       />
                     </div>

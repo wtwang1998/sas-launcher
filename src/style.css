@@ -1378,7 +1378,7 @@ details[open] .disclosure {
   padding: 0;
   accent-color: var(--accent);
 }
-.info-button {
+.help-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1390,7 +1390,7 @@ details[open] .disclosure {
   border: 0;
   border-radius: 4px;
 }
-.info-button:hover {
+.help-button:hover {
   color: var(--text);
   background: var(--hover-soft);
 }
@@ -1850,53 +1850,37 @@ details[open] .disclosure {
   font-size: 12px;
 }
 
-/* ⓘ 提示 */
+/* 字段说明。气泡挂在 body 上由 Tooltip 组件定位，所以这里只管长相，不用管
+   被谁裁掉——留在卡片里会被收起容器的 overflow: hidden 切掉。 */
 .tooltip {
-  position: relative;
   display: inline-flex;
 }
 .tooltip-bubble {
-  display: none;
-  position: absolute;
-  z-index: 9;
-  top: calc(100% + 5px);
-  right: 0;
-  width: min(320px, 70vw);
-  padding: 8px 10px;
-  border-radius: 7px;
+  position: fixed;
+  left: var(--tip-left, 0);
+  top: var(--tip-top, 0);
+  z-index: 30;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border-radius: 9px;
   background: var(--bubble);
   color: var(--bubble-text);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.55;
   box-shadow: 0 8px 24px var(--shadow-bubble);
-  opacity: 0;
+  /* 气泡只是说明，不该抢走指针，也不该挡住它解释的控件。 */
+  pointer-events: none;
   translate: 0 -3px;
-  /* display 也参与过渡：淡出期间元素还在，播完才真正消失。 */
   transition:
     opacity var(--motion-fast) var(--motion-ease),
-    translate var(--motion-fast) var(--motion-ease),
-    display var(--motion-fast) allow-discrete;
-}
-.tooltip-bubble::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  right: 3px;
-  border: 5px solid transparent;
-  border-bottom-color: var(--bubble);
-}
-.tooltip:hover .tooltip-bubble,
-.tooltip:focus-within .tooltip-bubble {
-  display: block;
-  opacity: 1;
-  translate: 0 0;
+    translate var(--motion-fast) var(--motion-ease);
 }
 @starting-style {
-  .tooltip:hover .tooltip-bubble,
-  .tooltip:focus-within .tooltip-bubble {
+  .tooltip-bubble {
     opacity: 0;
-    translate: 0 -3px;
+    translate: 0 3px;
   }
 }
 

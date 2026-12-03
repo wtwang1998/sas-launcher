@@ -319,6 +319,8 @@ it('explains_the_project_folder_beside_its_label_instead_of_in_the_field', async
 
   const field = folder.closest('.field') as HTMLElement
   const help = within(field).getByRole('button', { name: '说明' })
+  // The bubble only exists while it is shown, so open it the way a person does.
+  await user.hover(help)
   const bubble = document.getElementById(help.getAttribute('aria-describedby') ?? '')
   expect(bubble?.textContent).toMatch(/SASUSER 文件夹/)
 })

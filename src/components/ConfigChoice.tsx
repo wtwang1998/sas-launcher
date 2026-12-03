@@ -128,7 +128,7 @@ export function ConfigChoice({
             <div className="radio-head">
               <span className="radio-dot" aria-hidden="true" />
               <span className="radio-label">{card.label}</span>
-              <Tooltip label={t('common.helpHint')} text={card.hint} />
+              <Tooltip label={t('common.helpHint')} title={card.label} text={card.hint} />
             </div>
             {checked && card.kind === 'default' && (
               <p className="radio-hint">

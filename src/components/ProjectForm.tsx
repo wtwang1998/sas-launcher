@@ -244,7 +244,11 @@ export function ProjectForm({
           <label htmlFor={folderId}>
             <FieldLabel label={t('project.folder')} />
           </label>
-          <Tooltip label={t('common.helpHint')} text={t('project.folderHint')} />
+          <Tooltip
+            label={t('common.helpHint')}
+            title={t('project.folder')}
+            text={t('project.folderHint')}
+          />
         </div>
         <div className="field-path">
           <input
@@ -314,7 +318,11 @@ export function ProjectForm({
           <span id={exposeId} className="field-switch-label">
             {t('project.startupExposesPath')}
           </span>
-          <Tooltip label={t('common.helpHint')} text={t('project.startupExposesPathHint')} />
+          <Tooltip
+            label={t('common.helpHint')}
+            title={t('project.startupExposesPath')}
+            text={t('project.startupExposesPathHint')}
+          />
           <Switch
             labelledBy={exposeId}
             checked={draft.startupExposesPath}
