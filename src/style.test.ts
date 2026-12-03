@@ -141,11 +141,17 @@ describe('语义底色', () => {
 })
 
 describe('字段说明卡', () => {
-  it('surface_derives_from_the_paper_so_every_palette_repaints_it', () => {
-    // 气泡以前是一块写死的深绿，暖纸面和纯黑白两档配色下都像贴错地方。
-    // 现在它按纸面上一档派生，八档配色一条都不用补。
-    expect(declared('--tip', ':root'), '--tip 应从 --paper 与 --text 派生').toMatch(
-      /^color-mix\(in srgb, var\(--paper\) \d{1,2}%, var\(--text\)\)$/,
+  it('surface_is_the_paper_itself_in_light_and_one_step_up_in_dark', () => {
+    // 朝 --text 混合是随主题反向的：浅色下 --text 是深色，混过去把纸面拉暗，
+    // 气泡就读成卡片上的凹槽。所以浅色侧固定取纸面本身，只给深色侧抬一档。
+    expect(declared('--tip', ':root'), '--tip 的浅色侧应当就是 --paper').toMatch(
+      /^light-dark\(var\(--paper\),\s*color-mix\(in srgb, var\(--paper\) \d{1,2}%, var\(--text\)\)\)$/,
+    )
+  })
+
+  it('floats_on_the_dialog_shadow_because_paper_on_paper_has_no_other_edge', () => {
+    expect(declarations('.tooltip-bubble')).toContain(
+      'box-shadow: 0 20px 64px var(--shadow-dialog)',
     )
   })
 

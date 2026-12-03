@@ -61,9 +61,10 @@
   --mark-front: light-dark(#006dcf, #57a8f2);
   --on-accent: light-dark(#ffffff, #0b1113);
   --on-danger: light-dark(#ffffff, #ffffff);
-  /* 字段说明卡是一张「比纸面亮/暗一档」的浮层：从 --paper 与 --text 派生，
-     暖纸面和纯黑白两档配色不用各写一套，气泡跟着纸面走。 */
-  --tip: color-mix(in srgb, var(--paper) 92%, var(--text));
+  /* 字段说明卡：浅色下就是纸面本身（比纸面暗会读成卡片上的凹槽），深色下
+     比纸面抬一档——朝 --text 混合的方向随主题反相，所以只有深色侧能这么算。
+     两档都从纸面派生，暖纸面和纯黑白配色不用各写一行。 */
+  --tip: light-dark(var(--paper), color-mix(in srgb, var(--paper) 92%, var(--text)));
   --ok-text: light-dark(#166451, #7fd6b4);
   /* Semantic fills are tints of their own ink over --paper, not pinned hexes:
      the hue stays semantic, the lightness follows whichever surface the
@@ -1870,7 +1871,7 @@ details[open] .disclosure {
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.55;
-  box-shadow: 0 8px 24px var(--shadow-menu);
+  box-shadow: 0 20px 64px var(--shadow-dialog);
   /* 气泡只是说明，不该抢走指针，也不该挡住它解释的控件。 */
   pointer-events: none;
   translate: 0 -3px;
