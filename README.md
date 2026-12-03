@@ -68,7 +68,7 @@ Settings apply immediately, without a save button.
 | --- | --- |
 | **Theme** | Follow Windows, or force dark or light. Every colour token is one `light-dark()` pair, so the title bar, native selects and scrollbars follow the choice; this needs a current WebView2 runtime. |
 | **Palette** | Eight colour ways: teal, indigo, violet, ruby, amber, graphite, paper, high contrast. A palette picks the accent and the paper it sits on; the status colours (ok, warning, error, info) keep their meaning in every palette. |
-| **App language** | Simplified Chinese, Traditional Chinese, English, or follow Windows. The installer has its own 23 interface languages and remembers the choice. |
+| **App language** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, German, French, Spanish, or follow Windows. The installer has its own 23 interface languages and remembers the choice. |
 | **SAS executable path** | Shows the detected `sas.exe`; type a path, pick one, or use **Auto-detect** to drop a manual choice and scan again. |
 | **Start at login** | Writes the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry, quoted so paths with spaces work. |
 | **Start minimized in the tray** | Only the login launch starts hidden. The row appears once **Start at login** is on, and its value survives turning that switch off, so re-enabling restores the old behaviour. |
