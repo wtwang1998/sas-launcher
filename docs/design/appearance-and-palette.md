@@ -1,5 +1,7 @@
 # 外观与配色：两个正交的选择，而不是一串主题
 
+> Summary: appearance (light/dark) and palette (8 accent families) are two orthogonal choices, 16 combinations, every one gated by a contrast test.
+
 ## 结论先说
 
 设置页有两行：「外观」（跟随系统 / 浅色 / 深色）和「配色」（8 档）。

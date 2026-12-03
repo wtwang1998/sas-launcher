@@ -1,5 +1,7 @@
 # 启动脚本的检查放在表单里：设计说明
 
+> Summary: the startup script is checked in the form, next to its field, the moment it is picked — not after a refused launch.
+
 **日期**：2026-12-01
 **状态**：已实现
 

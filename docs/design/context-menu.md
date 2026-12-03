@@ -1,5 +1,7 @@
 # 右键菜单
 
+> Summary: no context menu on blank space; text fields keep the system menu, edit actions only. Two layers, both required.
+
 界面里能右键的地方有两类：空白处和输入框。空白处的菜单整个去掉，输入框只留编辑动作。
 实现分两层，两层都必须留着。
 

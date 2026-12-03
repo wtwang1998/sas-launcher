@@ -1,5 +1,7 @@
 # 注释：写理由、约束与指针，不写代码已经说过的话
 
+> Summary: a comment carries the reason, an untestable constraint or a pointer — never a restatement; glyphs, dead references and Chinese prose fail the gate.
+
 ## 结论先说
 
 腐化来自散文里的**断言**，不来自「注释」这个形式。凡是能在 JSX、CSS、测试或签名里直接读到的事实，写进注释就变成第二份副本，而副本没有检查器——它迟早会撒谎。

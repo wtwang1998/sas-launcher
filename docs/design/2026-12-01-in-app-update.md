@@ -1,5 +1,7 @@
 # 应用内更新：设计说明
 
+> Summary: a manual update flow — download the installer in-app with live progress, then hand it to the OS; no startup check, no resume, no updater plugin.
+
 **日期**：2026-12-01
 **状态**：已实现
 
