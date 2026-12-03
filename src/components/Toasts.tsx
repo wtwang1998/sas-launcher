@@ -7,7 +7,7 @@ import { nextExpiry, type Toast } from '../lib/toast'
 import { PresenceRow } from './PresenceRow'
 
 /**
- * The receipt for an action whose own control already shows the result. It
+ * contract: The receipt for an action whose own control already shows the result. It
  * leaves on its own instead of holding the top of the page.
  */
 export function Toasts({

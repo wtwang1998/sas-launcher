@@ -97,7 +97,7 @@ const token = (name: string, theme: 'light' | 'dark'): string => {
 }
 
 /**
- * The semantic fills are `color-mix(in srgb, var(--<ink>) N%, var(--paper))`,
+ * why: The semantic fills are `color-mix(in srgb, var(--<ink>) N%, var(--paper))`,
  * so their effective colour depends on the paper of whichever palette is on.
  * sRGB mixing is a per-channel lerp, so the test can recompute the real value
  * for every paper instead of trusting a single pinned hex.

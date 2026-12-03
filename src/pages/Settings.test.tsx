@@ -32,7 +32,7 @@ it('the_palette_row_is_one_radio_group_whose_names_are_tooltips', async () => {
   const teal = within(group).getByRole('radio', { name: '松石青' })
   expect(teal).toBeChecked()
   // The name is a tooltip, not a label: written out it moved the whole row
-  // every time the selection changed width, and an ⓘ button per swatch would
+  // every time the selection changed width, and a help button per swatch would
   // add eight tab stops. So the bubble hangs on the swatch itself.
   expect(teal).not.toHaveAttribute('title')
   expect(screen.queryByText('松石青')).not.toBeInTheDocument()

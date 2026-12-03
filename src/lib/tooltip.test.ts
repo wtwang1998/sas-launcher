@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { placeTip, type TipRect } from './tooltip'
 
 /**
- * 气泡的落点只算矩形：锚点（带圈问号或色块）、气泡尺寸、可落点的容器。
+ * why: 气泡的落点只算矩形：锚点（带圈问号或色块）、气泡尺寸、可落点的容器。
  * 数字全部手算写死，不复用被测公式——否则断言只是把实现抄一遍。
  */
 const viewport: TipRect = { left: 0, top: 0, width: 1000, height: 800 }

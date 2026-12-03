@@ -3,12 +3,12 @@ import { useI18n } from '../i18n/provider'
 import { Tooltip } from './Tooltip'
 
 /**
- * The palette row. Eight swatches, each half accent and half the paper that
+ * why: The palette row. Eight swatches, each half accent and half the paper that
  * palette paints, because those are the only two things a palette can change.
  * Names alone made the choice invisible; the swatches are colour only, so a
  * swatch's name lives in its aria-label and in the bubble the shared `Tooltip`
  * hangs on the swatch itself -- text beside it moved the row every time the
- * selection changed, and an ⓘ button per swatch would add eight tab stops.
+ * selection changed, and a help button per swatch would add eight tab stops.
  *
  * Real radio inputs, not buttons with role="radio": the browser then gives the
  * group its own arrow-key behaviour, where the arrows move the selection

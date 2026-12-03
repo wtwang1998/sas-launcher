@@ -32,7 +32,7 @@ const stageKeys: Record<SessionStage, MessageKey> = {
   started: 'session.stageStarted',
 }
 
-/** 复制反馈在被点的按钮上停留这么久，然后退回常态。 */
+/** contract: 复制反馈在被点的按钮上停留这么久，然后退回常态。 */
 const COPY_FEEDBACK_MS = 2000
 
 export function SessionRow({
@@ -112,7 +112,7 @@ export function SessionRow({
     [],
   )
 
-  /** 复制结果只落在被点的那一行：名字与图标一起变，2 秒后一起退回。 */
+  /** contract: 复制结果只落在被点的那一行：名字与图标一起变，2 秒后一起退回。 */
   function copyLabel(line: number) {
     if (copiedLine !== line) return t('session.logCopyLine', { line })
     return copiedOk

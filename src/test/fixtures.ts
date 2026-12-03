@@ -1,6 +1,6 @@
 import type { Config, Session, View } from '../api'
 
-/** A built-in row: the name is the factory NLS directory code. */
+/** contract: A built-in row: the name is the factory NLS directory code. */
 export function builtIn(
   code: string,
   encoding: string | null,
@@ -21,7 +21,7 @@ export function builtIn(
   }
 }
 
-/** A user configuration derived from `u8` by default. */
+/** contract: A user configuration derived from `u8` by default. */
 export function userConfig(
   id: string,
   name: string,

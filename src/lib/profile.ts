@@ -8,7 +8,7 @@ import type {
 } from '../api'
 
 /**
- * The interface and environment layers: window layout, menus and function keys
+ * why: The interface and environment layers: window layout, menus and function keys
  * plus the Explorer options and library assignments. Mirrors `Layers::DEFAULT`
  * in `src-tauri/src/profile.rs`; templates stay out because they are content.
  */
@@ -18,7 +18,7 @@ export const DEFAULT_LAYERS: ProfileLayers = {
   templates: false,
 }
 
-/** What the new-project form holds. Always a concrete choice, never "keep". */
+/** contract: What the new-project form holds. Always a concrete choice, never "keep". */
 export type ProfileDraft =
   | { kind: 'sasUser'; path: string; layers: ProfileLayers }
   | { kind: 'configSnapshot'; config: string; layers: ProfileLayers }
@@ -30,7 +30,7 @@ export const emptyProfileDraft: ProfileDraft = {
   layers: DEFAULT_LAYERS,
 }
 
-/** The draft that reproduces what a project stored, so an edit starts in place. */
+/** why: The draft that reproduces what a project stored, so an edit starts in place. */
 export function profileDraftFrom(profile: ProjectProfile | null): ProfileDraft {
   const layers = profile?.layers ?? DEFAULT_LAYERS
   const origin = profile?.origin
@@ -42,11 +42,11 @@ export function profileDraftFrom(profile: ProjectProfile | null): ProfileDraft {
 }
 
 /**
- * An untouched preference must reach the backend as `keep`: re-sending the same
+ * constraint: An untouched preference must reach the backend as `keep`: re-sending the same
  * source would capture a new snapshot and silently overwrite the project's one.
  */
 /**
- * An untouched preference must reach the backend as `keep`: re-sending the same
+ * constraint: An untouched preference must reach the backend as `keep`: re-sending the same
  * source would capture a new snapshot and silently overwrite the project's one.
  */
 export function profileChoiceFor(project: Project | null, draft: ProfileDraft): ProfileChoice {
@@ -63,7 +63,7 @@ export function profileChoiceFor(project: Project | null, draft: ProfileDraft): 
 }
 
 /**
- * How many catalogs the layer ticks will really carry out of `present`. The
+ * contract: How many catalogs the layer ticks will really carry out of `present`. The
  * form used to promise the folder's four files while the snapshot kept two.
  */
 export function carriedCount(present: LayerCounts, layers: ProfileLayers): number {
@@ -74,7 +74,7 @@ export function carriedCount(present: LayerCounts, layers: ProfileLayers): numbe
   )
 }
 
-/** The submit button waits for a source that can actually be copied. */
+/** contract: The submit button waits for a source that can actually be copied. */
 export function profileReady(draft: ProfileDraft): boolean {
   if (draft.kind === 'sasUser') return draft.path.trim() !== ''
   if (draft.kind === 'configSnapshot') return draft.config.trim() !== ''
@@ -92,7 +92,7 @@ function sameOrigin(origin: ProfileOrigin | null, draft: ProfileDraft): boolean 
   return true
 }
 
-/** SAS writes the same folder with either separator and in any case. */
+/** contract: SAS writes the same folder with either separator and in any case. */
 export function samePath(left: string, right: string): boolean {
   const normalize = (value: string) =>
     value

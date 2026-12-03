@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { I18nProvider, useT } from './provider'
 
-/** A control that expects a provider above it. */
+/** contract: A control that expects a provider above it. */
 function Orphan() {
   useT()
   return null
 }
 
-/** A control that really translates, to read the language the provider hands down. */
+/** contract: A control that really translates, to read the language the provider hands down. */
 function ProjectsLabel() {
   return <span>{useT()('nav.projects')}</span>
 }

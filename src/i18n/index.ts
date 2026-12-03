@@ -10,7 +10,7 @@ import { messages as zhHans } from './zh-Hans'
 import { messages as zhHant } from './zh-Hant'
 import { languageProfiles } from './languages'
 
-/** One catalog per language. English is the source, so the other languages are partial. */
+/** why: One catalog per language. English is the source, so the other languages are partial. */
 const catalogs: Record<Language, Partial<Record<MessageKey, string>>> = {
   en,
   fr: fr,
@@ -27,14 +27,14 @@ export type { MessageKey }
 export type Translator = (key: MessageKey, values?: Record<string, string | number>) => string
 
 /**
- * Each interface language named in its own words, the way CLDR names it. These are names,
+ * why: Each interface language named in its own words, the way CLDR names it. These are names,
  * not copy, so they live in the language profile instead of the catalogs.
  */
 export const languageNames = Object.fromEntries(
   Object.entries(languageProfiles).map(([language, profile]) => [language, profile.endonym]),
 ) as Record<Language, string>
 
-/** English is the source: an untranslated key reads in English, never blank. */
+/** constraint: English is the source: an untranslated key reads in English, never blank. */
 function text(language: Language, key: MessageKey): string {
   return catalogs[language][key] ?? en[key]
 }
@@ -44,11 +44,11 @@ function interpolate(template: string, values: Record<string, string | number>):
 }
 
 /**
- * One key in one language. `translate` below and every hook built on it come through
+ * why: One key in one language. `translate` below and every hook built on it come through
  * here, so a table-driven test can drive the same seam the UI uses.
  */
 /**
- * The dev-only pseudo locale: every message renders as its key, so a label that is still
+ * why: The dev-only pseudo locale: every message renders as its key, so a label that is still
  * English, or one that outgrows its button, is visible without reading the catalogs.
  */
 export function pseudoText(key: MessageKey, values: Record<string, string | number> = {}): string {
@@ -58,7 +58,7 @@ export function pseudoText(key: MessageKey, values: Record<string, string | numb
   return args ? `[[${key} | ${args}]]` : `[[${key}]]`
 }
 
-/** `?pseudo=1` in a development build; never reachable in a packaged one. */
+/** constraint: `?pseudo=1` in a development build; never reachable in a packaged one. */
 function pseudoEnabled(): boolean {
   const env = (import.meta as { env?: { DEV?: boolean } }).env
   if (!env?.DEV || typeof window === 'undefined') return false
@@ -78,7 +78,7 @@ export function translate(language: Language): Translator {
   return (key, values) => translateKey(language, key, values)
 }
 
-/** The messages that carry a singular and a plural variant. */
+/** contract: The messages that carry a singular and a plural variant. */
 export type PluralBase =
   | 'quit.quitMessage'
   | 'config.usedByProjects'
@@ -87,7 +87,7 @@ export type PluralBase =
   | 'session.profileSeedValue'
 
 /**
- * The variant a count selects: CLDR says English has one and other, Chinese only other.
+ * why: The variant a count selects: CLDR says English has one and other, Chinese only other.
  * The choice comes from `Intl.PluralRules`, never from `count === 1`, so a language whose
  * rules differ needs no code change.
  */
@@ -117,7 +117,7 @@ export function issueText(language: Language, error: unknown) {
 }
 
 /**
- * The language to use before the first snapshot arrives. Windows reports the display
+ * why: The language to use before the first snapshot arrives. Windows reports the display
  * language as a BCP-47 tag, so the script subtag decides Chinese; everything else is English.
  */
 export function browserLanguage(): Language {

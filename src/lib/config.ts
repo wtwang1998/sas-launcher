@@ -13,7 +13,7 @@ import { type MessageKey, pluralKey, type Translator } from '../i18n'
 import { languageProfiles } from '../i18n/languages'
 import { joinList } from './format'
 
-/** Display name of a configuration: the user-given name, or the factory directory code. */
+/** contract: Display name of a configuration: the user-given name, or the factory directory code. */
 export function configLabel(t: Translator, config: Config): string {
   const name = config.name?.trim()
   if (name) return name
@@ -31,7 +31,7 @@ export function presetLabel(t: Translator, preset: PresetStatus): string {
 }
 
 /**
- * One collator per interface language: Simplified Chinese orders Han by pinyin, Traditional
+ * why: One collator per interface language: Simplified Chinese orders Han by pinyin, Traditional
  * by its own convention, English by its own. Needing a language here is the point — a fixed
  * collator made the list order Chinese no matter which language the window was showing.
  * Built on demand and kept, because `Intl.Collator` construction is the expensive part.
@@ -49,7 +49,7 @@ function collator(language: Language): Intl.Collator {
   return made
 }
 
-/** Sort key: the display name, falling back to the factory code, unnamed last. */
+/** contract: Sort key: the display name, falling back to the factory code, unnamed last. */
 function sortName(config: Config): string {
   const name = config.name?.trim()
   if (name) return name
@@ -76,13 +76,13 @@ export function groupConfigs(
   }
 }
 
-/** User configurations first, then built-in ones, each group ordered by name. */
+/** contract: User configurations first, then built-in ones, each group ordered by name. */
 export function sortConfigs(configs: Config[], language: Language): Config[] {
   const { users, builtIns } = groupConfigs(configs, language)
   return [...users, ...builtIns]
 }
 
-/** One template for a generated configuration name, shared with the Rust side. */
+/** contract: One template for a generated configuration name, shared with the Rust side. */
 function derivedNameTemplate(language: Language): string {
   const entry = sharedLabels['config.derivedName']
   return entry[language] ?? entry.en
@@ -93,7 +93,7 @@ function renderDerivedName(template: string, baseLabel: string, index: number): 
 }
 
 /**
- * `用户配置（衍生自 <source>）#n`, where n is the smallest free index for that source.
+ * contract: `用户配置（衍生自 <source>）#n`, where n is the smallest free index for that source.
  * A name written under another interface language still holds its number, which is why
  * every language's rendering is checked.
  */
@@ -114,7 +114,7 @@ export function defaultConfigName(
 export type OptionCheck = { status: PresetStatus; warning: MessageKey | null }
 
 /**
- * The display state of an encoding/locale combination. The backend owns `preset`
+ * contract: The display state of an encoding/locale combination. The backend owns `preset`
  * (factory combinations plus launch history); this only turns it into copy and
  * flags missing or unverified combinations without ever blocking a launch.
  */
@@ -133,7 +133,7 @@ export function optionsWarning(
 
 export type ChainLine = { key: MessageKey; value: string | null }
 
-/** Thin config → factory config → effective options → what seeded the SASUSER. */
+/** contract: Thin config → factory config → effective options → what seeded the SASUSER. */
 export function chainLines(chain: Chain, language: Language, t: Translator): ChainLine[] {
   const lines: ChainLine[] = [
     { key: 'session.chainThinCfg', value: chain.thinCfg },
@@ -151,7 +151,7 @@ export function chainLines(chain: Chain, language: Language, t: Translator): Cha
 }
 
 /**
- * `界面、环境 · 3 个文件` — what this launch actually copied, never what the
+ * contract: `界面、环境 · 3 个文件` — what this launch actually copied, never what the
  * project asked for. `null` renders as `chainNone`, i.e. a clean SASUSER.
  */
 function preferenceValue(
@@ -172,10 +172,10 @@ function preferenceValue(
 }
 
 /**
- * The region of a locale rendered as a language name (`zh_CN` → 简体中文).
+ * why: The region of a locale rendered as a language name (`zh_CN` → 简体中文).
  * Chinese needs the script form because `Intl` reports `中文（中国）` otherwise.
  */
-/** SAS writes some factory `-LOCALE` values as bare English language names. */
+/** contract: SAS writes some factory `-LOCALE` values as bare English language names. */
 const sasLanguageNames: Record<string, string> = {
   arabic: 'ar',
   danish: 'da',
@@ -216,7 +216,7 @@ export function localeLanguageName(language: Language, locale: string | null): s
   }
 }
 
-/** `简体中文 · EUC-CN`, used in the "follow the default configuration" hint. */ export function optionSummary(
+/** contract: `简体中文 · EUC-CN`, used in the "follow the default configuration" hint. */ export function optionSummary(
   language: Language,
   config: Config | null,
 ): string {
@@ -235,7 +235,7 @@ export function configsByRef(configs: Config[], reference: ConfigRef | null): Co
   return configs.find((config) => sameRef(config.reference, reference))
 }
 
-/** `{kind:'user', id:''}` is the "user configuration chosen but not picked yet" state. */
+/** contract: `{kind:'user', id:''}` is the "user configuration chosen but not picked yet" state. */
 export function configReady(config: ConfigRef | null): boolean {
   if (!config) return true
   return config.kind === 'builtIn' ? config.code !== '' : config.id !== ''
@@ -248,7 +248,7 @@ const presetKeyOf = (encoding: string, locale: string) =>
   '|' +
   locale.trim().toLowerCase().replaceAll('-', '_')
 
-/** Unique (encoding, locale) combinations offered by the factory NLS configurations. */
+/** contract: Unique (encoding, locale) combinations offered by the factory NLS configurations. */
 export function factoryPresets(configs: Config[]): PresetOption[] {
   const seen = new Map<string, PresetOption>()
   for (const config of configs) {
@@ -261,7 +261,7 @@ export function factoryPresets(configs: Config[]): PresetOption[] {
   )
 }
 
-/** The factory preset a pair of options belongs to, or `null` for a hand-written combination. */
+/** contract: The factory preset a pair of options belongs to, or `null` for a hand-written combination. */
 export function matchPreset(
   presets: PresetOption[],
   encoding: string | null,

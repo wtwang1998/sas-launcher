@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { Language } from '../api'
 
 /**
- * The NSIS languages tauri 2 ships copy for. A name outside this set makes the build
+ * contract: The NSIS languages tauri 2 ships copy for. A name outside this set makes the build
  * succeed while the installer shows raw `$(createDesktop)`-style strings instead.
  */
 const translatedLanguages = new Set([

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { placeTip, type TipRect } from '../lib/tooltip'
 
 /**
- * 字段说明卡：一个加粗的设置名，加一句弱化的解释。
+ * why: 字段说明卡：一个加粗的设置名，加一句弱化的解释。
  *
  * 两种挂法：给 `label` 时渲染带圈问号按钮（字段旁的显式入口）；给 `children`
  * 时把气泡挂到子元素上（配色色块这种「元素本身就是入口」的地方，不额外加 Tab
@@ -20,7 +20,7 @@ type TooltipProps =
   | { title: string; text?: string; label: string; children?: undefined }
   | { title: string; text?: string; label?: undefined; children: ReactNode }
 
-/** 视口矩形，`fixed` 定位的坐标基准。 */
+/** contract: 视口矩形，`fixed` 定位的坐标基准。 */
 function viewportRect(): TipRect {
   return {
     left: 0,
@@ -31,7 +31,7 @@ function viewportRect(): TipRect {
 }
 
 /**
- * 气泡允许落点的范围：最近一个会裁切子元素的祖先（卡片、对话框滚动区），
+ * contract: 气泡允许落点的范围：最近一个会裁切子元素的祖先（卡片、对话框滚动区），
  * 再与视口求交——长表单的卡片可以比屏幕高，只按卡片算会把气泡放到屏幕外。
  */
 function clipBounds(anchor: HTMLElement): TipRect {

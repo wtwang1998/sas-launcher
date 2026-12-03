@@ -11,7 +11,7 @@ type Kind = 'default' | 'builtIn' | 'user'
 type Card = { kind: Kind; label: string; hint: string; ready: boolean }
 
 /**
- * Three-option radio-card group for the project configuration pointer:
+ * contract: Three-option radio-card group for the project configuration pointer:
  * follow-the-default, a built-in configuration, or one of the user configurations.
  * Only the checked card renders its sub-control.
  */

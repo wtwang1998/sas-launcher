@@ -1,5 +1,5 @@
 /**
- * The eight accent families, mirroring `Palette` in `src-tauri/src/palette.rs`.
+ * constraint: The eight accent families, mirroring `Palette` in `src-tauri/src/palette.rs`.
  *
  * Values here are the contract the stylesheet is held to: every `--accent` and
  * `--on-accent` in a `:root[data-palette="…"]` block must equal the pair below,
@@ -12,7 +12,7 @@ export interface AccentPair {
 }
 
 /**
- * The neutral tokens a surface-aware palette may move. Everything else in
+ * why: The neutral tokens a surface-aware palette may move. Everything else in
  * `:root` (shadows, motion, semantic colours) either derives from these or is
  * deliberately shared, so a palette that redefines all fourteen re-skins the
  * whole surface layer without inventing a second theming axis.
@@ -41,10 +41,10 @@ export type Surfaces = Record<SurfaceToken, AccentPair>
 export interface PaletteData {
   id: string
   accent: AccentPair
-  /** Text drawn *on* the accent (buttons, toast, selected chip). */
+  /** contract: Text drawn *on* the accent (buttons, toast, selected chip). */
   onAccent: AccentPair
   /**
-   * Present only for palettes whose promise is a different surface, not just a
+   * contract: Present only for palettes whose promise is a different surface, not just a
    * different accent: `paper` warms the ground, `contrast` pushes it to the
    * extremes. Absent means "accent only" — the palette must not declare any of
    * these tokens, which `style.test.ts` enforces.

@@ -23,7 +23,7 @@ export type ConfigurationsProps = {
   busy: boolean
   notice: Notice | null
   onDismissNotice: () => void
-  /** Set while a half-written project is parked: renders the return affordance. */
+  /** contract: Set while a half-written project is parked: renders the return affordance. */
   returnDraft: (() => void) | null
   onCreate: (base: ConfigBase, name: string | null) => Promise<void>
   onUpdate: (id: string, encoding: string, locale: string) => Promise<boolean>

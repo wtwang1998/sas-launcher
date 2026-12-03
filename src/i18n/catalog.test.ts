@@ -13,7 +13,7 @@ import { messages as zhHant } from './zh-Hant'
 
 const catalogs = { 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, de, es, fr } as const
 
-/** The `{name}` placeholders a message declares, independent of their order. */
+/** contract: The `{name}` placeholders a message declares, independent of their order. */
 function placeholders(value: string): string[] {
   return [...value.matchAll(/{(\w+)}/g)].map((match) => match[1]).sort()
 }

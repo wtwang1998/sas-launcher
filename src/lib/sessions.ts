@@ -1,7 +1,7 @@
 import type { Session } from '../api'
 
 /**
- * The two sections of the diagnostics page: only a `running` record still owns
+ * why: The two sections of the diagnostics page: only a `running` record still owns
  * a live SAS process, so everything else — including a settings session that
  * already exited and waits for save/discard — belongs to 已退出. The backend's
  * `is_exited` groups the same way (Exited / Setup / cleanupPending), but this

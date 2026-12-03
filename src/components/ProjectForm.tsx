@@ -22,11 +22,11 @@ export type ProjectDraft = {
   note: string
   config: ConfigRef | null
   profile: ProfileDraft
-  /** The project folder SAS starts in; an empty string means "use SASUSER". */
+  /** contract: The project folder SAS starts in; an empty string means "use SASUSER". */
   folder: string
-  /** The project's own autoexec file; an empty string means "run none". */
+  /** contract: The project's own autoexec file; an empty string means "run none". */
   startupFile: string
-  /** Whether the session is told where that file is (`SAS_EXECFILEPATH`). */
+  /** contract: Whether the session is told where that file is (`SAS_EXECFILEPATH`). */
   startupExposesPath: boolean
 }
 
@@ -41,7 +41,7 @@ export const emptyProjectDraft: ProjectDraft = {
   startupExposesPath: false,
 }
 
-/** The editable copy of a stored project; the one place the shapes meet. */
+/** contract: The editable copy of a stored project; the one place the shapes meet. */
 export function projectDraft(project: Project): ProjectDraft {
   return {
     id: project.id,
@@ -56,7 +56,7 @@ export function projectDraft(project: Project): ProjectDraft {
 }
 
 /**
- * One form for new projects, project edits, and the collapsed temporary launch.
+ * contract: One form for new projects, project edits, and the collapsed temporary launch.
  * The submitted draft already has its name and note trimmed.
  */
 export function ProjectForm({
@@ -93,16 +93,16 @@ export function ProjectForm({
   onBrowseFolder?: () => void
   onBrowseStartupFile?: () => void
   /**
-   * Reports what saving or launching this path would say, before either is
+   * contract: Reports what saving or launching this path would say, before either is
    * asked: the field shows the refusal while the form is still open.
    */
   onCheckStartupFile?: (path: string, exposed: boolean) => Promise<Issue | null>
   /**
-   * Rewrites the script at that path; resolves `true` when it now reads the
+   * why: Rewrites the script at that path; resolves `true` when it now reads the
    * variable the session provides, so the switch has to be turned on.
    */
   onMigrateStartup?: (path: string) => Promise<boolean>
-  /** The last save's outcome, shown next to the buttons it belongs to. */
+  /** contract: The last save's outcome, shown next to the buttons it belongs to. */
   notice?: ReactNode
 }) {
   const { language, t } = useI18n()
@@ -147,7 +147,7 @@ export function ProjectForm({
   }, [draft.startupFile, draft.startupExposesPath])
 
   /**
-   * Codes that keep the save from succeeding, so they read as errors. Reading
+   * why: Codes that keep the save from succeeding, so they read as errors. Reading
    * the path variable with the switch off is the one that only blocks a launch.
    */
   const startupBlocking = startupIssue !== null && startupIssue.code !== 'startupNeedsPath'
@@ -179,7 +179,7 @@ export function ProjectForm({
   }
 
   /**
-   * Rewrite the script the field points at. A migrated script reads the macro
+   * why: Rewrite the script the field points at. A migrated script reads the macro
    * variable the session only provides when the project asks for it, so the
    * switch follows the rewrite instead of being a second thing to remember.
    */

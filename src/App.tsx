@@ -56,7 +56,7 @@ import { Settings as SettingsPage } from './pages/Settings'
 type Page = 'projects' | 'configurations' | 'diagnostics' | 'settings' | 'about'
 
 /**
- * Startup-script failures name a field in the project's form, and the form
+ * why: Startup-script failures name a field in the project's form, and the form
  * both reports and repairs them; a row message would point at nothing the user
  * can see, so the launch opens the form instead.
  */
@@ -84,18 +84,18 @@ export function App() {
   const [page, setPage] = useState<Page>('projects')
   const [draft, setDraft] = useState<ProjectDraft | null>(null)
   const [profileCandidates, setProfileCandidates] = useState<SasuserCandidate[]>([])
-  /** Which project's folders were loaded, so a keystroke never reloads them. */
+  /** why: Which project's folders were loaded, so a keystroke never reloads them. */
   const [candidatesFor, setCandidatesFor] = useState<string | null>(null)
   const [pendingDraft, setPendingDraft] = useState<ProjectDraft | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   /**
-   * Results about one project, keyed by that project, so a failure stays on its
+   * why: Results about one project, keyed by that project, so a failure stays on its
    * own row instead of at the top of the page. A batch can fail several at once.
    */
   const [projectNotices, setProjectNotices] = useState<Record<string, Notice>>({})
   const [toasts, setToasts] = useState<Toast[]>([])
-  /** The shell owns the download, so it keeps running while another page is open. */
+  /** why: The shell owns the download, so it keeps running while another page is open. */
   const [update, setUpdate] = useState<UpdateTask>({ kind: 'idle' })
   const toastId = useRef(0)
   const [fallbackLanguage] = useState<Language>(browserLanguage)
@@ -117,7 +117,7 @@ export function App() {
     [],
   )
 
-  /** A receipt that leaves on its own: the control that produced it already shows the result. */
+  /** contract: A receipt that leaves on its own: the control that produced it already shows the result. */
   function showToast(key: MessageKey, values?: Record<string, string | number>) {
     const now = Date.now()
     toastId.current += 1
@@ -184,7 +184,7 @@ export function App() {
   }, [])
 
   /**
-   * One backend write. A success is a receipt — the surface already shows the
+   * why: One backend write. A success is a receipt — the surface already shows the
    * new state — so it never takes the page banner; only a failure stays on
    * screen, in the place that caused it.
    */
@@ -212,7 +212,7 @@ export function App() {
     }
   }
 
-  /** A failure that belongs to one project; its row carries the message. */
+  /** contract: A failure that belongs to one project; its row carries the message. */
   function reportProjectFailure(projectId: string, failure: unknown) {
     setProjectNotices((current) => ({
       ...current,
@@ -307,7 +307,7 @@ export function App() {
   }
 
   /**
-   * Open an empty form and load the folders SAS wrote before, so the first card
+   * why: Open an empty form and load the folders SAS wrote before, so the first card
    * can already point at the layout the user tuned. Editing a draft afterwards
    * must not re-run this: it would reload the list on every keystroke and undo a
    * choice the user just made.
@@ -336,7 +336,7 @@ export function App() {
   }
 
   /**
-   * The edit form needs the folder list too: without it the card can only say
+   * why: The edit form needs the folder list too: without it the card can only say
    * "no folder found" while the stored path sits unused in the draft. Loaded
    * once per project, so typing in the form never re-runs the scan.
    */
@@ -352,7 +352,7 @@ export function App() {
     }
   }
 
-  /** A folder outside `My SAS Files` is still a valid source, but must be picked. */
+  /** constraint: A folder outside `My SAS Files` is still a valid source, but must be picked. */
   async function browseProfile() {
     try {
       const picked = await open({ directory: true, title: t('dialog.browseFolder') })
@@ -372,7 +372,7 @@ export function App() {
     }
   }
 
-  /** The startup file stays typeable; picking one only fills the field in. */
+  /** contract: The startup file stays typeable; picking one only fills the field in. */
   async function browseStartupFile() {
     try {
       const picked = await open({
@@ -387,7 +387,7 @@ export function App() {
     }
   }
 
-  /** The project folder stays typeable; picking one only fills the field in. */
+  /** contract: The project folder stays typeable; picking one only fills the field in. */
   async function browseProjectFolder() {
     try {
       const picked = await open({ directory: true, title: t('dialog.browseFolder') })
@@ -416,7 +416,7 @@ export function App() {
   }
 
   /**
-   * Rewrite the script the form points at. The command renders nothing — the
+   * why: Rewrite the script the form points at. The command renders nothing — the
    * form re-checks the file itself — so this never refreshes the view; it only
    * says `true` when the script was rewritten, which turns the switch on.
    */
@@ -507,7 +507,7 @@ export function App() {
     )
   }
 
-  /** The next step is the user's own, so this one is an instruction: it stays on the page. */
+  /** why: The next step is the user's own, so this one is an instruction: it stays on the page. */
   async function startConfigSetup(id: string) {
     const next = await mutate(() => api.startConfigSetup(id), undefined, 'page')
     if (next) setNotice({ tone: 'instruction', target: 'page', key: 'notice.setupStarted' })
@@ -542,7 +542,7 @@ export function App() {
   }
 
   /**
-   * Rust decides what a close means; only the "leave SAS running behind" answer
+   * why: Rust decides what a close means; only the "leave SAS running behind" answer
    * comes back here, so the confirmation copy stays in the dictionary.
    */
   const quitRequested = useRef<() => void>(() => undefined)

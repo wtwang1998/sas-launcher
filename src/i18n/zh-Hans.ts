@@ -1,6 +1,6 @@
 import type { MessageKey } from './en'
 
-/** Simplified Chinese. A key missing here renders in English instead of blank. */
+/** contract: Simplified Chinese. A key missing here renders in English instead of blank. */
 export const messages: Partial<Record<MessageKey, string>> = {
   'app.title': 'SAS 启动管理器',
   'app.navigation': '主导航',

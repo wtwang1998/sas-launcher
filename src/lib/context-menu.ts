@@ -5,7 +5,7 @@
 // is the only layer that can tell an editable field apart from the rest.
 const EDITABLE = 'input, textarea, [contenteditable]'
 
-/** Cancels the browser context menu everywhere except inside editable fields. */
+/** contract: Cancels the browser context menu everywhere except inside editable fields. */
 export function installContextMenuGuard(target: EventTarget = document): () => void {
   const guard = (event: Event) => {
     if (event.target instanceof Element && event.target.closest(EDITABLE)) return

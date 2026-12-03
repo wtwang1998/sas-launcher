@@ -5,7 +5,7 @@ import { makeSession, makeView } from './test/fixtures'
 import { renderApp } from './test/harness'
 
 /**
- * The shell decides what a window close means (`close_intent` in main.rs); it
+ * contract: The shell decides what a window close means (`close_intent` in main.rs); it
  * only asks the frontend when leaving would strand running SAS sessions.
  */
 const hostEvent = (name: string) =>
@@ -14,7 +14,7 @@ const hostEvent = (name: string) =>
   })
 
 /**
- * The heading proves the view reached the DOM, but the handler that reads the
+ * why: The heading proves the view reached the DOM, but the handler that reads the
  * view is assigned in a passive effect, one flush behind that render. Firing
  * the event in that gap hands the dialog the fallback language and a count of
  * zero. `documentElement.lang` is written by an effect of the very same commit,

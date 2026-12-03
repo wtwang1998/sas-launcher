@@ -1,5 +1,5 @@
 /**
- * A Windows-style on/off switch. A real button keeps it keyboard operable and
+ * contract: A Windows-style on/off switch. A real button keeps it keyboard operable and
  * lets the accessible name come from the row label through `aria-labelledby`.
  */
 export function Switch({

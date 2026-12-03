@@ -1,9 +1,9 @@
 import type { MessageKey } from '../i18n'
 
-/** How long a toast stays on screen unless the user is reading it. */
+/** contract: How long a toast stays on screen unless the user is reading it. */
 export const TOAST_LIFETIME_MS = 5000
 
-/** Beyond this the oldest toast nobody is reading makes way for the new one. */
+/** contract: Beyond this the oldest toast nobody is reading makes way for the new one. */
 export const TOAST_LIMIT = 3
 
 export type Toast = {
@@ -11,7 +11,7 @@ export type Toast = {
   key: MessageKey
   values?: Record<string, string | number>
   expiresAt: number
-  /** When the pointer rests on this toast, `expiresAt` stands still. */
+  /** contract: When the pointer rests on this toast, `expiresAt` stands still. */
   pausedAt: number | null
 }
 
@@ -26,7 +26,7 @@ const sameValues = (
 }
 
 /**
- * Adds one toast, refreshing an identical message in place instead of stacking a
+ * contract: Adds one toast, refreshing an identical message in place instead of stacking a
  * second copy of the same sentence.
  */
 export const pushToast = (queue: Toast[], incoming: Toast): Toast[] => {
@@ -57,7 +57,7 @@ export const resumeToast = (queue: Toast[], id: string, now: number): Toast[] =>
       : item,
   )
 
-/** The earliest deadline the host must arm a timer for, if any toast is running. */
+/** contract: The earliest deadline the host must arm a timer for, if any toast is running. */
 export const nextExpiry = (queue: Toast[]): number | null => {
   let earliest: number | null = null
   for (const item of queue) {

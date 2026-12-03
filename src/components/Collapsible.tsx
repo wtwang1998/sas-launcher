@@ -3,7 +3,7 @@ import { MOTION } from '../lib/motion'
 import { usePresence } from '../lib/presence'
 
 /**
- * 内容高度未知的展开容器：外层走 0fr → 1fr 的网格行过渡，内层裁切并淡入，
+ * why: 内容高度未知的展开容器：外层走 0fr → 1fr 的网格行过渡，内层裁切并淡入，
  * 因此换行、长便签、多行表单都能平滑撑开，不用写死 max-height。
  *
  * 收起期间父组件已经不再渲染 children，这里留住收起前那一份，让它播完再卸载；
@@ -19,11 +19,11 @@ export function Collapsible({
 }: {
   open: boolean
   id?: string
-  /** 外层网格行的类名，接管原来容器上的布局。 */
+  /** contract: 外层网格行的类名，接管原来容器上的布局。 */
   className?: string
-  /** 内层被裁切的内容的类名，放边框与内边距。 */
+  /** contract: 内层被裁切的内容的类名，放边框与内边距。 */
   contentClassName?: string
-  /** 收起时长（毫秒），必须与样式里那条过渡对齐；只影响兜底定时器。 */
+  /** constraint: 收起时长（毫秒），必须与样式里那条过渡对齐；只影响兜底定时器。 */
   duration?: number
   children: ReactNode
 }) {

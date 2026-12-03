@@ -1,7 +1,7 @@
 import type { MessageKey } from '../i18n'
 
 /**
- * A message that holds space on the page. Only two kinds do, and a receipt is
+ * constraint: A message that holds space on the page. Only two kinds do, and a receipt is
  * not one of them: the control that acted already shows the outcome (a
  * launching row turns into "running"), so a receipt is a toast instead — it
  * removes itself and never keeps the top of the page.
@@ -18,7 +18,7 @@ export type NoticeTarget =
   | 'interface'
   | 'sas'
   | 'window'
-  /** A result about one project, rendered by that project's row. */
+  /** contract: A result about one project, rendered by that project's row. */
   | 'project'
 
 export type Notice =
@@ -26,7 +26,7 @@ export type Notice =
       tone: 'error'
       target: NoticeTarget
       error: unknown
-      /** Which project a `project`-targeted result belongs to. */
+      /** contract: Which project a `project`-targeted result belongs to. */
       projectId?: string
     }
   | {

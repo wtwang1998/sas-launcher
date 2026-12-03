@@ -19,7 +19,7 @@ export type ProjectsProps = {
   onBrowseProfile: () => void
   onBrowseFolder: () => void
   onBrowseStartupFile: () => void
-  /** What saving or launching this startup file would say, asked by the form. */
+  /** contract: What saving or launching this startup file would say, asked by the form. */
   onCheckStartupFile: (path: string, exposed: boolean) => Promise<Issue | null>
   busy: boolean
   notice: Notice | null
@@ -32,7 +32,7 @@ export type ProjectsProps = {
   onDeleteProject: (id: string) => Promise<void>
   onLaunchProject: (id: string) => Promise<void>
   onLaunchBatch: (ids: string[]) => Promise<void>
-  /** Failures that belong to one project, rendered by that project's row. */
+  /** contract: Failures that belong to one project, rendered by that project's row. */
   projectNotices: Record<string, Notice>
   onDismissProjectNotice: (projectId: string) => void
 }
@@ -109,7 +109,7 @@ export function Projects({
     wasNewProjectOpen.current = newProjectOpen
   }, [newProjectOpen])
 
-  /** 点行就展开那一行的表单；再点同一行收回。单开手风琴。 */
+  /** contract: 点行就展开那一行的表单；再点同一行收回。单开手风琴。 */
   function toggleEditor(project: Project) {
     if (draft?.id === project.id) {
       onDraft(null)

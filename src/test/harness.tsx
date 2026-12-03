@@ -12,7 +12,7 @@ export type Backend = {
 export type Handler = (args: Record<string, unknown> | undefined, backend: Backend) => unknown
 
 /**
- * Install a fake Rust backend. Every command is recorded; a handler may answer
+ * contract: Install a fake Rust backend. Every command is recorded; a handler may answer
  * (and update the snapshot) and everything unhandled returns the current view,
  * which is what the real command layer does for the read-mostly commands.
  */
@@ -44,7 +44,7 @@ export function installBackend(initial: View, handlers: Record<string, Handler> 
   return backend
 }
 
-/** Render the whole shell against the fake backend (page tests drive it through the sidebar). */
+/** contract: Render the whole shell against the fake backend (page tests drive it through the sidebar). */
 export function renderApp(initial: View, handlers: Record<string, Handler> = {}) {
   const backend = installBackend(initial, handlers)
   return { backend, ...render(<App />) }

@@ -13,7 +13,7 @@ import {
   type UpdateCheck,
 } from './update'
 
-/** A fetch that answers once with a canned status and body. */
+/** contract: A fetch that answers once with a canned status and body. */
 const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => {
   return async () =>
     ({

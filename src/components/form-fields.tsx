@@ -1,6 +1,6 @@
 import { useT } from '../i18n/provider'
 
-/** A field's label, with a `*` that carries the required mark to sighted users. */
+/** contract: A field's label, with a `*` that carries the required mark to sighted users. */
 export function FieldLabel({ label, required }: { label: string; required?: boolean }) {
   const t = useT()
   return (

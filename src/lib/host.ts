@@ -1,7 +1,7 @@
 import { listen } from '@tauri-apps/api/event'
 
 /**
- * Subscribes to an event the Rust shell emits, with whatever payload it carries.
+ * contract: Subscribes to an event the Rust shell emits, with whatever payload it carries.
  *
  * The same name is also accepted as a plain DOM event, which keeps the shell
  * flows testable (and previewable in a browser) without a Tauri window.

@@ -5,7 +5,7 @@ import type { Notice } from '../lib/notice'
 import { useI18n } from '../i18n/provider'
 
 /**
- * A message that has to stay on the page: an instruction waiting for the user,
+ * why: A message that has to stay on the page: an instruction waiting for the user,
  * or a failure that names something to repair. Errors are alerts so assistive
  * tech announces them; a receipt never lands here, it is a toast.
  */
@@ -18,9 +18,9 @@ export function NoticeBanner({
 }: {
   notice: Notice
   onDismiss: () => void
-  /** Offered when the action can simply be run again, e.g. after closing SAS. */
+  /** contract: Offered when the action can simply be run again, e.g. after closing SAS. */
   onRetry?: () => void
-  /** Denser layout for a message that sits inside a row. */
+  /** contract: Denser layout for a message that sits inside a row. */
   compact?: boolean
   className?: string
 }) {

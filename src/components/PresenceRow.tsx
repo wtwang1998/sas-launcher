@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { RowState } from '../lib/presence'
 
 /**
- * 列表行外面的一层壳：退场时把行压平、淡出并屏蔽交互，进场时从上方 4px 落下。
+ * contract: 列表行外面的一层壳：退场时把行压平、淡出并屏蔽交互，进场时从上方 4px 落下。
  * `as` 让 `<ul>` 里仍然渲染 `<li>`，项目卡片则是 `div`。
  */
 export function PresenceRow({

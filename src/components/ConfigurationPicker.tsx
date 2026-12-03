@@ -6,7 +6,7 @@ import { Chips } from './Chips'
 import { useI18n } from '../i18n/provider'
 
 /**
- * Custom listbox for configurations. Keeps the v0.1 keyboard model
+ * contract: Custom listbox for configurations. Keeps the v0.1 keyboard model
  * (combobox trigger + listbox + roving active option) but renders every entry
  * with the same name/chips shape as the configuration list.
  */

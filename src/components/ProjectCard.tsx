@@ -25,16 +25,16 @@ export function ProjectCard({
   project: Project
   config: Config | null
   busy: boolean
-  /** A session for this project is still running, so it cannot start again. */
+  /** why: A session for this project is still running, so it cannot start again. */
   running: boolean
   checked: boolean
   editing: boolean
   onCheck: () => void
-  /** Opens the form under this card, or closes it when it is already open. */
+  /** contract: Opens the form under this card, or closes it when it is already open. */
   onToggle: () => void
   onDelete: () => void
   onLaunch: () => void
-  /** A result about this project, shown under its summary either way. */
+  /** contract: A result about this project, shown under its summary either way. */
   notice?: ReactNode
   children?: ReactNode
 }) {

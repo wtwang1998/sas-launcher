@@ -1,4 +1,4 @@
-/** The English source: every message key exists here, and every value is a literal so
+/** why: The English source: every message key exists here, and every value is a literal so
  * the placeholder set of each key can be read off its type. */
 export const messages = {
   'app.title': 'SAS Launcher',
@@ -294,7 +294,7 @@ export const messages = {
 export type MessageKey = keyof typeof messages
 
 /**
- * Context for the keys a translator can misread. Not rendered: it keeps the ambiguity
+ * contract: Context for the keys a translator can misread. Not rendered: it keeps the ambiguity
  * next to the sentence instead of in someone's memory.
  */
 export const notes: Partial<Record<MessageKey, string>> = {
@@ -312,6 +312,6 @@ export const notes: Partial<Record<MessageKey, string>> = {
 }
 
 /**
- * Context for the keys a translator can misread. Not rendered: it is here so the ambiguity
+ * why: Context for the keys a translator can misread. Not rendered: it is here so the ambiguity
  * is written down next to the sentence instead of in someone's memory.
  */

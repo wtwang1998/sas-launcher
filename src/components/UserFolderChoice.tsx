@@ -11,7 +11,7 @@ type Kind = ProfileDraft['kind']
 type Card = { kind: Kind; label: string; hint: string; ready: boolean }
 
 /**
- * Three-option radio-card group for where a project's user folder comes from.
+ * contract: Three-option radio-card group for where a project's user folder comes from.
  * The layers sit outside the cards: they describe what a snapshot carries, not
  * which source it comes from.
  */

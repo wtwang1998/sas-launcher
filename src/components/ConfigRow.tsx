@@ -10,16 +10,16 @@ import { useI18n } from '../i18n/provider'
 export type ConfigRowProps = {
   config: Config
   busy: boolean
-  /** How many projects reference this configuration. */
+  /** contract: How many projects reference this configuration. */
   usage: number
-  /** The settings session belonging to this configuration, if any. */
+  /** contract: The settings session belonging to this configuration, if any. */
   setupSession: Session | null
   onDerive: () => void
   onEdit: () => void
   onOpenSetup: () => void
   onDelete: () => void
   onFinishSetup: (save: boolean) => void
-  /** `tile` packs the row into a compact card for the read-only factory list. */
+  /** contract: `tile` packs the row into a compact card for the read-only factory list. */
   layout?: 'row' | 'tile'
 }
 

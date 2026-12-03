@@ -26,7 +26,7 @@ import { useI18n } from '../i18n/provider'
 
 export type AboutProps = {
   view: View
-  /** What the shell's download is doing, kept outside this page so it survives a page switch. */
+  /** why: What the shell's download is doing, kept outside this page so it survives a page switch. */
   task: UpdateTask
   onOpenRepository: () => Promise<void>
   onOpenIssues: () => Promise<void>
@@ -82,7 +82,7 @@ function statusText(check: UpdateCheck, t: Translator, version: string) {
   }
 }
 
-/** The download the shell is running outranks the last check: it is the newer news. */
+/** contract: The download the shell is running outranks the last check: it is the newer news. */
 function taskText(task: UpdateTask, t: Translator) {
   switch (task.kind) {
     case 'downloading':
@@ -111,7 +111,7 @@ export function About({
   const id = useId()
   const [copied, setCopied] = useState(false)
   const [check, setCheck] = useState<UpdateCheck>({ kind: 'idle' })
-  /** A link that would not open says so under the control that asked for it. */
+  /** why: A link that would not open says so under the control that asked for it. */
   const [failure, setFailure] = useState<{ where: 'links' | 'update'; error: unknown } | null>(null)
 
   async function copy() {

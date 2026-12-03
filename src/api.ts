@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 
 export type Issue = { code: string; detail?: string }
-/** One in-app download, as the about page hands it to the shell. */
+/** contract: One in-app download, as the about page hands it to the shell. */
 export type UpdateDownloadRequest = {
   tag: string
   version: string
@@ -9,7 +9,7 @@ export type UpdateDownloadRequest = {
   size: number
   checksumsUrl: string
 }
-/** A download that reached the installer but never came back as a newer app. */
+/** contract: A download that reached the installer but never came back as a newer app. */
 export type PendingUpdate = { version: string }
 export type Language = 'en' | 'ja' | 'zh-Hans' | 'zh-Hant' | 'ko' | 'de' | 'es' | 'fr'
 export type Preference = 'system' | Language
@@ -40,28 +40,28 @@ export type Config = {
   hasProfile: boolean
   error: Issue | null
 }
-/** Which layers of the user folder a project snapshot carries. */
+/** contract: Which layers of the user folder a project snapshot carries. */
 export type ProfileLayers = { interface: boolean; environment: boolean; templates: boolean }
 export type ProfileOrigin =
   | { kind: 'sasUser'; path: string }
   | { kind: 'configSnapshot'; config: string }
   | { kind: 'fresh' }
-/** What a project's snapshot holds now; `files: 0` means nothing captured yet. */
+/** contract: What a project's snapshot holds now; `files: 0` means nothing captured yet. */
 export type ProjectProfile = {
   origin: ProfileOrigin | null
   layers: ProfileLayers
   files: number
-  /** Catalogs the declared layers need but the snapshot does not hold. */
+  /** contract: Catalogs the declared layers need but the snapshot does not hold. */
   missing: number
 }
-/** What the form asks the backend to do with a project's snapshot. */
+/** contract: What the form asks the backend to do with a project's snapshot. */
 export type ProfileChoice =
   | { kind: 'keep' }
   | { kind: 'sasUser'; path: string; layers: ProfileLayers }
   | { kind: 'configSnapshot'; config: string; layers: ProfileLayers }
   | { kind: 'fresh'; layers: ProfileLayers }
-/** A version folder under `Documents\My SAS Files` that holds catalogs. */
-/** Per-layer count of the whitelisted catalogs a folder holds. */
+/** contract: A version folder under `Documents\My SAS Files` that holds catalogs. */
+/** contract: Per-layer count of the whitelisted catalogs a folder holds. */
 export type LayerCounts = { interface: number; environment: number; templates: number }
 export type SasuserCandidate = {
   path: string
@@ -76,16 +76,16 @@ export type Project = {
   note: string | null
   config: ConfigRef | null
   profile: ProjectProfile | null
-  /** The project folder SAS starts in; null opens in its own SASUSER folder. */
+  /** contract: The project folder SAS starts in; null opens in its own SASUSER folder. */
   folder: string | null
-  /** A project's own autoexec file SAS runs at launch; null when it has none. */
+  /** contract: A project's own autoexec file SAS runs at launch; null when it has none. */
   startupFile: string | null
-  /** Whether the launch also tells the session where that file is. */
+  /** contract: Whether the launch also tells the session where that file is. */
   startupExposesPath: boolean
 }
 export type SessionStage = 'exe' | 'cfg' | 'profile' | 'spawn' | 'started'
 export type SessionStatus = 'running' | 'exited' | 'setup' | 'cleanupPending' | 'unknown'
-/** The preference layers a launch actually seeded, not the ones it asked for. */
+/** contract: The preference layers a launch actually seeded, not the ones it asked for. */
 export type ProfileSeed = { files: number; layers: ProfileLayers }
 export type Chain = {
   label: string
@@ -94,7 +94,7 @@ export type Chain = {
   encoding: string | null
   locale: string | null
   sasuser: string
-  /** The folder this session actually started in; null when it used SASUSER. */
+  /** contract: The folder this session actually started in; null when it used SASUSER. */
   folder: string | null
   profile: ProfileSeed | null
   log: string | null
@@ -104,7 +104,7 @@ export type Session = {
   name: string
   kind: 'project' | 'setup'
   configId: string | null
-  /** The project this session belongs to; null for a settings session. */
+  /** contract: The project this session belongs to; null for a settings session. */
   projectId: string | null
   status: SessionStatus
   exitCode: number | null
@@ -119,13 +119,13 @@ export type Session = {
   failure: Issue | null
 }
 export type LogSeverity = 'error' | 'warning'
-/** A log that was never written and one that cannot be read are different answers. */
+/** contract: A log that was never written and one that cannot be read are different answers. */
 export type LogState = 'ok' | 'missing' | 'unreadable'
 export type LogEntry = {
-  /** 1-based line number of the marker line. */
+  /** contract: 1-based line number of the marker line. */
   line: number
   severity: LogSeverity
-  /** The entry verbatim; SAS' continuation lines are already folded in. */
+  /** contract: The entry verbatim; SAS' continuation lines are already folded in. */
   text: string
 }
 export type SessionLog = {
@@ -133,11 +133,11 @@ export type SessionLog = {
   errors: number
   warnings: number
   entries: LogEntry[]
-  /** The scan hit its cap, so the counts are a floor: `2000+`. */
+  /** why: The scan hit its cap, so the counts are a floor: `2000+`. */
   truncated: boolean
   scannedBytes: number
 }
-/** Mirrors `diagnostics::MAX_ENTRIES`: a truncated report lists only this many. */
+/** contract: Mirrors `diagnostics::MAX_ENTRIES`: a truncated report lists only this many. */
 export const LOG_ENTRY_CAP = 2000
 export type BatchResult = {
   id: string
@@ -161,13 +161,13 @@ export type View = {
   palette: PaletteId
   closeToTray: boolean
   version: string
-  /** The commit this build came from, `-dirty` when the tree was modified. */
+  /** contract: The commit this build came from, `-dirty` when the tree was modified. */
   commit: string
   startMinimized: boolean
   autostart: boolean
 }
 
-/** Reference equality for the three-state project configuration pointer. */
+/** contract: Reference equality for the three-state project configuration pointer. */
 export const sameRef = (a: ConfigRef | null | undefined, b: ConfigRef | null | undefined) =>
   a?.kind === b?.kind &&
   (a?.kind === 'user'
@@ -175,7 +175,7 @@ export const sameRef = (a: ConfigRef | null | undefined, b: ConfigRef | null | u
     : a?.kind === 'builtIn' &&
       a.code === (b as Extract<ConfigRef, { kind: 'builtIn' }> | undefined)?.code)
 
-/** Stable identity of a configuration reference, used as a React key. */
+/** contract: Stable identity of a configuration reference, used as a React key. */
 export const refKey = (ref: ConfigRef | null | undefined) =>
   ref ? (ref.kind === 'user' ? `user:${ref.id}` : `builtIn:${ref.code}`) : 'default'
 
@@ -215,13 +215,13 @@ export const api = {
     }),
   deleteProject: (id: string) => invoke<View>('delete_project', { id }),
   /**
-   * What saving or launching would say about this startup file, asked while the
+   * contract: What saving or launching would say about this startup file, asked while the
    * form is still open: a path that cannot be saved, or a script that reads a
    * variable this project does not provide. `null` means nothing to report.
    */
   checkStartupFile: (path: string, exposed: boolean) =>
     invoke<Issue | null>('check_startup_file', { path, exposed }),
-  /** Rewrite the script at `path` and keep the original as `<name>.bak`. */
+  /** contract: Rewrite the script at `path` and keep the original as `<name>.bak`. */
   migrateStartupFile: (path: string) => invoke<null>('migrate_startup_file', { path }),
   createConfiguration: (base: ConfigBase, name: string | null) =>
     invoke<View>('create_configuration', { base, name }),

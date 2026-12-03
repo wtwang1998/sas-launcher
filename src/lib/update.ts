@@ -1,10 +1,10 @@
-/** One downloadable file attached to a release. */
+/** contract: One downloadable file attached to a release. */
 export type Asset = { name: string; url: string; size: number }
 
-/** One published release, as far as the about page cares. */
+/** contract: One published release, as far as the about page cares. */
 export type Release = { tag: string; prerelease: boolean; assets: Asset[] }
 
-/** Where a check landed, including the reasons it can stop early. */
+/** contract: Where a check landed, including the reasons it can stop early. */
 export type UpdateCheck =
   | { kind: 'idle' }
   | { kind: 'checking' }
@@ -14,7 +14,7 @@ export type UpdateCheck =
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
-/** What the shell needs to fetch one asset, and what the row needs to name it. */
+/** contract: What the shell needs to fetch one asset, and what the row needs to name it. */
 export type DownloadRequest = {
   tag: string
   version: string
@@ -23,14 +23,14 @@ export type DownloadRequest = {
   checksumsUrl: string
 }
 
-/** The download the shell is running, as the about row shows it. */
+/** contract: The download the shell is running, as the about row shows it. */
 export type UpdateTask =
   | { kind: 'idle' }
   | { kind: 'downloading'; tag: string; version: string; done: number; total: number }
   | { kind: 'ready'; tag: string; version: string; total: number }
   | { kind: 'failed'; code: string; detail?: string }
 
-/** The event the shell emits every time the download moves. */
+/** contract: The event the shell emits every time the download moves. */
 export const UPDATE_EVENT = 'update-state'
 
 function isCount(value: unknown): value is number {
@@ -42,11 +42,11 @@ function isText(value: unknown): value is string {
 }
 
 /**
- * Reads one `update-state` payload. Anything that does not describe a real
+ * contract: Reads one `update-state` payload. Anything that does not describe a real
  * download is dropped rather than rendered as a half-empty row.
  */
 /**
- * Tells a refused second download apart from a real failure: the row already
+ * contract: Tells a refused second download apart from a real failure: the row already
  * shows the running download and must keep it.
  */
 export function isUpdateBusy(value: unknown): boolean {
@@ -82,16 +82,16 @@ export function asUpdateTask(value: unknown): UpdateTask | null {
 const RELEASES = 'https://api.github.com/repos/wtwang1998/sas-launcher/releases?per_page=10'
 const TIMEOUT_MS = 30_000
 
-/** What the release workflow attaches besides the installer itself. */
+/** contract: What the release workflow attaches besides the installer itself. */
 const SETUP_SUFFIX = '-Setup.exe'
 const CHECKSUMS_NAME = 'SHA256SUMS.txt'
 
-/** `v0.4.0-rc.1` is release `0.4.0-rc.1`; the tag prefix is not part of the version. */
+/** contract: `v0.4.0-rc.1` is release `0.4.0-rc.1`; the tag prefix is not part of the version. */
 export function bareVersion(tag: string) {
   return tag.trim().replace(/^v/i, '')
 }
 
-/** Splits `v1.2.3-rc.1` into its numbers and its pre-release tail. */
+/** contract: Splits `v1.2.3-rc.1` into its numbers and its pre-release tail. */
 function splitVersion(version: string) {
   const bare = bareVersion(version)
   const dash = bare.indexOf('-')
@@ -118,7 +118,7 @@ function comparePre(left: string, right: string) {
   return 0
 }
 
-/** `v0.3.10` sorts above `v0.3.9`, and a pre-release below its own release. */
+/** contract: `v0.3.10` sorts above `v0.3.9`, and a pre-release below its own release. */
 export function compareVersions(left: string, right: string) {
   const a = splitVersion(left)
   const b = splitVersion(right)
@@ -131,7 +131,7 @@ export function compareVersions(left: string, right: string) {
   return comparePre(a.pre, b.pre)
 }
 
-/** The assets on one release entry, with the fields the page needs and no others. */
+/** contract: The assets on one release entry, with the fields the page needs and no others. */
 function parseAssets(value: unknown): Asset[] {
   if (!Array.isArray(value)) return []
   const assets: Asset[] = []
@@ -145,7 +145,7 @@ function parseAssets(value: unknown): Asset[] {
   return assets
 }
 
-/** The releases the API lists, minus the drafts only a maintainer can see. */
+/** contract: The releases the API lists, minus the drafts only a maintainer can see. */
 export function parseReleases(body: unknown): Release[] | null {
   if (!Array.isArray(body)) return null
   const releases: Release[] = []
@@ -163,7 +163,7 @@ export function parseReleases(body: unknown): Release[] | null {
 }
 
 /**
- * The installer and the checksum file the release workflow attaches. A release
+ * why: The installer and the checksum file the release workflow attaches. A release
  * that carries neither cannot be installed from inside the app, so the page
  * falls back to the release link instead.
  */
@@ -174,7 +174,7 @@ export function installerAssets(release: Release) {
   return { setup, checksums }
 }
 
-/** The highest listed release that is newer than the one running. */
+/** contract: The highest listed release that is newer than the one running. */
 export function newestRelease(releases: Release[], current: string): Release | null {
   let newest: Release | null = null
   for (const release of releases) {
@@ -185,7 +185,7 @@ export function newestRelease(releases: Release[], current: string): Release | n
 }
 
 /**
- * One unauthenticated request to the releases list. Its rate limit is sixty an
+ * why: One unauthenticated request to the releases list. Its rate limit is sixty an
  * hour per origin address, so this only ever runs on a click, never on a timer.
  */
 export async function checkForUpdate(

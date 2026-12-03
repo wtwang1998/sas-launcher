@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** A releases response, as the page would receive it from GitHub. */
+/** contract: A releases response, as the page would receive it from GitHub. */
 const releases = (body: unknown) => {
   return async () =>
     ({
@@ -113,7 +113,7 @@ it('a_check_that_cannot_reach_github_says_why_and_keeps_the_button', async () =>
   expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled()
 })
 
-/** The two assets the release workflow attaches to a publishable release. */
+/** contract: The two assets the release workflow attaches to a publishable release. */
 const installer = {
   name: 'SAS-Launcher-0.4.0-x64-Setup.exe',
   browser_download_url:
@@ -131,7 +131,7 @@ const release = (assets: unknown[]) => [
   { tag_name: 'v0.4.0', draft: false, prerelease: false, assets },
 ]
 
-/** The shell reports what the download is doing through one event. */
+/** contract: The shell reports what the download is doing through one event. */
 async function report(detail: unknown) {
   await act(async () => {
     document.dispatchEvent(new CustomEvent('update-state', { detail }))

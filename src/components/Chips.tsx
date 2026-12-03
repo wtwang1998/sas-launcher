@@ -2,7 +2,7 @@ import type { Config } from '../api'
 import { localeLanguageName } from '../lib/config'
 import { useI18n } from '../i18n/provider'
 
-/** Region (as a language name), encoding, and whether the configuration carries a settings snapshot. */
+/** contract: Region (as a language name), encoding, and whether the configuration carries a settings snapshot. */
 export function Chips({ config }: { config: Config }) {
   const { language, t } = useI18n()
   const region = localeLanguageName(language, config.locale)

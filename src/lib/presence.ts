@@ -4,7 +4,7 @@ import { MOTION, MOTION_FALLBACK_MS, prefersReducedMotion } from './motion'
 export type PresencePhase = 'closed' | 'opening' | 'open' | 'closing'
 
 /**
- * 让“正在消失”也能被看见的相位机：open 变 false 后先停在 closing，等动画
+ * contract: 让“正在消失”也能被看见的相位机：open 变 false 后先停在 closing，等动画
  * 播完（transitionend / animationend 或兜底定时器）才真正 closed。
  *
  * 知道进去与出来的壳都用它：可折叠表单、对话框、模态层都是同一套时序。
@@ -45,12 +45,12 @@ export function usePresence(open: boolean, duration: number = MOTION.dialog) {
   return { phase, mounted: phase !== 'closed', closing: phase === 'closing', finish }
 }
 
-/** 列表行的进入/离开状态；离开的行由调用方保留一小段时间再摘掉。 */
+/** contract: 列表行的进入/离开状态；离开的行由调用方保留一小段时间再摘掉。 */
 export type RowState = 'enter' | 'stable' | 'exit'
 export type PresenceRow<T> = { item: T; state: RowState }
 
 /**
- * 保留刚刚消失的行，让它们能播完退场动画；新出现的行标成 enter。
+ * contract: 保留刚刚消失的行，让它们能播完退场动画；新出现的行标成 enter。
  * 首屏不播进入动画：一屏本来就在的东西不该一起往上飘。
  */
 export function usePresenceRows<T extends { id: string }>(
@@ -101,7 +101,7 @@ export function usePresenceRows<T extends { id: string }>(
 }
 
 /**
- * 会话从一个分组搬到另一个分组时，旧分组先看见「行消失」、新分组再看见「行
+ * contract: 会话从一个分组搬到另一个分组时，旧分组先看见「行消失」、新分组再看见「行
  * 出现」，同一条记录会在两段里各画一次。退场行只要另一段已经有同一个 id 就
  * 直接摘掉：搬家不是离开，不该播退场动画。
  */

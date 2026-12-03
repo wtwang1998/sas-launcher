@@ -1,6 +1,6 @@
 import type { MessageKey } from './en'
 
-/** Korean. A key missing here renders in English instead of blank. */
+/** contract: Korean. A key missing here renders in English instead of blank. */
 export const messages: Partial<Record<MessageKey, string>> = {
   'app.title': 'SAS Launcher',
   'app.navigation': '기본 탐색',

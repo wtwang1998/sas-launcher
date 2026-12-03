@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { Tooltip } from './Tooltip'
 
 /**
- * jsdom 没有布局：`getBoundingClientRect` 全是 0，量不到像素。所以这里只锁
+ * why: jsdom 没有布局：`getBoundingClientRect` 全是 0，量不到像素。所以这里只锁
  * 「看得见什么」——气泡何时出现、出现在哪棵树、读屏拿到什么；落点算术在
  * `src/lib/tooltip.test.ts` 用手算数字锁。
  */

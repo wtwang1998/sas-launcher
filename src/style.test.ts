@@ -4,7 +4,7 @@ import { PALETTES, SURFACE_TOKENS, type AccentPair } from './lib/palette-data'
 import css from './style.css?raw'
 
 /**
- * 规则里的声明块，用来守住“只能靠手工验”的那几条样式契约。
+ * contract: 规则里的声明块，用来守住“只能靠手工验”的那几条样式契约。
  * jsdom 不做布局与命中测试，这类回归没有别的办法拦。
  */
 function declarations(selector: string): string {
@@ -16,7 +16,7 @@ function declarations(selector: string): string {
   return css.slice(css.indexOf('{', start) + 1, end)
 }
 
-/** WCAG relative luminance of a `#rrggbb` colour. */
+/** contract: WCAG relative luminance of a `#rrggbb` colour. */
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map(
     (offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255,
@@ -32,13 +32,13 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** 规则块里某条声明的值；块内的注释不该把相邻声明吞掉，所以按 token 找。 */
+/** why: 规则块里某条声明的值；块内的注释不该把相邻声明吞掉，所以按 token 找。 */
 function declared(token: string, selector: string): string | undefined {
   const match = declarations(selector).match(new RegExp(`${token}:\\s*([^;]+);`))
   return match?.[1].trim()
 }
 
-/** Both sides of a `light-dark(a, b)` pair, in scheme order. */
+/** contract: Both sides of a `light-dark(a, b)` pair, in scheme order. */
 function lightDark(token: string, selector: string): AccentPair {
   const hexes = declared(token, selector)?.match(/#[0-9a-f]{6}/gi) ?? []
   if (hexes.length !== 2) throw new Error(`${selector} 缺少 ${token} 的 light-dark() 双值`)
@@ -160,7 +160,7 @@ describe('字段说明卡', () => {
   })
 })
 
-/** 某条 @media 的整个块（含嵌套大括号）。 */
+/** contract: 某条 @media 的整个块（含嵌套大括号）。 */
 function mediaBlock(query: string): string {
   const start = css.indexOf(`@media ${query} {`)
   if (start < 0) throw new Error(`style.css 缺少 @media ${query}`)

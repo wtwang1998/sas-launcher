@@ -1,6 +1,6 @@
 import type { MessageKey } from './en'
 
-/** Spanish copy. Every key is present; the source is English. */
+/** contract: Spanish copy. Every key is present; the source is English. */
 export const messages: Partial<Record<MessageKey, string>> = {
   'app.title': 'SAS Launcher',
   'app.navigation': 'Navegación principal',

@@ -8,7 +8,7 @@ import { NoticeBanner } from './Notice'
 import { NoticeArea } from './NoticeArea'
 
 /**
- * `true` dismisses the dialog; `false` keeps it open, which is what an action
+ * contract: `true` dismisses the dialog; `false` keeps it open, which is what an action
  * that reports into the dialog's own notice needs.
  */
 export type ConfirmAction = () => boolean | Promise<boolean>
@@ -22,7 +22,7 @@ type Request = {
   trigger: HTMLElement | null
 }
 
-/** jsdom does not always implement the native dialog methods; fall back to the attribute. */
+/** contract: jsdom does not always implement the native dialog methods; fall back to the attribute. */
 function showModal(dialog: HTMLDialogElement) {
   try {
     if (typeof dialog.showModal === 'function') {
@@ -47,7 +47,7 @@ function closeModal(dialog: HTMLDialogElement) {
   dialog.removeAttribute('open')
 }
 
-/** Native-<dialog> confirmation, salvaged from v0.1 and hardened for the test renderer. */
+/** contract: Native-<dialog> confirmation, salvaged from v0.1 and hardened for the test renderer. */
 export function useConfirmation({
   t,
   notice,
