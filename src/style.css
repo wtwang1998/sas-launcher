@@ -61,8 +61,9 @@
   --mark-front: light-dark(#006dcf, #57a8f2);
   --on-accent: light-dark(#ffffff, #0b1113);
   --on-danger: light-dark(#ffffff, #ffffff);
-  --bubble: light-dark(#2c2f2e, #262a29);
-  --bubble-text: light-dark(#ffffff, #e9ebea);
+  /* 字段说明卡是一张「比纸面亮/暗一档」的浮层：从 --paper 与 --text 派生，
+     暖纸面和纯黑白两档配色不用各写一套，气泡跟着纸面走。 */
+  --tip: color-mix(in srgb, var(--paper) 92%, var(--text));
   --ok-text: light-dark(#166451, #7fd6b4);
   /* Semantic fills are tints of their own ink over --paper, not pinned hexes:
      the hue stays semantic, the lightness follows whichever surface the
@@ -87,7 +88,6 @@
   --shadow-panel: light-dark(#1a39390a, #00000059);
   --shadow-menu: light-dark(#18382c24, #00000066);
   --shadow-dialog: light-dark(#18382c38, #00000099);
-  --shadow-bubble: light-dark(#18382c33, #00000080);
   --backdrop: light-dark(#192a2c65, #000000a6);
 }
 
@@ -1863,19 +1863,30 @@ details[open] .disclosure {
   width: max-content;
   max-width: min(320px, calc(100vw - 24px));
   padding: 9px 12px;
+  border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--bubble);
-  color: var(--bubble-text);
+  background: var(--tip);
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.55;
-  box-shadow: 0 8px 24px var(--shadow-bubble);
+  box-shadow: 0 8px 24px var(--shadow-menu);
   /* 气泡只是说明，不该抢走指针，也不该挡住它解释的控件。 */
   pointer-events: none;
   translate: 0 -3px;
   transition:
     opacity var(--motion-fast) var(--motion-ease),
     translate var(--motion-fast) var(--motion-ease);
+}
+.tooltip-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tooltip-text {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
 }
 @starting-style {
   .tooltip-bubble {

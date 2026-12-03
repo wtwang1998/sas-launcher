@@ -140,6 +140,20 @@ describe('语义底色', () => {
   })
 })
 
+describe('字段说明卡', () => {
+  it('surface_derives_from_the_paper_so_every_palette_repaints_it', () => {
+    // 气泡以前是一块写死的深绿，暖纸面和纯黑白两档配色下都像贴错地方。
+    // 现在它按纸面上一档派生，八档配色一条都不用补。
+    expect(declared('--tip', ':root'), '--tip 应从 --paper 与 --text 派生').toMatch(
+      /^color-mix\(in srgb, var\(--paper\) \d{1,2}%, var\(--text\)\)$/,
+    )
+  })
+
+  it('keeps_no_hardcoded_bubble_colour_behind_it', () => {
+    expect(css).not.toMatch(/--bubble\b/)
+  })
+})
+
 /** 某条 @media 的整个块（含嵌套大括号）。 */
 function mediaBlock(query: string): string {
   const start = css.indexOf(`@media ${query} {`)
