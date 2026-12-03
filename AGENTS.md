@@ -1,104 +1,80 @@
 # AGENTS.md
 
-面向在本仓库工作的 AI 编码 agent；人类文档见 `README.md`。
+For AI coding agents in this repository; humans read `README.md`.
 
-**本文件是常驻上下文，每加一行都会挤掉别的约束的注意力。只写代码与测试表达不了的约束；能由测试锁住的不写在这里。**
+**This file is always-loaded context: every line added here crowds another constraint out of the model's attention. Write only what code and tests cannot express; anything a test can lock does not belong here.**
 
-事实基线：Windows 10/11 x64、SAS Foundation 9.4、Tauri 2 + React 19 + TypeScript(strict) + Rust edition 2024。
-仓库以 **CRLF** 存盘，唯一例外是 cargo 生成的 `src-tauri/Cargo.lock`（`.gitattributes` 把它钉成 LF）；所有格式化工具必须保持 CRLF（见「硬约束」）。
+Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (strict) + Rust edition 2024. Stored as **CRLF**, except cargo's `src-tauri/Cargo.lock` (LF via `.gitattributes`); every formatter must keep CRLF.
 
-## 命令
+## Commands
 
 ```bash
-npm ci                    # 首次安装；用 ci 不用 install，后者会改写 lock
-npm run check             # 全部门禁，约 12 秒 —— 提交前跑这个
-npm run format            # biome format --write + cargo fmt
-npm run lint              # biome lint + knip
-npm run lint:rust         # clippy --all-targets -- -D warnings
-npm run typecheck         # tsc --noEmit
-npm run test              # vitest，约 5 秒
-npm run test:rust         # cargo test，约 1 秒（增量已编译）
-npm run build             # tsc --noEmit + vite build
-npm run version:check -- v0.2.0   # 发布前自查：tag 与三处版本是否一致
-npm run i18n:coverage             # 各语言覆盖率与缺失 key；`-- --update` 接受下降并改基线
+npm ci                    # first install; use ci, not install — install rewrites the lock
+npm run check             # every gate (format, lint, clippy, types, both test suites), ~12s
+npm run test              # vitest, ~5s          npm run test:rust   # cargo test, ~1s incremental
+npm run version:check -- v0.2.0   # pre-release: tag matches all three version fields
+npm run i18n:coverage             # per-language coverage; `-- --update` accepts a drop
 ```
 
-- Rust 与 Node 版本钉死：`rust-toolchain.toml`（1.99.1 + clippy/rustfmt）、`.nvmrc`（24.22.3）、`package.json` 的 `engines`。升级它们是一次独立提交，别顺手改。
-- 只跑一个前端测试：`npm run test -- src/api.test.ts`
-- 只跑一个 Rust 测试：`npm run test:rust -- <测试名>`
-- 所有 `cargo` 命令都要带 `--manifest-path src-tauri/Cargo.toml`：根目录不是 workspace，裸 `cargo` 会失败。
-- `npm run tauri dev` 可以直接跑：它共用真实数据目录（`%LOCALAPPDATA%\com.saslauncher.desktop`）与单实例锁，先关掉已安装版本；首次编译 Rust 依赖 3–10 分钟。`npm run tauri build` **只在用户明确要求时**执行：会写 `src-tauri/target/release/`。
+- Rust and Node are pinned (`rust-toolchain.toml` 1.99.1 + clippy/rustfmt, `.nvmrc` 24.22.3, `engines`); bumping either is its own commit.
+- One test: `npm run test -- src/api.test.ts` or `npm run test:rust -- <name>`. Every `cargo` command needs `--manifest-path src-tauri/Cargo.toml`: the root is not a workspace.
+- `npm run tauri dev` may run as-is: it shares the real data directory (`%LOCALAPPDATA%\com.saslauncher.desktop`) and the single-instance lock, so close an installed build first. `npm run tauri build` **only when explicitly asked** — it writes `src-tauri/target/release/`.
 
-## 目录地图
+## Layout
 
 ```text
-src/                    React 外壳：App.tsx（路由 + 2.8s 轮询）、api.ts（唯一的 invoke 封装）、i18n/（英文事实源 + 八份词典、languages.ts 的每语言常量、不变量测试）
-src/pages/              三个页面；只接收 props 与回调，不 import api
-src/components/         可复用控件：自绘 listbox、确认对话框、表单字段
-src/lib/                纯函数：标签、排序、默认名、argv 引号 —— 必须可表驱动测试
-src/test/               harness.tsx（mockIPC 假后端 + renderApp）、fixtures.ts
-src-tauri/src/          Rust：main.rs 命令层 / store.rs 持久化 / session.rs 会话 / view.rs DTO
-src-tauri/capabilities/ 窗口权限白名单
-src-tauri/windows/      NSIS 安装钩子（preserve-install-location.nsh）
-scripts/                发布版本校验、i18n 覆盖率与 README 结构守卫（Node，配 vitest 表驱动测试）
-docs/images/            README 截图（真机拍摄）
-docs/i18n.md            界面语言与安装器语言的约定、门禁与手工验收清单
-docs/design/            设计说明：为什么这么做，写给以后改这段代码的人
+src/                    React shell: App.tsx (routing + 2.8s poll), api.ts (only invoke wrapper), i18n/, pages/, components/, lib/, test/
+src/lib/                pure functions: labels, sorting, default names, argv quoting — table-testable
+src-tauri/src/          Rust: main.rs commands / store.rs persistence / session.rs / view.rs; capabilities/ and windows/ beside it
+scripts/                version check, i18n coverage, README and comment guards (Node + vitest)
+docs/                   images/ screenshots, i18n.md language rules, design/ notes on why it is this way
 ```
 
-## 硬约束（违反后测试照样绿）
+## Hard constraints (violations leave the tests green)
 
-| 禁止 | 为什么 |
+| Forbidden | Why |
 |---|---|
-| 内联 style（`style={{…}}`） | CSP 是 `style-src 'self'`，打包后静默失效；改 `src/style.css` |
-| `std::fs::canonicalize` 写进 cfg | 会带 `\\?\` 前缀，SAS 打不开；用 `dunce::canonicalize` |
-| 把 NSIS 语言名写成 Tauri 没有译文的 | 构建照绿，安装器界面显示裸 `$(createDesktop)` 之类；只能取 Tauri 2.12 自带译文的 23 个，`src/lib/installer.test.ts` 会拦 |
-| 把 `preserve-install-location.nsh` 存成带 BOM 或非 UTF-8 | makensis 以 `-INPUTCHARSET UTF8` 读它，BOM/GBK 让中文乱码 |
-| 在安装钩子里用 `LangString` | 宏在 Section 内展开，makensis 报 `command LangString not valid in Section`；钩子文案只能运行时按 `$LANGUAGE` 选，英文兜底 |
-| 改 Rust DTO 不同步 `src/api.ts` | 契约测试只校验命令名与参数键，字段漂移无人拦 |
-| `src/pages/` 里 import `api` | 页面必须能在假后端下渲染 |
-| 改 `identifier` / `installerHooks` / NSIS 安装范围 | 会孤立用户数据与升级路径 |
-| 真实启动 SAS、动真实应用数据目录 | 测试一律 `tempfile` 临时目录；真实数据在 `%LOCALAPPDATA%\com.saslauncher.desktop` |
-| 引 UI 库或设计系统 | 只用 `src/style.css` + `lucide-react` |
-| 在 `capabilities/default.json` 加宽泛权限 | 只加当前功能必需的；不开 `fs`/`shell` 通配 |
-| 让格式化改掉 CRLF | `biome.json` 的 `lineEnding: "crlf"` 与 `rustfmt.toml` 的 `newline_style = "Windows"` 不得改 |
-| 把 `profbak` / `folder` / `gng` / `parms` 加进 profile 白名单 | 前三个是 SAS 的回退副本与 ASSIST、Graph-N-Go 产品资源，`parms` 是别台机器写的 ASSIST 参数，都不是用户偏好；`profile.rs` 的注释写着排除理由 |
+| inline style (`style={{…}}`) | the CSP is `style-src 'self'`; it fails silently once packaged — use `src/style.css` |
+| `std::fs::canonicalize` written into a cfg | it prefixes `\\?\`, which SAS cannot open; use `dunce::canonicalize` |
+| an NSIS language name Tauri has no translation for | the build stays green and the installer shows raw `$(createDesktop)`; only the 23 names Tauri 2.12 ships are allowed (`src/lib/installer.test.ts` guards it) |
+| storing `preserve-install-location.nsh` with a BOM or as non-UTF-8 | makensis reads it with `-INPUTCHARSET UTF8`; BOM or GBK garbles the Chinese |
+| `LangString` inside the install hook | the macro expands inside a Section and makensis errors; the hook picks copy from `$LANGUAGE` at run time, English as fallback |
+| changing a Rust DTO without `src/api.ts` | the contract test checks command names and argument keys only; field drift is unguarded |
+| importing `api` from `src/pages/` | pages must render against the fake backend |
+| changing `identifier` / `installerHooks` / the NSIS install scope | it strands user data and the upgrade path |
+| launching a real SAS or touching the real data directory | tests always use a `tempfile` directory; real data lives in `%LOCALAPPDATA%\com.saslauncher.desktop` |
+| adding a UI library or design system | `src/style.css` + `lucide-react` only |
+| widening `capabilities/default.json` | add only what the feature needs; never `fs`/`shell` globs |
+| letting a formatter change CRLF | `lineEnding: "crlf"` in `biome.json`, `newline_style = "Windows"` in `rustfmt.toml` |
+| adding `profbak` / `folder` / `gng` / `parms` to the profile allowlist | the first three are SAS fallback copies and ASSIST / Graph-N-Go assets, `parms` is another machine's ASSIST parameters; none is a user preference, and `profile.rs` carries the reasoning |
 
-已被测试锁死、无需在此重复：薄壳 cfg 恰好 3 行、启动参数顺序与 `-ENCODING`/`-LOCALE` 缺席、profile 白名单 4 个文件且分界面/环境/模板三层、项目偏好快照保留 2 版、诊断保留 20 条、运行中与待保存的设置会话不可被清空、Rust 发出的每个 issue 码都有八语文案且没有无人发出的码、词典无未知/未用 key、译文占位符与英文源一致、各语言覆盖率不低于 `src/i18n/coverage-baseline.json`、八份 README 的结构、块形状与切换器一致。
+Already locked by tests, so not repeated here: the thin-shell cfg is exactly 3 lines, argument order and the absence of `-ENCODING`/`-LOCALE`, the 4-file profile allowlist across three layers, project preference snapshots keep 2 versions, diagnostics keep 20 entries, running and unsaved settings sessions cannot be cleared, every issue code Rust emits has copy in all eight languages and none is unreachable, no unknown or unused dictionary keys, placeholders match the English source, coverage never drops below `src/i18n/coverage-baseline.json`, and the eight READMEs keep one structure, block shape and switcher.
 
-## 测试
+## Tests
 
-- 五条缝：纯函数（表驱动）/ 页面（RTL + `mockIPC`，只断言看见什么、提交什么）/ IPC 契约（`api.test.ts`）/ Rust（`#[cfg(test)] mod tests`）/ 发布 guard（`scripts/*.test.mjs`）。
-- 新行为先写失败测试再实现。**不要**为测试引入 trait 或 mock 文件系统：现有测试直接建 `tempfile::tempdir()`，用真实文件与真实 `powershell.exe` 子进程。
-- 能走到 `launch` 的测试必须用 `app_with_install(temp, &exe)` 钉住 exe：没钉时 `App::new` 会回退到 `discovery::find_installed()`，在真机上启动真正的 SAS。helper 里的断言会在路径跑出临时目录时当场 panic。
-- 样式、纯配置、文档改动不写测试。
-- 真实 SAS 启动、安装包、视觉：**命令全绿不等于完成**，必须在真机手工走一遍，并在答复里说明跑了什么、结果如何。
-- 不要假定 clippy 警告或测试失败是既有的；先确认再下结论。
-- 注释只写理由、测试锁不住的约束或指针；代码已经说过的（字形、类名、字段含义）不写第二遍。字形与失效引用由 `scripts/comments.test.mjs` 拦，其余靠评审——判据与撤销条件见 `docs/design/comment-policy.md`。
+- Five seams: pure functions (table-driven) / pages (RTL + `mockIPC`, asserting only what is seen and submitted) / the IPC contract (`api.test.ts`) / Rust (`#[cfg(test)] mod tests`) / release guards (`scripts/*.test.mjs`). Styling, pure configuration and documentation changes get no test.
+- New behaviour starts as a failing test. **Never** add a trait or a mock filesystem: tests build a real `tempfile::tempdir()` and spawn a real `powershell.exe`.
+- A test that can reach `launch` must pin the exe with `app_with_install(temp, &exe)`, or `App::new` falls back to `discovery::find_installed()` and starts the real SAS; the helper asserts the path stays inside the temp directory.
+- A real SAS launch, the installer, visuals: **green commands are not done**. Walk it on a real machine and report what you ran and what happened. Do not assume a clippy warning or a failing test is pre-existing; confirm before concluding.
+- Comments carry the reason, a constraint no test can hold, or a pointer — never a restatement of what the code already says. `scripts/comments.test.mjs` fails on glyphs, dead references and Chinese prose; the reasoning and its withdrawal condition live in `docs/design/comment-policy.md`. Comments and test titles are English; design notes are Chinese with one `> Summary:` line in English.
 
-## 提交
+## Commits
 
-- conventional commits，英文祈使句；`body-max-line-length` 为 100，commitlint 会拦。
-- 一次逻辑变更一次 commit；格式化与行为改动分开提交。
-- 不加 AI 署名或 `Co-authored-by` trailer。
-- 设计说明放 `docs/design/`，写给以后改这段代码的人；实施计划、评审记录是过程产物，只放 `.agents/`（已在 `.gitignore`），别提交进仓库。
-- 八份 README（`README.md` 与 `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`）的结构由 `npm run check`（`scripts/readme-languages.test.mjs`）守：顶部居中块逐项一致（横版 LOGO 的浅/深两版、380px 内的一句话、5 枚徽章、八项切换器）、各节的块形状与标题逐字一致（段落/列表/表格/引用/代码块/截图 的种类与顺序）、代码块逐字一致。改散文时同批更新受影响的语言；冲突以 `README.md` 为准。
-- commitlint 现在也在 CI 里跑：本地钩子被绕过（见 Known gaps 的 MSYS 条目）不等于通过。
+- Conventional commits, English imperative; `body-max-line-length` is 100 and commitlint enforces it. No AI attribution, no `Co-authored-by` trailer. One logical change per commit; formatting and behaviour stay separate. commitlint runs in CI too, so bypassing the local hook (see Known gaps) is not a pass.
+- Design notes go to `docs/design/`, written for whoever changes that code later; plans and review notes are process artefacts and stay in `.agents/` (gitignored).
+- The eight READMEs (`README.md` plus `.zh-CN`/`.zh-Hant`/`.ja`/`.ko`/`.de`/`.fr`/`.es`) are guarded by `scripts/readme-languages.test.mjs`: identical top block (both logo variants, one line under 380px, 5 shields, 8-way switcher), identical section block shapes, identical code blocks. Edit prose in the same batch; the English file wins conflicts.
 
 ## CI
 
-- 三个 job，名字被分支保护引用，改名等于关掉保护：`web`（biome / knip / tsc / vitest / vite build）、`rust`（cargo fmt / clippy / cargo test / `Cargo.lock` 与清单一致）、`commitlint`（PR 标题 + 提交范围）。
-- 本地复现 web：`npm run format:check:web && npm run lint && npm run typecheck && npm run test && npm run build`；复现 rust：`npm run format:check:rust && npm run lint:rust && npm run test:rust`。
-- 不许用 `[skip ci]`、不许合并不等检查、不许为了变绿改 job 名或删 step。
-- 发布：推 `v<version>` tag；tag 必须与 `package.json` / `Cargo.toml` / `tauri.conf.json` 完全一致，否则 `Release` 直接失败；产物是 draft release 里的未签名安装包，人审后手动发布。
+- Three jobs, names referenced by branch protection, so renaming one disables it: `web` (biome / knip / tsc / vitest / vite build), `rust` (cargo fmt / clippy / cargo test / doc links / `Cargo.lock` matches the manifest), `commitlint` (PR title + commit range).
+- Reproduce web: `npm run format:check:web && npm run lint && npm run typecheck && npm run test && npm run build`; rust: `npm run format:check:rust && npm run lint:rust && npm run test:rust && cargo doc --no-deps --manifest-path src-tauri/Cargo.toml`.
+- No `[skip ci]`, no merging past a failing check, and never rename a job or delete a step to go green. Release: push a `v<version>` tag matching `package.json`, `Cargo.toml` and `tauri.conf.json`, or `Release` fails; artifacts are unsigned installers in a draft release, published by hand after review.
 
-## Known gaps（是现状，不是范例）
+## Known gaps (current state, not an example)
 
-| 现象 | 处理 |
-|---|---|
-| `unexpected` 有文案但无生产者 | 它是前端未知码的兜底标题（`src/i18n/index.ts`），有意保留，别删 |
-| 默认配置名生成在 `configuration.rs` 与 `src/lib/config.ts` 各一份 | 文案模板已统一到 `shared/labels.json`（Rust `include_str!`、前端 import），但两份实现仍在；前端的 `defaultConfigName` 没有 UI 调用，改逻辑仍要同时改两处 |
-| `biome.json` 关掉了 `noDescendingSpecificity`、`src/style.css` 上的 `noImportantStyles` 与 4 个文件上的 4 条 a11y 规则 | 前两者修需人工验视觉，a11y 四条需人工验键盘，原因见 `overrides`；`!important` 只用于减弱动效那一块 |
-| MSYS 下 git 直接 exec husky 钩子报 Permission denied | 用 `git -c core.hooksPath=` 提交，再手动 `npx commitlint --from HEAD~1 --to HEAD` |
+- `unexpected` has copy but no producer: it is the fallback title for unknown frontend codes (`src/i18n/index.ts`); on purpose, do not delete.
+- Default config names are generated in both `configuration.rs` and `src/lib/config.ts`: the template is unified in `shared/labels.json`, but two implementations remain; the frontend `defaultConfigName` has no caller.
+- `biome.json` disables `noDescendingSpecificity`, `noImportantStyles` on `src/style.css`, and 4 a11y rules on 4 files: the first two need a human on the visuals, the a11y four a human on the keyboard; reasons sit in `overrides`, and `!important` only covers the reduced-motion block.
+- Under MSYS, git cannot exec the husky hook: commit with `git -c core.hooksPath=` then run `npx commitlint --from HEAD~1 --to HEAD`.
 
-代码与测试是唯一事实源：本文件与代码冲突时，先改本文件。
+Code and tests are the single source of truth: when this file disagrees with them, fix this file first.
