@@ -769,6 +769,12 @@ fn open_url(url: &str) -> Result<(), Issue> {
 
 /// A release page for one tag. Only the tag reaches the URL, so it is validated
 /// here: a renderer that could pass a path could pass a whole URL.
+/// The release list, for the one case with no tag to point at: a check that
+/// could not read the manifest still has to leave the user a way to the page.
+fn releases_url() -> String {
+    format!("{HOME_PAGE}/releases")
+}
+
 fn release_url(tag: &str) -> Result<String, Issue> {
     let valid = !tag.is_empty()
         && tag.len() <= 32
@@ -1497,6 +1503,19 @@ async fn open_release(tag: String) -> Result<(), Issue> {
     open_url(&release_url(&tag)?)
 }
 
+#[tauri::command]
+async fn open_releases() -> Result<(), Issue> {
+    open_url(&releases_url())
+}
+
+/// Runs the blocking fetch off the async runtime: a slow host must not stall it.
+#[tauri::command]
+async fn release_manifest() -> Result<String, Issue> {
+    tauri::async_runtime::spawn_blocking(update::fetch_manifest)
+        .await
+        .map_err(|error| Issue::with_detail("updateMetadata", error))?
+}
+
 /// The app data folder every command that stores something works from.
 fn data_root(app: &AppHandle) -> Result<PathBuf, Issue> {
     app.path()
@@ -1777,6 +1796,8 @@ fn main() {
             open_repository,
             open_issues,
             open_release,
+            open_releases,
+            release_manifest,
             start_update_download,
             cancel_update_download,
             install_update,
@@ -3060,6 +3081,14 @@ mod tests {
         assert_eq!(stored.name, "P", "the rename is rolled back too");
         assert_eq!(stored.profile.as_ref().unwrap().revision, original);
         drop(locked);
+    }
+
+    #[test]
+    fn the_release_list_is_the_page_a_failed_check_opens() {
+        assert_eq!(
+            releases_url(),
+            "https://github.com/wtwang1998/sas-launcher/releases"
+        );
     }
 
     #[test]

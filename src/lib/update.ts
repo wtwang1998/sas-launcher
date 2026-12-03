@@ -1,18 +1,19 @@
-/** contract: One downloadable file attached to a release. */
-export type Asset = { name: string; url: string; size: number }
+/** contract: The static manifest the release workflow attaches beside the installer. */
+export type Manifest = {
+  tag: string
+  version: string
+  asset: string
+  sha256: string
+  size: number
+}
 
-/** contract: One published release, as far as the about page cares. */
-export type Release = { tag: string; prerelease: boolean; assets: Asset[] }
-
-/** contract: Where a check landed, including the reasons it can stop early. */
+/** contract: Where a check landed, including the code it stops with. */
 export type UpdateCheck =
   | { kind: 'idle' }
   | { kind: 'checking' }
   | { kind: 'latest' }
-  | { kind: 'available'; tag: string; prerelease: boolean; assets: Asset[] }
-  | { kind: 'failed'; reason: 'timeout' | 'offline' | 'rateLimited' | 'unreadable' }
-
-export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
+  | { kind: 'available'; manifest: Manifest }
+  | { kind: 'failed'; code: string }
 
 /** contract: What the shell needs to fetch one asset, and what the row needs to name it. */
 export type DownloadRequest = {
@@ -33,6 +34,13 @@ export type UpdateTask =
 /** contract: The event the shell emits every time the download moves. */
 export const UPDATE_EVENT = 'update-state'
 
+/** contract: Where every release asset of this repository is published. */
+const RELEASE_ASSETS = 'https://github.com/wtwang1998/sas-launcher/releases/download'
+
+/** contract: What the release workflow attaches besides the installer itself. */
+const SETUP_SUFFIX = '-Setup.exe'
+const CHECKSUMS_NAME = 'SHA256SUMS.txt'
+
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
@@ -42,10 +50,6 @@ function isText(value: unknown): value is string {
 }
 
 /**
- * contract: Reads one `update-state` payload. Anything that does not describe a real
- * download is dropped rather than rendered as a half-empty row.
- */
-/**
  * contract: Tells a refused second download apart from a real failure: the row already
  * shows the running download and must keep it.
  */
@@ -54,6 +58,10 @@ export function isUpdateBusy(value: unknown): boolean {
   return (value as Record<string, unknown>).code === 'updateBusy'
 }
 
+/**
+ * contract: Reads one `update-state` payload. Anything that does not describe a real
+ * download is dropped rather than rendered as a half-empty row.
+ */
 export function asUpdateTask(value: unknown): UpdateTask | null {
   if (!value || typeof value !== 'object') return null
   const payload = value as Record<string, unknown>
@@ -79,21 +87,9 @@ export function asUpdateTask(value: unknown): UpdateTask | null {
   }
 }
 
-const RELEASES = 'https://api.github.com/repos/wtwang1998/sas-launcher/releases?per_page=10'
-const TIMEOUT_MS = 30_000
-
-/** contract: What the release workflow attaches besides the installer itself. */
-const SETUP_SUFFIX = '-Setup.exe'
-const CHECKSUMS_NAME = 'SHA256SUMS.txt'
-
-/** contract: `v0.4.0-rc.1` is release `0.4.0-rc.1`; the tag prefix is not part of the version. */
-export function bareVersion(tag: string) {
-  return tag.trim().replace(/^v/i, '')
-}
-
 /** contract: Splits `v1.2.3-rc.1` into its numbers and its pre-release tail. */
 function splitVersion(version: string) {
-  const bare = bareVersion(version)
+  const bare = version.trim().replace(/^v/i, '')
   const dash = bare.indexOf('-')
   const core = dash === -1 ? bare : bare.slice(0, dash)
   const pre = dash === -1 ? '' : bare.slice(dash + 1)
@@ -131,94 +127,51 @@ export function compareVersions(left: string, right: string) {
   return comparePre(a.pre, b.pre)
 }
 
-/** contract: The assets on one release entry, with the fields the page needs and no others. */
-function parseAssets(value: unknown): Asset[] {
-  if (!Array.isArray(value)) return []
-  const assets: Asset[] = []
-  for (const entry of value) {
-    if (!entry || typeof entry !== 'object') continue
-    const record = entry as Record<string, unknown>
-    if (typeof record.name !== 'string' || typeof record.browser_download_url !== 'string') continue
-    const size = typeof record.size === 'number' && record.size > 0 ? record.size : 0
-    assets.push({ name: record.name, url: record.browser_download_url, size })
-  }
-  return assets
-}
-
-/** contract: The releases the API lists, minus the drafts only a maintainer can see. */
-export function parseReleases(body: unknown): Release[] | null {
-  if (!Array.isArray(body)) return null
-  const releases: Release[] = []
-  for (const entry of body) {
-    if (!entry || typeof entry !== 'object') continue
-    const record = entry as Record<string, unknown>
-    if (record.draft === true || typeof record.tag_name !== 'string') continue
-    releases.push({
-      tag: record.tag_name,
-      prerelease: record.prerelease === true,
-      assets: parseAssets(record.assets),
-    })
-  }
-  return releases
-}
-
 /**
- * why: The installer and the checksum file the release workflow attaches. A release
- * that carries neither cannot be installed from inside the app, so the page
- * falls back to the release link instead.
+ * contract: The manifest fields the page can rely on. A field the release workflow
+ * could not have written, such as a hash that is not 64 hex digits, is not an update:
+ * the row falls back to the release page instead of downloading the wrong file.
  */
-export function installerAssets(release: Release) {
-  const setup = release.assets.find((asset) => asset.name.endsWith(SETUP_SUFFIX))
-  const checksums = release.assets.find((asset) => asset.name === CHECKSUMS_NAME)
-  if (!setup || !checksums) return null
-  return { setup, checksums }
-}
-
-/** contract: The highest listed release that is newer than the one running. */
-export function newestRelease(releases: Release[], current: string): Release | null {
-  let newest: Release | null = null
-  for (const release of releases) {
-    if (compareVersions(release.tag, current) <= 0) continue
-    if (!newest || compareVersions(release.tag, newest.tag) > 0) newest = release
-  }
-  return newest
-}
-
-/**
- * why: One unauthenticated request to the releases list. Its rate limit is sixty an
- * hour per origin address, so this only ever runs on a click, never on a timer.
- */
-export async function checkForUpdate(
-  current: string,
-  fetcher: Fetch = (url, init) => fetch(url, init),
-  timeout = TIMEOUT_MS,
-): Promise<UpdateCheck> {
-  const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), timeout)
+export function parseManifest(text: string): Manifest | null {
+  let body: unknown
   try {
-    const response = await fetcher(RELEASES, {
-      signal: abort.signal,
-      headers: { accept: 'application/vnd.github+json' },
-    })
-    if (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0') {
-      return { kind: 'failed', reason: 'rateLimited' }
-    }
-    if (!response.ok) return { kind: 'failed', reason: 'unreadable' }
-    let body: unknown
-    try {
-      body = await response.json()
-    } catch {
-      return { kind: 'failed', reason: 'unreadable' }
-    }
-    const releases = parseReleases(body)
-    if (!releases) return { kind: 'failed', reason: 'unreadable' }
-    const newest = newestRelease(releases, current)
-    return newest ? { kind: 'available', ...newest } : { kind: 'latest' }
-  } catch (error) {
-    const name =
-      error && typeof error === 'object' && 'name' in error ? String(error.name) : 'unknown'
-    return { kind: 'failed', reason: name === 'AbortError' ? 'timeout' : 'offline' }
-  } finally {
-    clearTimeout(timer)
+    body = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!body || typeof body !== 'object') return null
+  const record = body as Record<string, unknown>
+  const { tag, version, asset, sha256, size } = record
+  if (!isText(tag) || !isText(version) || !isText(asset) || !isText(sha256)) return null
+  if (tag !== `v${version}`) return null
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) return null
+  if (!asset.endsWith(SETUP_SUFFIX)) return null
+  if (!/^[0-9a-f]{64}$/i.test(sha256)) return null
+  if (!isCount(size) || size <= 0) return null
+  return { tag, version, asset, sha256: sha256.toLowerCase(), size }
+}
+
+/**
+ * contract: One read of the manifest, compared with the version that is running.
+ * `releases/latest` only ever points at a published release, so a pre-release is
+ * never offered as an update here.
+ */
+export function checkManifest(current: string, text: string): UpdateCheck {
+  const manifest = parseManifest(text)
+  if (!manifest) return { kind: 'failed', code: 'updateMetadata' }
+  return compareVersions(manifest.tag, current) > 0
+    ? { kind: 'available', manifest }
+    : { kind: 'latest' }
+}
+
+/** contract: The two files the shell downloads for one manifest. */
+export function downloadRequest(manifest: Manifest): DownloadRequest {
+  const base = `${RELEASE_ASSETS}/${manifest.tag}`
+  return {
+    tag: manifest.tag,
+    version: manifest.version,
+    url: `${base}/${manifest.asset}`,
+    size: manifest.size,
+    checksumsUrl: `${base}/${CHECKSUMS_NAME}`,
   }
 }

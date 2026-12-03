@@ -209,6 +209,32 @@ pub enum Progress {
 /// The event name the about page subscribes to.
 pub const EVENT: &str = "update-state";
 
+/// Where the release workflow publishes the manifest every check reads. The URL
+/// is pinned here rather than taken from the page: the webview may ask for this
+/// one file and nothing else, so a compromised renderer cannot borrow the
+/// command to reach another host.
+pub const MANIFEST_URL: &str =
+    "https://github.com/wtwang1998/sas-launcher/releases/latest/download/latest.json";
+
+/// Reads the static manifest. This is a release asset on the download host, not
+/// an `api.github.com` request, so a check costs nothing against the REST quota
+/// that sixty requests an hour share between every unauthenticated user of one
+/// address.
+pub fn fetch_manifest() -> Result<String, Issue> {
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        // A small JSON over a slow link, not an installer.
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|error| Issue::with_detail("updateMetadata", error))?;
+    client
+        .get(MANIFEST_URL)
+        .send()
+        .and_then(reqwest::blocking::Response::error_for_status)
+        .and_then(reqwest::blocking::Response::text)
+        .map_err(|error| Issue::with_detail("updateMetadata", error))
+}
+
 /// One download, already picked from the release assets by the about page.
 pub struct Request {
     pub tag: String,
@@ -618,6 +644,12 @@ mod tests {
         assert!(!download_allowed("file:///C:/a.exe"));
         assert!(!download_allowed("not a url"));
         assert!(!download_allowed(""));
+    }
+
+    #[test]
+    fn the_manifest_is_one_pinned_asset_of_this_repository() {
+        assert!(MANIFEST_URL.starts_with("https://github.com/wtwang1998/sas-launcher/"));
+        assert!(MANIFEST_URL.ends_with("/releases/latest/download/latest.json"));
     }
 
     #[test]

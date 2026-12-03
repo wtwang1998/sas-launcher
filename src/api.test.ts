@@ -206,6 +206,13 @@ it('commands_match_the_rust_handler_names', async () => {
       cmd: 'open_release',
       args: { tag: 'v0.4.0' },
     },
+    { name: 'openReleases', run: () => api.openReleases(), cmd: 'open_releases', args: {} },
+    {
+      name: 'releaseManifest',
+      run: () => api.releaseManifest(),
+      cmd: 'release_manifest',
+      args: {},
+    },
     {
       name: 'startUpdateDownload',
       run: () =>
@@ -273,6 +280,8 @@ it('commands_match_the_rust_handler_names', async () => {
     'openRepository',
     'openIssues',
     'openRelease',
+    'openReleases',
+    'releaseManifest',
     'startUpdateDownload',
     'cancelUpdateDownload',
     'installUpdate',

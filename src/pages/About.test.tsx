@@ -8,16 +8,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** contract: A releases response, as the page would receive it from GitHub. */
-const releases = (body: unknown) => {
-  return async () =>
-    ({
-      ok: true,
-      status: 200,
-      headers: new Headers(),
-      json: async () => body,
-    }) as unknown as Response
-}
+/** contract: The manifest the release workflow attaches, as the page receives it. */
+const manifest = (version: string) =>
+  JSON.stringify({
+    version,
+    tag: `v${version}`,
+    asset: `SAS-Launcher-${version}-x64-Setup.exe`,
+    sha256: '5114e44d5fbfb9d7b4db0f94ed30246d127706fadac25079ff347cf55bd2ef79',
+    size: 52_428_800,
+  })
 
 async function openAbout(user: ReturnType<typeof userEvent.setup>) {
   const navigation = await screen.findByRole('navigation', { name: '主导航' })
@@ -63,8 +62,9 @@ it('a_link_that_will_not_open_says_so_where_it_was_clicked', async () => {
 
 it('a_check_names_a_newer_release_and_opens_its_page', async () => {
   const user = userEvent.setup()
-  vi.stubGlobal('fetch', releases([{ tag_name: 'v0.4.0', draft: false, prerelease: false }]))
-  const { backend } = renderApp(makeView({ version: '0.3.0' }))
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.4.0'),
+  })
 
   await openAbout(user)
   await user.click(await screen.findByRole('button', { name: '检查更新' }))
@@ -76,21 +76,11 @@ it('a_check_names_a_newer_release_and_opens_its_page', async () => {
   })
 })
 
-it('a_pre_release_is_named_as_one', async () => {
-  const user = userEvent.setup()
-  vi.stubGlobal('fetch', releases([{ tag_name: 'v0.5.0-rc.1', draft: false, prerelease: true }]))
-  renderApp(makeView({ version: '0.3.0' }))
-
-  await openAbout(user)
-  await user.click(await screen.findByRole('button', { name: '检查更新' }))
-
-  expect(await screen.findByText('有预发布版 v0.5.0-rc.1。')).toBeInTheDocument()
-})
-
 it('a_check_that_finds_nothing_new_says_so', async () => {
   const user = userEvent.setup()
-  vi.stubGlobal('fetch', releases([{ tag_name: 'v0.3.0', draft: false, prerelease: true }]))
-  renderApp(makeView({ version: '0.3.0' }))
+  renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.3.0'),
+  })
 
   await openAbout(user)
   await user.click(await screen.findByRole('button', { name: '检查更新' }))
@@ -99,49 +89,26 @@ it('a_check_that_finds_nothing_new_says_so', async () => {
   expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled()
 })
 
-it('a_check_that_cannot_reach_github_says_why_and_keeps_the_button', async () => {
+it('a_check_that_cannot_read_the_manifest_keeps_the_release_page', async () => {
   const user = userEvent.setup()
-  vi.stubGlobal('fetch', async () => {
-    throw new TypeError('Failed to fetch')
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => Promise.reject({ code: 'updateMetadata', detail: '404' }),
   })
-  renderApp(makeView({ version: '0.3.0' }))
 
   await openAbout(user)
   await user.click(await screen.findByRole('button', { name: '检查更新' }))
 
-  expect(await screen.findByText('无法连接 GitHub，请检查网络后重试。')).toBeInTheDocument()
+  expect(await screen.findByText(/无法检查更新/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: '打开发布页' }))
+  expect(backend.calls.map((call) => call.cmd)).toContain('open_releases')
 })
 
-/** contract: The two assets the release workflow attaches to a publishable release. */
-const installer = {
-  name: 'SAS-Launcher-0.4.0-x64-Setup.exe',
-  browser_download_url:
-    'https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/SAS-Launcher-0.4.0-x64-Setup.exe',
-  size: 52_428_800,
-}
-const sums = {
-  name: 'SHA256SUMS.txt',
-  browser_download_url:
-    'https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/SHA256SUMS.txt',
-  size: 96,
-}
-
-const release = (assets: unknown[]) => [
-  { tag_name: 'v0.4.0', draft: false, prerelease: false, assets },
-]
-
-/** contract: The shell reports what the download is doing through one event. */
-async function report(detail: unknown) {
-  await act(async () => {
-    document.dispatchEvent(new CustomEvent('update-state', { detail }))
-  })
-}
-
-it('the_update_row_downloads_the_installer_it_found', async () => {
+it('the_update_row_downloads_the_installer_the_manifest_names', async () => {
   const user = userEvent.setup()
-  vi.stubGlobal('fetch', releases(release([installer, sums])))
-  const { backend } = renderApp(makeView({ version: '0.3.0' }))
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.4.0'),
+  })
 
   await openAbout(user)
   await user.click(await screen.findByRole('button', { name: '检查更新' }))
@@ -150,11 +117,19 @@ it('the_update_row_downloads_the_installer_it_found', async () => {
   expect(backend.calls.find((call) => call.cmd === 'start_update_download')?.args).toEqual({
     tag: 'v0.4.0',
     version: '0.4.0',
-    url: installer.browser_download_url,
+    url: 'https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/SAS-Launcher-0.4.0-x64-Setup.exe',
     size: 52_428_800,
-    checksumsUrl: sums.browser_download_url,
+    checksumsUrl:
+      'https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/SHA256SUMS.txt',
   })
 })
+
+/** contract: The shell reports what the download is doing through one event. */
+async function report(detail: unknown) {
+  await act(async () => {
+    document.dispatchEvent(new CustomEvent('update-state', { detail }))
+  })
+}
 
 it('a_download_in_progress_shows_how_far_it_has_come_and_can_be_stopped', async () => {
   const user = userEvent.setup()

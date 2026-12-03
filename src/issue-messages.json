@@ -789,6 +789,16 @@
     "es": "No se pudo escribir la actualización en el disco.",
     "fr": "La mise à jour n’a pas pu être écrite sur le disque."
   },
+  "updateMetadata": {
+    "zh-Hans": "无法检查更新，请检查网络后重试。",
+    "en": "The update check failed. Check your connection and try again.",
+    "zh-Hant": "無法檢查更新，請檢查網路後重試。",
+    "ja": "更新を確認できませんでした。ネットワークを確認してやり直してください。",
+    "ko": "업데이트를 확인하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.",
+    "de": "Die Update-Prüfung ist fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "es": "No se pudo comprobar la actualización. Revisa la conexión e inténtalo de nuevo.",
+    "fr": "Impossible de vérifier la mise à jour. Vérifiez la connexion et réessayez."
+  },
   "updateBusy": {
     "zh-Hans": "已有另一个更新正在下载。",
     "en": "Another update download is already running.",

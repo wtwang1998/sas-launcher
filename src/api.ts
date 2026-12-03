@@ -241,6 +241,8 @@ export const api = {
   openRepository: () => invoke<void>('open_repository'),
   openIssues: () => invoke<void>('open_issues'),
   openRelease: (tag: string) => invoke<void>('open_release', { tag }),
+  openReleases: () => invoke<void>('open_releases'),
+  releaseManifest: () => invoke<string>('release_manifest'),
   startUpdateDownload: (request: UpdateDownloadRequest) =>
     invoke<void>('start_update_download', { ...request }),
   cancelUpdateDownload: () => invoke<void>('cancel_update_download'),

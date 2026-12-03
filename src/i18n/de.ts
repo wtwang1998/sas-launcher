@@ -287,12 +287,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateChecking': 'Suche nach Aktualisierungen…',
   'about.updateLatest': 'Sie verwenden die aktuelle Version ({version}).',
   'about.updateAvailable': 'Version {version} ist verfügbar.',
-  'about.updatePreRelease': 'Vorabversion {version} ist verfügbar.',
-  'about.updateTimeout': 'Die Suche ist abgelaufen. Versuchen Sie es später erneut.',
-  'about.updateOffline':
-    'GitHub ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
-  'about.updateRateLimited': 'Zu viele Anfragen. Versuchen Sie es später erneut.',
-  'about.updateUnreadable': 'Die Antwort konnte nicht gelesen werden.',
   'about.updateDownload': 'Update herunterladen',
   'about.updateDownloading': 'Wird heruntergeladen: {done} / {total}…',
   'about.updateReady': 'Version {version} kann installiert werden.',

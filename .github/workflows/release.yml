@@ -55,6 +55,28 @@ jobs:
           cp "$installer" "release-assets/SAS-Launcher-${version}-x64-Setup.exe"
           ( cd release-assets && sha256sum "SAS-Launcher-${version}-x64-Setup.exe" > SHA256SUMS.txt )
           ls -l release-assets
+      # The check reads this one asset instead of listing releases through the
+      # REST API, whose sixty requests an hour are shared by every unauthenticated
+      # user of one address. releases/latest only ever points at a published,
+      # non-pre-release, so the manifest cannot advertise an rc.
+      - name: write the update manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "
+            const fs = require('node:fs')
+            const version = require('./src-tauri/tauri.conf.json').version
+            const asset = 'SAS-Launcher-' + version + '-x64-Setup.exe'
+            const sha256 = fs
+              .readFileSync('release-assets/SHA256SUMS.txt', 'utf8')
+              .trim()
+              .split(/\s+/)[0]
+              .toLowerCase()
+            const size = fs.statSync('release-assets/' + asset).size
+            const manifest = { version, tag: 'v' + version, asset, sha256, size }
+            fs.writeFileSync('release-assets/latest.json', JSON.stringify(manifest, null, 2) + '\n')
+          "
+          cat release-assets/latest.json
       - name: create the draft release
         shell: bash
         env:

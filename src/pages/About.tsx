@@ -11,13 +11,12 @@ import {
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { View } from '../api'
-import { issueText, type MessageKey, type Translator } from '../i18n'
+import { issueText, type Translator } from '../i18n'
 import { copyVersion, LICENSE } from '../lib/about'
 import { formatBytes, percentOf } from '../lib/format'
 import {
-  bareVersion,
-  checkForUpdate,
-  installerAssets,
+  checkManifest,
+  downloadRequest,
   type DownloadRequest,
   type UpdateCheck,
   type UpdateTask,
@@ -31,16 +30,17 @@ export type AboutProps = {
   onOpenRepository: () => Promise<void>
   onOpenIssues: () => Promise<void>
   onOpenRelease: (tag: string) => Promise<void>
+  onOpenReleases: () => Promise<void>
+  onCheckUpdate: () => Promise<string>
   onStartDownload: (request: DownloadRequest) => Promise<void>
   onCancelDownload: () => Promise<void>
   onInstall: () => void
 }
 
-const FAILED: Record<string, MessageKey> = {
-  timeout: 'about.updateTimeout',
-  offline: 'about.updateOffline',
-  rateLimited: 'about.updateRateLimited',
-  unreadable: 'about.updateUnreadable',
+/** contract: A rejected command carries the code the page renders; anything else is unreadable. */
+function issueCode(error: unknown) {
+  if (error && typeof error === 'object' && 'code' in error) return String(error.code)
+  return 'updateMetadata'
 }
 
 function statusIcon(check: UpdateCheck, task: UpdateTask) {
@@ -72,11 +72,7 @@ function statusText(check: UpdateCheck, t: Translator, version: string) {
     case 'latest':
       return t('about.updateLatest', { version: `v${version}` })
     case 'available':
-      return check.prerelease
-        ? t('about.updatePreRelease', { version: check.tag })
-        : t('about.updateAvailable', { version: check.tag })
-    case 'failed':
-      return t(FAILED[check.reason])
+      return t('about.updateAvailable', { version: check.manifest.tag })
     default:
       return ''
   }
@@ -103,6 +99,8 @@ export function About({
   onOpenRepository,
   onOpenIssues,
   onOpenRelease,
+  onOpenReleases,
+  onCheckUpdate,
   onStartDownload,
   onCancelDownload,
   onInstall,
@@ -137,22 +135,18 @@ export function About({
   async function runCheck() {
     setFailure(null)
     setCheck({ kind: 'checking' })
-    setCheck(await checkForUpdate(view.version))
+    try {
+      setCheck(checkManifest(view.version, await onCheckUpdate()))
+    } catch (error) {
+      setCheck({ kind: 'failed', code: issueCode(error) })
+    }
   }
 
   async function download() {
     if (check.kind !== 'available') return
-    const chosen = installerAssets(check)
-    if (!chosen) return
     setFailure(null)
     try {
-      await onStartDownload({
-        tag: check.tag,
-        version: bareVersion(check.tag),
-        url: chosen.setup.url,
-        size: chosen.setup.size,
-        checksumsUrl: chosen.checksums.url,
-      })
+      await onStartDownload(downloadRequest(check.manifest))
     } catch (error) {
       setFailure({ where: 'update', error })
     }
@@ -167,14 +161,15 @@ export function About({
     }
   }
 
-  const chosen = check.kind === 'available' ? installerAssets(check) : null
   const shown = check.kind !== 'idle' || task.kind !== 'idle'
   const text =
     task.kind === 'failed'
       ? issueText(language, { code: task.code, detail: task.detail })
       : task.kind !== 'idle'
         ? taskText(task, t)
-        : statusText(check, t, view.version)
+        : check.kind === 'failed'
+          ? issueText(language, { code: check.code })
+          : statusText(check, t, view.version)
 
   return (
     <>
@@ -254,6 +249,15 @@ export function About({
                   {t('about.updateInstall')}
                 </button>
               )}
+              {task.kind === 'idle' && check.kind === 'failed' && (
+                <button
+                  type="button"
+                  className="button small"
+                  onClick={() => void open('update', onOpenReleases)}
+                >
+                  {t('common.openRelease')}
+                </button>
+              )}
               {task.kind !== 'downloading' &&
                 task.kind !== 'ready' &&
                 check.kind === 'available' && (
@@ -261,19 +265,17 @@ export function About({
                     <button
                       type="button"
                       className="button small"
-                      onClick={() => void open('update', () => onOpenRelease(check.tag))}
+                      onClick={() => void open('update', () => onOpenRelease(check.manifest.tag))}
                     >
                       {t('common.openRelease')}
                     </button>
-                    {chosen && (
-                      <button
-                        type="button"
-                        className="button small primary"
-                        onClick={() => void download()}
-                      >
-                        {t('about.updateDownload')}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="button small primary"
+                      onClick={() => void download()}
+                    >
+                      {t('about.updateDownload')}
+                    </button>
                   </>
                 )}
             </span>

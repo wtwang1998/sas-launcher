@@ -851,6 +851,8 @@ export function App() {
                   onOpenRepository={() => api.openRepository()}
                   onOpenIssues={() => api.openIssues()}
                   onOpenRelease={(tag) => api.openRelease(tag)}
+                  onOpenReleases={() => api.openReleases()}
+                  onCheckUpdate={() => api.releaseManifest()}
                   onStartDownload={startDownload}
                   onCancelDownload={cancelDownload}
                   onInstall={() => installDownloaded(update)}
