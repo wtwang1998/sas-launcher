@@ -1,4 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// A renamed item behind [`item`] is prose that no longer resolves; rustdoc is
+// the only tool that reads it, so the lint has to be a hard error there.
+#![deny(rustdoc::broken_intra_doc_links)]
 
 mod autostart;
 mod configuration;

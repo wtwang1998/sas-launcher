@@ -81,6 +81,11 @@ jobs:
       - run: npm run format:check:rust
       - run: npm run lint:rust
       - run: npm run test:rust
+      # Doc links are prose too, and `deny(rustdoc::broken_intra_doc_links)` in
+      # main.rs only bites under rustdoc: a renamed item behind [`item`] has to
+      # fail here instead of waiting for a reader.
+      - name: doc links resolve
+        run: cargo doc --no-deps --manifest-path src-tauri/Cargo.toml
       # Cargo.lock is tracked: a manifest edit that forgot to update it has to
       # fail here instead of silently resolving at build time. The metadata
       # json is noise, so only the exit code matters.
