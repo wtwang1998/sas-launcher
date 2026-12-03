@@ -33,16 +33,9 @@ Das zweite Fenster fällt deshalb auf eine Kopie in der Work-Bibliothek zurück,
 
 Beim Berichtsexport wird es direkter: Das projektspezifische ODS-RTF-Template lässt sich nicht in dieses Verzeichnis schreiben, `PROC TEMPLATE` meldet sofort einen Fehler, und danach bleibt nur der Standardstil – das Fenster führt Programme aus, erzeugt aber nicht die gewünschte Tabelle. Das offizielle `ODS PATH` hilft nur bei Templates, nicht bei Präferenzen; „pro Projekt eine Verknüpfung“ funktioniert zwar, wird aber bei vielen Projekten zu einem Haufen Symbole.
 
-SAS Launcher gibt jedem Projekt eine eigene Konfiguration und bereitet für jeden Start ein eigenes, beschreibbares `SASUSER`-Verzeichnis vor, das beim Sitzungsende gelöscht wird. Mehrere Projekte können so gleichzeitig Berichte erzeugen, ohne sich zu stören.
-
 ## Installation
 
-> [!IMPORTANT]
-> SAS Foundation 9.4 muss auf dem Rechner installiert und lizenziert sein. SAS Launcher startet es nur und bringt SAS nicht mit.
-
-- Windows 10 oder 11, x64
-- SAS Foundation 9.4 (geprüft mit TS1M7)
-- WebView2-Runtime – in Windows 11 enthalten; unter Windows 10 kann die Evergreen-Runtime nötig sein. Native Overlay-Scrollbalken benötigen Version 125 oder neuer, ältere Versionen fallen auf klassische Scrollbalken zurück
+Windows 10 oder 11 (x64), SAS Foundation 9.4 auf dem Rechner installiert und lizenziert (geprüft mit TS1M7), dazu die WebView2-Runtime. SAS Launcher startet SAS nur; es bringt SAS weder mit noch lizenziert es. Windows 11 enthält die Runtime, unter Windows 10 kann die Evergreen-Runtime nötig sein, und native Overlay-Scrollbalken gibt es ab Version 125 (ältere Versionen fallen auf klassische Scrollbalken zurück).
 
 1. `SAS-Launcher-0.6.0-x64-Setup.exe` von den [Releases](https://github.com/wtwang1998/sas-launcher/releases) herunterladen.
 2. Das Setup installiert nur für den aktuellen Benutzer nach `%LOCALAPPDATA%\\SAS Launcher`; Administratorrechte sind nicht nötig.
@@ -55,49 +48,21 @@ Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\
 
 ## Funktionen
 
-**Drei Konfigurationsquellen**
+**Eine Konfiguration pro Projekt.** Der mitgelieferten Standardkonfiguration folgen, eine der ausgelieferten NLS-Konfigurationen wählen (`zh`, `u8`, `en` … – je eine pro `nls\<code>\sasv9.cfg`, meist über 20), oder daraus eine Benutzerkonfiguration ableiten. Eine Benutzerkonfiguration ist eine dünne `sasv9.cfg` mit drei Zeilen (`-CONFIG` zeigt auf die ausgelieferte Datei, dazu Kodierung und Locale) und führt optional die vier gespeicherten SAS-Einstellungsdateien mit. Der Inhalt der ausgelieferten Datei wird nicht kopiert, ein SAS-Upgrade wird also automatisch übernommen statt einzeln nachgepflegt. Kodierung und Locale lassen sich im Formular ändern, oder man öffnet eine eigene SAS-Sitzung und speichert den Katalog beim Beenden zurück.
 
-- Der mitgelieferten Standardkonfiguration folgen; eine der ausgelieferten NLS-Konfigurationen wählen (`zh`, `u8`, `en` …, je eine pro `nls\\<code>\\sasv9.cfg`, meist über 20); oder daraus eine Benutzerkonfiguration ableiten.
-- Eine Benutzerkonfiguration ist eine dünne `sasv9.cfg` mit drei Zeilen – `-CONFIG` zeigt auf die ausgelieferte Konfigurationsdatei, dazu Kodierung und Locale – und kann die vier gespeicherten SAS-Einstellungsdateien mitführen. Der Inhalt der ausgelieferten Datei wird nicht kopiert, ein SAS-Upgrade wird also automatisch übernommen statt einzeln nachgepflegt.
-- Kodierung und Locale lassen sich im Formular ändern, oder man öffnet eine eigene SAS-Sitzung, passt die Oberflächenpräferenzen an und speichert den Katalog beim Beenden in die Konfiguration zurück.
+![Konfigurationsseite: eine aus `es` abgeleitete Benutzerkonfiguration über den ausgelieferten Konfigurationen](docs/images/overview-configurations.png)
 
-![Konfigurationsseite: Zeile einer ausgelieferten Konfiguration und eine Benutzerkonfiguration mit Einstellungsdateien](docs/images/overview-configurations.png)
+**Eine Umgebung pro Fenster.** Jeder Start erhält ein eigenes, beschreibbares `-SASUSER`-Verzeichnis. Projekte nehmen standardmäßig Oberflächen- und Umgebungseinstellungen mit (Fensterlayout, Funktionstasten, Menüs, Explorer-Optionen, Bibliothekszuordnungen) und holen Änderungen beim Beenden zurück, unabhängig vom Exit-Code; ODS-Templates bleiben opt-in. Häufig genutzte Projekte lassen sich gesammelt starten, bereits laufende werden übersprungen.
 
-**Eine Umgebung pro Fenster**
+**Startcode pro Projekt.** Ein Projekt kann seine eigene autoexec-Datei angeben, und SAS führt sie bei jedem Start vor jeder Eingabe aus. Die Datei hängt an der Site-autoexec-Kette, eine fehlende Datei lehnt den Start ab, und ein Skript kann `&SASLAUNCHER_STARTUP_FILE` lesen, statt seinen Pfad zu erraten. „Startdatei migrieren“ schreibt ein Skript um, das auf `%sysget(SAS_EXECFILEPATH)` baut. Einzelheiten: [die Startdatei des Projekts](docs/startup-script.md).
 
-- Jeder Start erhält ein eigenes, beschreibbares `-SASUSER`-Verzeichnis, das beim Sitzungsende gelöscht wird.
-- Projekte nehmen standardmäßig Oberflächen- und Umgebungseinstellungen mit – Fensterlayout, Funktionstasten, Menüs, Explorer-Optionen und Bibliothekszuordnungen – und holen Änderungen beim Beenden zurück, unabhängig vom Exit-Code. ODS-Templates müssen weiterhin manuell ausgewählt werden.
-- Häufig genutzte Projekte lassen sich gesammelt starten; bereits laufende Projekte werden übersprungen.
+**Diagnose.** Jeder Datensatz behält die Auflösungskette (dünne cfg → ausgelieferte cfg → wirksame Kodierung, Locale und `SASUSER`), die echten Startargumente, die fehlgeschlagene Phase und den Exit-Code. Das SAS-Log wird über `-ALTLOG` als Kopie mitgeschrieben, das Log-Fenster bleibt also nutzbar, und aufbewahrt werden die letzten 20 Einträge.
 
-**Projektspezifischer Startcode**
-
-- Ein Projekt kann seine eigene autoexec-Datei angeben. Bei jedem Start führt SAS sie zuerst aus und nimmt danach Eingaben an: globale Variablen, Rohdaten-/Analyse-/TFL-Verzeichnisse und Makrobibliotheken werden einmal im Projekt konfiguriert statt in jeder Sitzung erneut.
-- Sie wird über `-APPEND AUTOEXEC` an die Site-autoexec-Kette angehängt, sodass das Installationsverzeichnis oder ein eigenes `autoexec.sas` weiterhin zuerst läuft. Fehlt die Datei, wird der Start abgelehnt, statt eine Sitzung mit unvollständigem Pfad zu öffnen.
-- Mit „Der Sitzung den Pfad der Startdatei bereitstellen“ kann ein Skript `&SASLAUNCHER_STARTUP_FILE` lesen. Der Launcher führt vor den Projektdateien einen sehr kleinen Prelude aus, der sie definiert: SAS setzt `SAS_EXECFILEPATH` beim Start einer Fenstersitzung zurück, und Nicht-ASCII-Pfade passieren in einer UTF-8-Sitzung auch die Umgebungsvariablen-Ebene nicht, daher wird der Pfad als Makrovariable übergeben. Skripte, die nur `%sysget(SAS_EXECFILEPATH)` lesen, werden abgelehnt, statt mit leerem Pfad zu starten; danach öffnet sich das Formular und nennt den Grund neben dem Feld für die Startdatei.
-- Bereits nach `%sysget(SAS_EXECFILEPATH)` geschriebene Initialisierungsskripte müssen nicht auf eine Ablehnung warten: Sobald die Datei gewählt ist, weist das Formular neben dem Feld darauf hin, und „Startdatei migrieren“ schreibt die bekannte Zuweisung in eine `%symexist`-Prüfung um, bewahrt die Originaldatei als `<Name>.bak` auf und aktiviert den Schalter. Alles andere in der Datei bleibt unangetastet; Skripte mit Bezügen außerhalb des Umbaubereichs werden abgelehnt, statt halb umgeschrieben. Existiert bereits eine `<Name>.bak`, bricht die Migration ab, statt sie zu überschreiben – sie könnte die handgeschriebene Originalfassung sein.
-- Geltungsbereich: SAS-9.4-Foundation-Sitzungen unter Windows, die von diesem Launcher gestartet wurden. Das Skript hängt an der autoexec-Kette einer Fenstersitzung und wirkt daher nicht für Enterprise Guide, SAS Studio, SAS Grid oder SAS unter Linux/Unix. Auch eine Verzeichnishierarchie des Projekts wird nicht angenommen: Der Pfad kommt als absoluter Pfad vom Projekt, der Dateiname ist frei, und die Umwandlung dekodiert die Datei nicht als Text – ein GBK-Skript bleibt nach der Umwandlung GBK. Leitet ein Skript die Projektwurzel aus dem Pfad ab, ist die Anzahl der Ebenen seine eigene Vereinbarung; die Migration rührt diese Ableitung nicht an.
-- Die Migration kennt genau eine Schreibweise: eine `%let`-Zuweisung, deren rechte Seite vollständig `%sysget(SAS_EXECFILEPATH)` ist. Andere Lokalisierungen ändert und meldet sie nicht, etwa `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))` oder einen aus einer anderen Datei gelesenen Pfad.
-
-Sucht man im Skript nach `SAS_EXECFILEPATH`, `_SASPROGRAMFILE` oder `getoption(sysin)`, lässt sich der Fall bestimmen:
-
-| Schreibweise im Startskript | Vorgehen |
-| --- | --- |
-| `%let <Name> = %sysget(SAS_EXECFILEPATH);` | „Startdatei migrieren“ anklicken |
-| `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))`, Pfad aus einer anderen Datei | von Hand auf das Muster unten umstellen |
-| fest eingetragener Pfad oder Skript lokalisiert sich nicht | keine Änderung nötig |
-
-Einzelheiten: [die Startdatei des Projekts](docs/startup-script.md).
-
-**Diagnose, die zum Nachvollziehen taugt**
-
-- Jeder Datensatz behält die Auflösungskette (dünne cfg → ausgelieferte cfg → tatsächlich wirksame Kodierung, Locale und `SASUSER`), die echten Startargumente, die fehlgeschlagene Phase und den Exit-Code.
-- Das SAS-Log wird über `-ALTLOG` mitgeschrieben, und zwar als Kopie: Das Log-Fenster bleibt nutzbar. Aufbewahrt werden die letzten 20 Einträge.
-
-![Sitzungsdiagnose: Auflösungskette und Logauszug](docs/images/overview-diagnostics.png)
+![Sitzungsdiagnose: laufende Sitzungen zuerst, dann die beendeten mit der erreichten Phase](docs/images/overview-diagnostics.png)
 
 ## Einstellungen
 
-**Einstellungen** bündelt die Schalter der Anwendung; alle wirken sofort, es gibt keinen Speichern-Knopf.
+Die Einstellungen wirken sofort, es gibt keinen Speichern-Knopf.
 
 | Einstellung | Wirkung |
 | --- | --- |
@@ -108,6 +73,8 @@ Einzelheiten: [die Startdatei des Projekts](docs/startup-script.md).
 | **Beim Anmelden automatisch starten** | schreibt in `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` des aktuellen Benutzers; Pfade mit Leerzeichen starten ebenfalls korrekt. |
 | **Beim Start in den Infobereich minimieren** | nur der Autostart bei der Anmeldung startet still; die Zeile erscheint erst mit „Beim Anmelden automatisch starten“, ihr Wert bleibt beim Ausschalten des Autostarts erhalten und wirkt beim Wiedereinschalten wieder. |
 | **Beim Schließen in den Infobereich minimieren** | standardmäßig an: Schließen blendet nur aus, das Symbol im Infobereich bietet „Fenster anzeigen“ und „Beenden“. Ausgeschaltet beendet Schließen die Anwendung, laufen noch SAS-Sitzungen, wird vorher nachgefragt; ein erneuter Start holt das ausgeblendete Fenster zurück. |
+
+![Einstellungsseite: Thema, Farbschema und Sprache über dem SAS-Pfad und den Fenster-Schaltern](docs/images/overview-settings.png)
 
 ## Bekannte Einschränkungen
 

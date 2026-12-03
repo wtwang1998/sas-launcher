@@ -33,17 +33,9 @@ La segunda ventana recurre entonces a una copia en la biblioteca Work, todo luce
 
 Con las tablas es más directo: la plantilla ODS RTF propia del proyecto no puede escribirse en esa carpeta, `PROC TEMPLATE` falla en el acto y después solo queda el estilo predeterminado: esa ventana ejecuta programas, pero no produce la tabla que necesita. La opción oficial `ODS PATH` resuelve las plantillas, no las preferencias; «un acceso directo por proyecto» funciona, pero con muchos proyectos acaba siendo un montón de iconos.
 
-SAS Launcher da a cada proyecto su propia configuración y prepara para cada arranque una carpeta `SASUSER` independiente y escribible, que se elimina al terminar la sesión. Así varios proyectos pueden generar tablas a la vez sin estorbarse.
-
 ## Instalación
 
-> [!IMPORTANT]
-> La máquina debe tener SAS Foundation 9.4 instalado y con licencia. SAS Launcher solo lo inicia y no incluye SAS.
-
-- Windows 10 u 11, x64
-- SAS Foundation 9.4 (probado con TS1M7)
-- Runtime de WebView2: incluido en Windows 11; en Windows 10 puede hacer falta el Evergreen Runtime. Las barras de desplazamiento superpuestas nativas requieren la versión 125 o posterior; las anteriores vuelven a las clásicas
-
+Windows 10 u 11 (x64), SAS Foundation 9.4 instalado y con licencia en la máquina (probado con TS1M7), y el runtime de WebView2. SAS Launcher solo lo inicia; no incluye SAS ni lo licencia. Windows 11 incluye el runtime, en Windows 10 puede hacer falta el Evergreen Runtime, y las barras de desplazamiento superpuestas nativas requieren la versión 125 (las anteriores vuelven a las clásicas).
 1. Descargar `SAS-Launcher-0.6.0-x64-Setup.exe` desde [Releases](https://github.com/wtwang1998/sas-launcher/releases).
 2. El instalador solo instala para el usuario actual, en `%LOCALAPPDATA%\\SAS Launcher`, y no necesita permisos de administrador.
 3. La actualización y la desinstalación usan esa misma carpeta.
@@ -55,49 +47,21 @@ Los proyectos, las configuraciones y los diagnósticos se guardan en `%LOCALAPPD
 
 ## Funciones
 
-**Tres orígenes de configuración**
+**Una configuración por proyecto.** Seguir la configuración predeterminada de la instalación, elegir una configuración NLS de fábrica (`zh`, `u8`, `en`…, una por cada `nls\<code>\sasv9.cfg`, normalmente más de veinte), o derivar de cualquiera de ellas una configuración de usuario. Una configuración de usuario es un `sasv9.cfg` fino de tres líneas (`-CONFIG` apunta al archivo de fábrica, más codificación y configuración regional) que puede llevar los cuatro archivos de ajustes de SAS que guardó. El contenido del archivo de fábrica no se copia, así que una actualización de SAS se hereda de forma automática en lugar de repasarse archivo por archivo. La codificación y la configuración regional se cambian en el formulario, o abriendo una sesión SAS dedicada cuyo catálogo se guarda al salir.
 
-- Seguir la configuración predeterminada de la instalación; elegir una configuración NLS de fábrica (`zh`, `u8`, `en`…, una por cada `nls\\<code>\\sasv9.cfg`, normalmente más de veinte); o derivar de cualquiera de ellas una configuración de usuario.
-- Una configuración de usuario es un `sasv9.cfg` fino de tres líneas: `-CONFIG` apunta al archivo de fábrica, más codificación y configuración regional, y puede llevar los cuatro archivos de ajustes de SAS que guarda. El contenido del archivo de fábrica no se copia, así que una actualización de SAS se hereda de forma automática en lugar de repasarse archivo por archivo.
-- La codificación y la configuración regional se cambian en el formulario, o abriendo una sesión SAS dedicada para ajustar las preferencias de interfaz y guardando el catálogo en la configuración al salir.
+![Página de configuraciones: una configuración de usuario derivada de `es`, sobre las de fábrica](docs/images/overview-configurations.png)
 
-![Página de configuraciones: fila de fábrica y configuración de usuario con archivos de ajustes](docs/images/overview-configurations.png)
+**Un entorno por ventana.** Cada arranque tiene su propia carpeta `-SASUSER` independiente y escribible. De forma predeterminada el proyecto se lleva los ajustes de interfaz y de entorno (disposición de ventanas, teclas de función, menús, opciones del Explorador, asignaciones de bibliotecas) y recupera los cambios al salir, sea cual sea el código de salida; las plantillas ODS siguen marcándose a mano. Los proyectos habituales se lanzan de una vez y los que ya están en marcha se omiten.
 
-**Un entorno por ventana**
+**Código de arranque por proyecto.** Un proyecto puede indicar su propio archivo autoexec, que SAS ejecuta en cada arranque antes de aceptar cualquier entrada. El archivo se añade a la cadena autoexec del sitio, si falta se rechaza el arranque, y un script puede leer `&SASLAUNCHER_STARTUP_FILE` en lugar de adivinar su ruta. «Migrar archivo de arranque» reescribe un script que se apoya en `%sysget(SAS_EXECFILEPATH)`. Detalles: [el archivo de inicio del proyecto](docs/startup-script.md).
 
-- Cada arranque tiene su propia carpeta `-SASUSER` independiente y escribible, que se elimina al terminar la sesión.
-- De forma predeterminada el proyecto se lleva los ajustes de interfaz y de entorno (disposición de ventanas, teclas de función, menús, opciones del Explorador y asignaciones de bibliotecas) y recupera los cambios al salir, sea cual sea el código de salida. Las plantillas ODS siguen marcándose a mano.
-- Se pueden lanzar de una vez los proyectos habituales; los que ya están en marcha se omiten.
+**Diagnóstico.** Cada registro conserva la cadena de resolución (cfg fino → cfg de fábrica → codificación, configuración regional y `SASUSER` realmente aplicados), los argumentos de arranque reales, la fase que falló y el código de salida. El registro de SAS se captura con `-ALTLOG` como copia, la ventana Log sigue disponible y solo se conservan los últimos 20 registros.
 
-**Código de arranque propio del proyecto**
-
-- Un proyecto puede indicar su propio archivo autoexec. En cada arranque SAS lo ejecuta antes de aceptar cualquier entrada: variables globales, carpetas de datos brutos, de análisis y de TFL, y bibliotecas de macros se configuran una vez en el proyecto en lugar de repetirse en cada sesión.
-- Se añade a la cadena autoexec del sitio mediante `-APPEND AUTOEXEC`, así que el directorio de instalación o un `autoexec.sas` propio siguen ejecutándose primero. Si el archivo no existe, se rechaza el arranque en lugar de abrir una sesión con una ruta incompleta.
-- Al activar «Proporcionar a la sesión la ruta del archivo de arranque», el script puede leer `&SASLAUNCHER_STARTUP_FILE`. El lanzador ejecuta antes de los archivos del proyecto un preludio mínimo que lo define: SAS restablece `SAS_EXECFILEPATH` durante el arranque de una sesión con ventana, y una ruta no ASCII tampoco atraviesa la capa de variables de entorno en una sesión UTF-8, así que la ruta se entrega como variable de macro. Un script que solo lee `%sysget(SAS_EXECFILEPATH)` se rechaza en el arranque en lugar de entrar con una ruta vacía; después se abre el formulario y el motivo aparece junto al campo del archivo de arranque.
-- Un script de inicialización ya escrito con `%sysget(SAS_EXECFILEPATH)` no tiene que esperar a ese rechazo: en cuanto se elige el archivo, el formulario lo avisa junto al campo, y «Migrar archivo de arranque» reescribe la asignación conocida como comprobación `%symexist`, conserva el original como `<nombre>.bak` y activa la opción. El resto del archivo no se toca; un script cuyas referencias queden fuera del alcance se rechaza en lugar de reescribirse a medias. Si ya existe un `<nombre>.bak`, la migración se detiene en lugar de sobrescribirlo: puede ser el original escrito a mano.
-- Alcance: sesiones de SAS 9.4 Foundation en Windows iniciadas por este lanzador. El script se engancha a la cadena autoexec de una sesión con ventana, así que la opción no afecta a Enterprise Guide, SAS Studio, SAS Grid ni SAS en Linux/Unix. Tampoco supone una jerarquía de carpetas del proyecto: la ruta la da el proyecto en absoluto, el nombre del archivo es libre y la reescritura no decodifica el archivo como texto, de modo que un script GBK sigue siendo GBK tras la migración. Si un script deduce la raíz del proyecto a partir de la ruta, el número de niveles es convención suya; la migración no toca ese cálculo.
-- La migración solo reconoce una forma: una asignación `%let` cuyo lado derecho es exactamente `%sysget(SAS_EXECFILEPATH)`. Otras formas de localización no se modifican ni se avisan, por ejemplo `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))` o una ruta leída de otro archivo.
-
-Basta buscar `SAS_EXECFILEPATH`, `_SASPROGRAMFILE` y `getoption(sysin)` en el script para saber en qué caso está:
-
-| Forma en el script de arranque | Qué hacer |
-| --- | --- |
-| `%let <nombre> = %sysget(SAS_EXECFILEPATH);` | pulsar «Migrar archivo de arranque» |
-| `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))`, ruta leída de otro archivo | reescribir a mano con el modelo de abajo |
-| ruta escrita a mano, o script que no se localiza | no hay que cambiar nada |
-
-Detalles: [el archivo de inicio del proyecto](docs/startup-script.md).
-
-**Diagnóstico para investigar**
-
-- Cada registro conserva la cadena de resolución (cfg fino → cfg de fábrica → codificación, configuración regional y `SASUSER` realmente aplicados), los argumentos de arranque reales, la fase que falló y el código de salida.
-- El registro de SAS se captura con `-ALTLOG` y se escribe una copia: la ventana Log sigue disponible. Solo se conservan los últimos 20 registros.
-
-![Página de diagnóstico de sesión: cadena de resolución y resumen del registro](docs/images/overview-diagnostics.png)
+![Página de diagnóstico de sesión: primero las sesiones en marcha, después las terminadas con la fase alcanzada](docs/images/overview-diagnostics.png)
 
 ## Ajustes
 
-**Ajustes** reúne los interruptores de la aplicación; todos se aplican al instante y no hay botón de guardar.
+Los ajustes se aplican al instante, sin botón de guardar.
 
 | Ajuste | Efecto |
 | --- | --- |
@@ -108,6 +72,8 @@ Detalles: [el archivo de inicio del proyecto](docs/startup-script.md).
 | **Iniciar automáticamente al iniciar sesión** | escribe en `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` del usuario actual; una ruta con espacios arranca correctamente. |
 | **Minimizar a la bandeja del sistema al iniciar** | solo el arranque automático de la sesión inicia en silencio; la fila aparece al activar «Iniciar automáticamente al iniciar sesión», su valor se conserva al desactivarlo y vuelve a aplicarse al reactivarlo. |
 | **Minimizar a la bandeja del sistema al cerrar** | activado de forma predeterminada: cerrar la ventana solo la oculta (el icono ofrece «Mostrar ventana» y «Salir»). Desactivado, cerrar sale de la aplicación, aunque pregunta antes si hay sesiones SAS en marcha; al volver a iniciar el programa, la ventana oculta regresa. |
+
+![Página de ajustes: tema, paleta e idioma sobre la ruta de SAS y los interruptores de ventana](docs/images/overview-settings.png)
 
 ## Limitaciones conocidas
 

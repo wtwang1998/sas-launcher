@@ -33,17 +33,9 @@ La seconde fenêtre retombe donc sur une copie dans la bibliothèque Work, tout 
 
 Pour les tableaux, c’est plus direct : le modèle ODS RTF propre au projet ne peut pas être écrit dans ce dossier, `PROC TEMPLATE` échoue immédiatement, puis seul le style par défaut reste disponible – la fenêtre exécute bien les programmes, mais ne produit pas le tableau attendu. L’option officielle `ODS PATH` ne règle que les modèles, pas les préférences ; « un raccourci par projet » fonctionne, mais se transforme vite en une pile d’icônes.
 
-SAS Launcher donne à chaque projet sa propre configuration et prépare pour chaque lancement un dossier `SASUSER` distinct et inscriptible, supprimé à la fin de la session. Plusieurs projets peuvent donc produire des tableaux en même temps sans se gêner.
-
 ## Installation
 
-> [!IMPORTANT]
-> SAS Foundation 9.4 doit être installé et sous licence sur la machine. SAS Launcher ne fait que le lancer et ne fournit pas SAS.
-
-- Windows 10 ou 11, x64
-- SAS Foundation 9.4 (vérifié avec TS1M7)
-- Runtime WebView2 – fourni avec Windows 11 ; sous Windows 10, l’Evergreen Runtime peut être nécessaire. Les barres de défilement superposées natives exigent la version 125 ou plus récente, les plus anciennes retombent sur les barres classiques
-
+Windows 10 ou 11 (x64), SAS Foundation 9.4 installé et sous licence sur la machine (vérifié avec TS1M7), et le runtime WebView2. SAS Launcher ne fait que lancer SAS ; il ne le fournit pas et ne le licencie pas. Windows 11 fournit le runtime, Windows 10 peut nécessiter l’Evergreen Runtime, et les barres de défilement superposées natives demandent la version 125 (les versions antérieures retombent sur les barres classiques).
 1. Télécharger `SAS-Launcher-0.6.0-x64-Setup.exe` depuis les [Releases](https://github.com/wtwang1998/sas-launcher/releases).
 2. L’installateur n’installe que pour l’utilisateur courant, dans `%LOCALAPPDATA%\\SAS Launcher`, sans droits administrateur.
 3. La mise à jour et la désinstallation réutilisent ce dossier.
@@ -55,49 +47,21 @@ Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\c
 
 ## Fonctionnalités
 
-**Trois sources de configuration**
+**Une configuration par projet.** Suivre la configuration par défaut de l’installation, choisir l’une des configurations NLS d’usine (`zh`, `u8`, `en`…, une par `nls\<code>\sasv9.cfg`, souvent plus de vingt), ou en dériver une configuration utilisateur. Une configuration utilisateur est une fine coquille `sasv9.cfg` de trois lignes (`-CONFIG` pointe vers le fichier d’usine, plus l’encodage et la locale) qui peut emporter les quatre fichiers de réglages SAS qu’elle a enregistrés. Le contenu du fichier d’usine n’est pas recopié : une montée de version de SAS est donc héritée automatiquement, sans retouche fichier par fichier. L’encodage et la locale se modifient dans le formulaire, ou en ouvrant une session SAS dédiée dont le catalogue est sauvegardé à la sortie.
 
-- Suivre la configuration par défaut livrée avec l’installation ; choisir l’une des configurations NLS d’usine (`zh`, `u8`, `en`…, une par `nls\\<code>\\sasv9.cfg`, souvent plus de vingt) ; ou en dériver une configuration utilisateur.
-- Une configuration utilisateur est une fine coquille `sasv9.cfg` de trois lignes – `-CONFIG` pointe vers le fichier d’usine, plus l’encodage et la locale – et peut emporter les quatre fichiers de réglages SAS qu’elle enregistre. Le contenu du fichier d’usine n’est pas recopié : une montée de version de SAS est donc héritée automatiquement, sans retouche fichier par fichier.
-- L’encodage et la locale se modifient dans le formulaire, ou en ouvrant une session SAS dédiée pour ajuster les préférences d’interface, puis en sauvegardant le catalogue dans la configuration à la sortie.
+![Page Configurations : une configuration utilisateur dérivée de `es`, au-dessus des configurations d’usine](docs/images/overview-configurations.png)
 
-![Page Configurations : ligne d’usine et configuration utilisateur avec fichiers de réglages](docs/images/overview-configurations.png)
+**Un environnement par fenêtre.** Chaque lancement dispose d’un dossier `-SASUSER` distinct et inscriptible. Par défaut, un projet emporte les réglages d’interface et d’environnement (disposition des fenêtres, touches de fonction, menus, options de l’Explorateur, affectations de bibliothèques) et récupère les modifications à la fermeture, quel que soit le code de sortie ; les modèles ODS restent à cocher à la main. Les projets habituels se lancent d’un coup, ceux déjà en cours sont ignorés.
 
-**Un environnement par fenêtre**
+**Un code de démarrage par projet.** Un projet peut désigner son propre fichier autoexec, que SAS exécute à chaque lancement avant toute entrée. Le fichier est accroché à la chaîne autoexec du site, un fichier manquant fait refuser le lancement, et un script peut lire `&SASLAUNCHER_STARTUP_FILE` au lieu de deviner son chemin. « Migrer le fichier de démarrage » réécrit un script qui s’appuie sur `%sysget(SAS_EXECFILEPATH)`. Détails : [le fichier de démarrage du projet](docs/startup-script.md).
 
-- Chaque lancement dispose d’un dossier `-SASUSER` distinct et inscriptible, supprimé à la fin de la session.
-- Par défaut, un projet emporte les réglages d’interface et d’environnement – disposition des fenêtres, touches de fonction, menus, options de l’Explorateur et affectations de bibliothèques – et récupère les modifications à la fermeture, quel que soit le code de sortie. Les modèles ODS restent à cocher à la main.
-- Il est possible de lancer d’un coup les projets habituels ; ceux déjà en cours sont ignorés.
+**Diagnostics.** Chaque entrée conserve la chaîne de résolution (coquille cfg → cfg d’usine → encodage, locale et `SASUSER` réellement appliqués), les arguments de lancement réels, l’étape en échec et le code de sortie. Le journal SAS est capté via `-ALTLOG` sous forme de copie, la fenêtre Log reste donc utilisable, et seules les 20 dernières entrées sont conservées.
 
-**Code de démarrage propre au projet**
-
-- Un projet peut désigner son propre fichier autoexec. À chaque lancement, SAS l’exécute avant toute entrée : variables globales, dossiers de données brutes, d’analyse et de TFL, bibliothèques de macros se configurent une fois dans le projet au lieu d’être répétés à chaque session.
-- Il est ajouté à la chaîne autoexec du site via `-APPEND AUTOEXEC`, donc le dossier d’installation ou un `autoexec.sas` maison s’exécute toujours d’abord. Si le fichier manque, le lancement est refusé plutôt que d’ouvrir une session au chemin incomplet.
-- Avec « Fournir le chemin du fichier de démarrage à la session », le script peut lire `&SASLAUNCHER_STARTUP_FILE`. Le lanceur exécute avant les fichiers du projet un préambule minimal qui le définit : SAS réinitialise `SAS_EXECFILEPATH` au démarrage d’une session fenêtrée, et un chemin non ASCII ne traverse pas non plus la couche des variables d’environnement en session UTF-8 ; le chemin est donc transmis par variable de macro. Un script qui ne lit que `%sysget(SAS_EXECFILEPATH)` est refusé au lancement plutôt que d’arriver avec un chemin vide ; le formulaire s’ouvre ensuite et indique la raison à côté du champ du fichier de démarrage.
-- Un script d’initialisation déjà écrit avec `%sysget(SAS_EXECFILEPATH)` n’a pas besoin d’attendre ce refus : dès que le fichier est choisi, le formulaire le signale à côté du champ, et « Migrer le fichier de démarrage » réécrit l’affectation connue en test `%symexist`, conserve l’original en `<nom>.bak` et active l’option. Le reste du fichier n’est pas touché ; un script dont les références sortent du périmètre est refusé plutôt que réécrit à moitié. Si un `<nom>.bak` existe déjà, la migration s’arrête au lieu de l’écraser : il peut s’agir de l’original écrit à la main.
-- Périmètre : sessions SAS 9.4 Foundation sous Windows, lancées par ce lanceur. Le script étant accroché à la chaîne autoexec d’une session fenêtrée, l’option n’a aucun effet sur Enterprise Guide, SAS Studio, SAS Grid ni SAS sous Linux/Unix. Aucune hiérarchie de dossiers du projet n’est supposée : le chemin est fourni en absolu par le projet, le nom de fichier est libre, et la réécriture ne décode pas le fichier en texte – un script GBK reste GBK après migration. Si un script déduit la racine du projet du chemin, le nombre de niveaux relève de sa propre convention ; la migration n’y touche pas.
-- La migration ne reconnaît qu’une écriture : une affectation `%let` dont la partie droite est entièrement `%sysget(SAS_EXECFILEPATH)`. Les autres localisations ne sont ni modifiées ni signalées, par exemple `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))` ou un chemin lu dans un autre fichier.
-
-Chercher `SAS_EXECFILEPATH`, `_SASPROGRAMFILE` et `getoption(sysin)` dans le script suffit à déterminer le cas :
-
-| Écriture dans le script de démarrage | Traitement |
-| --- | --- |
-| `%let <nom> = %sysget(SAS_EXECFILEPATH);` | cliquer sur « Migrer le fichier de démarrage » |
-| `&_SASPROGRAMFILE`, `%sysfunc(getoption(sysin))`, chemin lu dans un autre fichier | reprendre à la main le modèle ci-dessous |
-| chemin en dur, ou script qui ne se localise pas | rien à changer |
-
-Détails : [le fichier de démarrage du projet](docs/startup-script.md).
-
-**Des diagnostics pour comprendre**
-
-- Chaque entrée conserve la chaîne de résolution (coquille cfg → cfg d’usine → encodage, locale et `SASUSER` réellement appliqués), les arguments de lancement réels, l’étape en échec et le code de sortie.
-- Le journal SAS est capté via `-ALTLOG`, sous forme de copie : la fenêtre Log reste utilisable. Seules les 20 dernières entrées sont conservées.
-
-![Page Diagnostics de session : chaîne de résolution et extrait de journal](docs/images/overview-diagnostics.png)
+![Page Diagnostics de session : les sessions en cours d’abord, puis les terminées avec l’étape atteinte](docs/images/overview-diagnostics.png)
 
 ## Paramètres
 
-**Paramètres** regroupe les interrupteurs de l’application ; tous s’appliquent immédiatement, il n’y a pas de bouton d’enregistrement.
+Les réglages s’appliquent immédiatement, sans bouton d’enregistrement.
 
 | Réglage | Effet |
 | --- | --- |
@@ -108,6 +72,8 @@ Détails : [le fichier de démarrage du projet](docs/startup-script.md).
 | **Lancer automatiquement à l’ouverture de session** | écrit dans `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` de l’utilisateur courant ; un chemin contenant des espaces démarre correctement. |
 | **Réduire dans la zone de notification au démarrage** | seul le lancement automatique à l’ouverture de session démarre en silence ; la ligne n’apparaît qu’une fois « Lancer automatiquement à l’ouverture de session » activé, sa valeur est conservée quand on le désactive et revient au réactivé. |
 | **Réduire dans la zone de notification à la fermeture** | activé par défaut : fermer la fenêtre la masque simplement, l’icône propose « Afficher la fenêtre » et « Quitter ». Désactivé, fermer quitte l’application, après confirmation s’il reste des sessions SAS ; relancer le programme ramène la fenêtre masquée. |
+
+![Page Paramètres : thème, palette et langue au-dessus du chemin SAS et des interrupteurs de fenêtre](docs/images/overview-settings.png)
 
 ## Limites connues
 
