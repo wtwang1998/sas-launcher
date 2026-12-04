@@ -957,9 +957,22 @@ details[open] .disclosure {
 .toast-icon {
   color: var(--ok-text);
   flex-shrink: 0;
+  /* The icon belongs to the first line, not to the middle of a wrapped message. */
+  align-self: flex-start;
+  margin-top: 1px;
+}
+/* An info toast reports something that is not the success its neighbour is. */
+.toast.info {
+  border-color: var(--info-border);
+  /* Wide enough for the full "update did not finish" line in CJK. */
+  max-width: min(480px, calc(100vw - 40px));
+}
+.toast.info .toast-icon {
+  color: var(--info-text);
 }
 .toast > span {
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 @keyframes toast-in {
   from {
