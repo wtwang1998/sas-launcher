@@ -76,20 +76,18 @@ it('a_link_that_will_not_open_says_so_where_it_was_clicked', async () => {
   expect(screen.getByRole('button', { name: '报告问题' })).toBeEnabled()
 })
 
-it('a_check_names_a_newer_release_and_opens_its_page', async () => {
+it('a_check_names_a_newer_release_and_the_links_card_opens_the_release_notes', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView({ version: '0.3.0' }), {
     release_manifest: () => manifest('0.4.0'),
   })
 
   await openAbout(user)
-  await user.click(await screen.findByRole('button', { name: '检查更新' }))
 
+  // The row checks the moment the page opens, so nobody has to ask it to.
   expect(await screen.findByText('有新版本 v0.4.0。')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: '打开发布页' }))
-  expect(backend.calls.find((call) => call.cmd === 'open_release')?.args).toEqual({
-    tag: 'v0.4.0',
-  })
+  await user.click(screen.getByRole('button', { name: '更新日志' }))
+  expect(backend.calls.map((call) => call.cmd)).toContain('open_releases')
 })
 
 it('a_check_that_finds_nothing_new_says_so', async () => {
@@ -99,24 +97,24 @@ it('a_check_that_finds_nothing_new_says_so', async () => {
   })
 
   await openAbout(user)
-  await user.click(await screen.findByRole('button', { name: '检查更新' }))
 
   expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+  // Asking again stays available: the automatic check is a convenience, not the only way in.
+  await user.click(screen.getByRole('button', { name: '检查更新' }))
   expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled()
 })
 
-it('a_check_that_cannot_read_the_manifest_keeps_the_release_page', async () => {
+it('a_check_that_cannot_read_the_manifest_says_so_and_leaves_the_way_out_in_the_links', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView({ version: '0.3.0' }), {
     release_manifest: () => Promise.reject({ code: 'updateMetadata', detail: '404' }),
   })
 
   await openAbout(user)
-  await user.click(await screen.findByRole('button', { name: '检查更新' }))
 
   expect(await screen.findByText(/无法检查更新/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '检查更新' })).toBeEnabled()
-  await user.click(screen.getByRole('button', { name: '打开发布页' }))
+  await user.click(screen.getByRole('button', { name: '更新日志' }))
   expect(backend.calls.map((call) => call.cmd)).toContain('open_releases')
 })
 
@@ -127,7 +125,6 @@ it('the_update_row_downloads_the_installer_the_manifest_names', async () => {
   })
 
   await openAbout(user)
-  await user.click(await screen.findByRole('button', { name: '检查更新' }))
   await user.click(await screen.findByRole('button', { name: '下载更新' }))
 
   expect(backend.calls.find((call) => call.cmd === 'start_update_download')?.args).toEqual({
@@ -167,7 +164,6 @@ it('the_check_button_steps_aside_while_an_update_is_in_hand', async () => {
   renderApp(makeView({ version: '0.3.0' }), { release_manifest: () => manifest('0.4.0') })
 
   await openAbout(user)
-  await user.click(await screen.findByRole('button', { name: '检查更新' }))
 
   expect(await screen.findByRole('button', { name: '下载更新' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '检查更新' })).not.toBeInTheDocument()
@@ -338,7 +334,7 @@ it('a_package_that_cannot_be_checked_stays_but_is_not_installable', async () => 
   expect(await screen.findByText('无法联网校验已下载的安装包，请联网后重试。')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '更新并重启' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '检查更新' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: '打开发布页' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '更新日志' })).toBeInTheDocument()
   expect(backend.calls.map((call) => call.cmd)).not.toContain('verify_downloaded')
 })
 
@@ -449,7 +445,7 @@ it('an_install_the_shell_refuses_clears_the_ready_row', async () => {
   expect(await within(dialog).findByText(/下载的文件校验和不符，已删除。/)).toBeInTheDocument()
   await user.click(within(dialog).getByRole('button', { name: '取消' }))
 
-  const section = (await screen.findByRole('heading', { name: '更新' })).closest('section')
+  const section = (await screen.findByRole('heading', { name: '版本信息' })).closest('section')
   expect(
     within(section as HTMLElement).getByRole('button', { name: '下载更新' }),
   ).toBeInTheDocument()
@@ -457,4 +453,71 @@ it('an_install_the_shell_refuses_clears_the_ready_row', async () => {
     within(section as HTMLElement).queryByRole('button', { name: '更新并重启' }),
   ).not.toBeInTheDocument()
   expect(backend.calls.map((call) => call.cmd)).toContain('install_update')
+})
+
+it('the_version_and_the_update_share_one_card', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ version: '0.3.0' }), { release_manifest: () => manifest('0.3.0') })
+
+  await openAbout(user)
+
+  const section = (await screen.findByRole('heading', { name: '版本信息' })).closest('section')
+  // contract: One concept per card: the version, its build and its update state.
+  expect(
+    within(section as HTMLElement).getByRole('button', { name: '检查更新' }),
+  ).toBeInTheDocument()
+  expect(within(section as HTMLElement).getByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: '更新' })).not.toBeInTheDocument()
+})
+
+it('the_commit_sits_beside_the_version_as_a_chip', async () => {
+  const user = userEvent.setup()
+  const { container } = renderApp(makeView({ version: '9.9.9', commit: 'abc1234' }))
+
+  await openAbout(user)
+
+  const chips = container.querySelectorAll('.about-identity .chip')
+  expect(chips).toHaveLength(2)
+  expect(chips[0]).toHaveTextContent('v9.9.9')
+  expect(chips[1]).toHaveTextContent('abc1234')
+  expect(chips[1]).toHaveAttribute('title', '构建提交')
+})
+
+it('opening_the_about_page_checks_for_an_update_by_itself', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.3.0'),
+  })
+
+  await openAbout(user)
+
+  expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+  expect(backend.calls.filter((call) => call.cmd === 'release_manifest')).toHaveLength(1)
+})
+
+it('coming_back_to_the_about_page_does_not_check_again', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.3.0'),
+  })
+
+  await openAbout(user)
+  expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+
+  const navigation = await screen.findByRole('navigation', { name: '主导航' })
+  await user.click(within(navigation).getByRole('button', { name: '项目' }))
+  await user.click(within(navigation).getByRole('button', { name: '关于' }))
+
+  expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+  expect(backend.calls.filter((call) => call.cmd === 'release_manifest')).toHaveLength(1)
+})
+
+it('the_links_card_carries_the_release_notes', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView())
+
+  await openAbout(user)
+  await user.click(await screen.findByRole('button', { name: '更新日志' }))
+
+  expect(backend.calls.map((call) => call.cmd)).toContain('open_releases')
 })

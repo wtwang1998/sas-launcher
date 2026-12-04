@@ -259,15 +259,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.expandSession': '{name} 세부 정보 펼치기',
   'session.noArgv': '기록된 시작 인수가 없습니다',
   'nav.about': '정보',
-  'nav.aboutHelp': '이 빌드의 출처, 버전, 라이선스.',
+  'nav.aboutHelp': '이 빌드의 출처, 현재 버전, 업데이트 방법.',
   'about.versionGroup': '버전',
   'about.buildCommit': '빌드 커밋',
   'about.copyVersion': '버전 정보 복사',
   'notice.copied': '복사했습니다',
   'about.linksGroup': '링크',
   'about.repository': '소스 리포지토리',
+  'about.changelog': '릴리스 노트',
   'about.reportIssue': '문제 보고',
-  'about.updateGroup': '업데이트',
   'about.checkUpdate': '업데이트 확인',
   'about.updateChecking': '업데이트 확인 중…',
   'about.updateLatest': '최신 버전입니다({version}).',
@@ -283,5 +283,4 @@ export const messages: Partial<Record<MessageKey, string>> = {
     '지난 업데이트({version})가 완료되지 않았습니다. ‘정보’에서 다시 시도할 수 있습니다.',
   'about.updateUnverified':
     '오프라인에서는 내려받은 설치 파일을 확인할 수 없습니다. 연결한 후 다시 시도하세요.',
-  'common.openRelease': '릴리스 페이지 열기',
 }

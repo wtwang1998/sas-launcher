@@ -37,6 +37,7 @@ import {
   type DownloadRequest,
   isUpdateBusy,
   UPDATE_EVENT,
+  type UpdateCheck,
   type UpdateTask,
 } from './lib/update'
 import { profileChoiceFor } from './lib/profile'
@@ -100,6 +101,8 @@ export function App() {
   const [toasts, setToasts] = useState<Toast[]>([])
   /** why: The shell owns the download, so it keeps running while another page is open. */
   const [update, setUpdate] = useState<UpdateTask>({ kind: 'idle' })
+  /** why: The last check outlives the About page, so coming back does not ask the release again. */
+  const [updateCheck, setUpdateCheck] = useState<UpdateCheck>({ kind: 'idle' })
   const toastId = useRef(0)
   const [fallbackLanguage] = useState<Language>(browserLanguage)
   const saving = useRef(false)
@@ -852,9 +855,10 @@ export function App() {
                 <About
                   view={view}
                   task={update}
+                  check={updateCheck}
+                  onCheck={setUpdateCheck}
                   onOpenRepository={() => api.openRepository()}
                   onOpenIssues={() => api.openIssues()}
-                  onOpenRelease={(tag) => api.openRelease(tag)}
                   onOpenReleases={() => api.openReleases()}
                   onCheckUpdate={() => api.releaseManifest()}
                   onCheckVersion={(version) => api.releaseManifestFor(version)}

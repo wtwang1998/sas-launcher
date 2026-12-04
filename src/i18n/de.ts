@@ -273,16 +273,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.expandSession': 'Details für {name} ausklappen',
   'session.noArgv': 'Keine Startargumente aufgezeichnet',
   'nav.about': 'Über',
-  'nav.aboutHelp':
-    'Woher dieser Build stammt, welche Version er hat und unter welcher Lizenz er steht.',
+  'nav.aboutHelp': 'Woher dieser Build stammt, welche Version er hat und wie er aktualisiert wird.',
   'about.versionGroup': 'Version',
   'about.buildCommit': 'Build-Commit',
   'about.copyVersion': 'Versionsinfo kopieren',
   'notice.copied': 'Kopiert',
   'about.linksGroup': 'Links',
   'about.repository': 'Quell-Repository',
+  'about.changelog': 'Versionshinweise',
   'about.reportIssue': 'Problem melden',
-  'about.updateGroup': 'Aktualisierungen',
   'about.checkUpdate': 'Nach Aktualisierungen suchen',
   'about.updateChecking': 'Suche nach Aktualisierungen…',
   'about.updateLatest': 'Sie verwenden die aktuelle Version ({version}).',
@@ -298,5 +297,4 @@ export const messages: Partial<Record<MessageKey, string>> = {
     'Das letzte Update ({version}) wurde nicht abgeschlossen. Versuchen Sie es erneut unter „Über“.',
   'about.updateUnverified':
     'Der heruntergeladene Installer kann offline nicht überprüft werden. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.',
-  'common.openRelease': 'Release-Seite öffnen',
 }

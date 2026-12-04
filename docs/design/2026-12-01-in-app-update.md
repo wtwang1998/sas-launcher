@@ -1,6 +1,6 @@
 # 应用内更新：设计说明
 
-> Summary: a manual update flow — download the installer in-app with live progress, verify it against the release manifest, and keep it installable across restarts; no startup check, no signing, no updater plugin.
+> Summary: a manual update flow — the About page checks once when it opens, downloads the installer in-app with live progress, verifies it against the release manifest, and keeps it installable across restarts; no startup check, no signing, no updater plugin.
 
 **日期**：2026-12-01
 **状态**：已实现
@@ -11,7 +11,7 @@
 
 ## 非目标
 
-- 不做启动时自动检查：启动不发起任何网络请求，更新只在用户点击时查询。清单是 CDN 上的发布资产、不占 REST 配额，所以这条现在是产品选择，不是限流妥协。
+- 不做启动时自动检查：启动不发起任何网络请求。检查只发生在打开「关于」页时（每次运行一次，结果由 App 持有），或用户点「检查更新」时。清单是 CDN 上的发布资产、不占 REST 配额，所以这条现在是产品选择，不是限流妥协。
 - 不做断点续传，不估算速度与剩余时间。
 - 不引入 `tauri-plugin-updater`，不使用任何签名密钥。
 - 不做代码签名：安装包保持 unsigned，信任模型见「安全声明」；签名证书与发布流水线的成本不作为本设计的一部分。
@@ -31,9 +31,9 @@
 
 ## 决策
 
-**交互位置**：行内状态机，落在「关于」的更新区，不弹独立对话框。用户不需要离开当前页。
+**交互位置**：行内状态机，落在「关于」页版本信息卡的状态行（2026-12-04 起与版本信息合并为一张卡，见末节）。用户不需要离开当前页。
 
-**触发**：只保留手动「检查更新」，不加启动时自动检查。限流曾是这条决定的理由，清单改走 CDN 后理由消失；保留手动是因为启动即请求等于替用户决定什么时候被打断。
+**触发**：打开「关于」页时自动检查一次，结果存在 App 里，切走再回来不重复请求；「检查更新」按钮保留为手动刷新。不做应用启动时检查——启动即请求等于替用户决定什么时候被打断，而打开关于页本身就是「我现在关心版本」的信号。
 
 **预发布**：应用内不再安装 rc。检查读 `releases/latest` 上的清单，而该地址只指向正式发布，rc 只出现在发布页；原先「预发布要不要允许安装」的待办随之作废。
 
@@ -45,7 +45,7 @@
 
 **落盘**：`%LOCALAPPDATA%\com.saslauncher.desktop\updates\<version>\`。与 `app_local_data_dir()` 一致，卸载即清；`updates/` 只保留最近一次待装包。
 
-**兜底入口**：「前往发布页」保留为次要按钮。未签名包被 Defender 拦下时，用户仍有出路。
+**兜底入口**：发布页常驻为「关于 → 链接」卡里的「更新日志」一行，不再是状态行里的次要按钮。未签名包被 Defender 拦下时，用户仍有出路；而状态行只保留与当前状态直接相关的动作，不重复同一个去处。
 
 **实现基座**：自研 Rust 下载器 + NSIS 静默参数，不用 `tauri-plugin-updater`。插件要求签名密钥，且端点只能静态配置，`/releases/latest` 拿不到预发布。
 
@@ -64,7 +64,7 @@
 ## 数据流
 
 ```
-关于页（点击「检查更新」）
+关于页（打开即检查一次，或点击「检查更新」）
   → checkForUpdate()                                    src/lib/update.ts
   → api.releaseManifest() → Rust 读 releases/latest/download/latest.json
   → parseManifest → checkManifest → latest | available{ tag, version, asset, sha256, size }
@@ -103,7 +103,7 @@ App 持有快照 → 关于页渲染
 
 - **扫描**：`updates/<version>/` 里必须有与发布名一致的 `SAS-Launcher-<version>-x64-Setup.exe`，目录名必须是裸版本、且版本比当前新；`.part`、别的文件、别的目录一概不算。目录名只是「去查哪份清单」的键，不说明包可信。
 - **在线校验**：关于页挂载时如果本地有包，就静默拉一次清单。latest 更新 → 只显示「下载更新」；同版本 → 用它自己的 sha256 验本地文件；本地版本高于 latest（或 latest 读不懂）→ 拉该版本自己的 `releases/download/v<version>/latest.json`：200 就校验，404 说明这个版本根本没发布过 → 删包并报 `updateUnknown`。
-- **离线**：没有远端清单就没有信任根，**不提供安装**；行内显示「无法联网校验已下载的安装包，请联网后重试。」，保留「检查更新」重试与「打开发布页」，包文件不删（用户可自己双击安装）。同权限程序可以改包，本地记录/名字都挡不住，所以离线不放行。
+- **离线**：没有远端清单就没有信任根，**不提供安装**；行内显示「无法联网校验已下载的安装包，请联网后重试。」，保留「检查更新」重试，发布页入口由「链接」卡的「更新日志」常驻提供，包文件不删（用户可自己双击安装）。同权限程序可以改包，本地记录/名字都挡不住，所以离线不放行。
 - **会话锚**：下载完成事件带上下载线程刚校验过的 `sha256`，存进 App 的 ready 快照。当次会话内断网也能装：安装前用这个哈希再算一次；切页不丢，应用重启即失效，回到在线校验。
 - **安装**：`install_update(sha256)` 在 spawn 前重算文件哈希；不符 → 删包 + `updateChecksum`，不启动安装器；启动失败 → 不写 pending、保留包可重试。
 - **中断的安装**：`pending.json` 仍在时只说明「上次没装完」，启动用一次 info toast 提示，`acknowledge` 只删标记、保留安装包；只有包不存在或版本已不再更新时才清空 `updates/`。
@@ -138,7 +138,7 @@ SHA-256 只防传输损坏与中间人注入，**不防上游篡改**：安装�
 1. 自定义安装目录（如 `D:\SAS Launcher`）→ 应用内升级 → 目录不变、快捷方式不变、自启项保留。
 2. 升级后自动重启到新版本；托盘图标不残留。
 3. 未签名安装包由进程直接启动时是否触发 SmartScreen/Defender。
-4. 断网、清单不存在（`releases/latest` 上没有 `latest.json`）两条错误路径的文案：都应报「无法检查更新」，并保留「打开发布页」。
+4. 断网、清单不存在（`releases/latest` 上没有 `latest.json`）两条错误路径的文案：都应报「无法检查更新」，发布页入口由「链接」卡的「更新日志」常驻提供。
 5. 下载中关闭窗口：无残留可执行文件。
 6. 安装器被强杀：下次启动出现一次「上次更新未完成」提示。
 7. 发布之后：`releases/latest/download/latest.json` 返回 200，其中的 `sha256` 与发布页的 `SHA256SUMS.txt` 一致。
@@ -158,4 +158,19 @@ SHA-256 只防传输损坏与中间人注入，**不防上游篡改**：安装�
 
 现在的做法：`release.yml` 在安装包旁边写一个 `latest.json`（版本、资产名、sha256、大小），应用从 `releases/latest/download/latest.json` 取。那是 CDN 上的发布资产，不进 REST 配额；`releases/latest` 只指向已发布的正式版，所以 rc 不会被当成更新，原先「预发布版要不要允许安装」的待办随之消失。URL 写死在 Rust 的 `update::MANIFEST_URL` 里，页面只能请求这一个文件；解析、版本比较与下载地址拼接留在 `src/lib/update.ts`，都是纯函数。
 
-边界：清单取不到（例如 latest 仍是 0.7.0、没有这个资产）时只报「无法检查更新」，但保留「打开发布页」，不退回 API。
+边界：清单取不到（例如 latest 仍是 0.7.0、没有这个资产）时只报「无法检查更新」，发布页入口交给「链接」卡的「更新日志」，不退回 API。
+
+## 版本与更新合并为一张卡（2026-12-04）
+
+两张卡是一个概念被劈成两半：Fluent 2 对卡片的定义就是「single concept or object」（版本与它的更新是同一个对象），而旧布局在新版本不存在的日子里，更新卡只剩一个按钮，用户看不出这个程序到底要不要更新。
+
+社区做法分两派：一派是 VS Code 那样，关于窗口只管版本，更新放到菜单里，靠静默后台更新器——需要菜单栏和后台检查，launcher 两样都没有，不抄；另一派是 Motrix、PicGo、Clash Verge Rev 那样，把更新做成同一张卡里的一行，状态行永不空白（说明句、时间戳或检查结果），入口轻、结果重。
+
+现在采用后者：
+
+- **一张卡两行**：「版本信息」卡里，身份行（AppMark、名称、`v<版本>` chip、`<commit>` 等宽 chip、右侧复制按钮）下面是状态行（图标 + 状态文字，右侧是该状态下的动作），中间一条 `--line-faint` 分隔线。commit 从独立 `<dl>` 行变成紧挨版本号的 chip，靠 `title` 和一段 `visually-hidden` 文字保住「构建提交」这个可访问名。
+- **状态行永不空**：打开关于页自动检查一次，结果存进 App 的 `updateCheck`；切走再回来直接显示上次结果，不再请求网络。空态因此从「只有一个按钮」变成「已是最新版本（vX）」。
+- **发布页改为常驻链接行**：「链接」卡新增「更新日志」，和源码仓库、报告问题同形；状态行里原来的「打开发布页」三处全部删掉，检查失败时只留「检查更新」重试，`common.openRelease` 这个键随之删除。
+- **删掉的东西**：`about.updateGroup` 标题与键、「更新」这张卡、`.about-facts` 与 `.about-action-arrow` 两条 CSS。i18n 净减一个键（删 2 增 1），八语仍 100% 覆盖，`coverage-baseline.json` 的 238 下限无需改动。
+
+页面测试守的是行为而不是结构：同一个卡里能同时拿到「检查更新」和「已是最新版本」、页面上不再有「更新」标题、commit chip 挨着版本 chip 且带「构建提交」标题、进入页面只发一次 `release_manifest`、切走再回来仍是那一次。

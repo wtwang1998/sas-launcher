@@ -262,15 +262,15 @@ export const messages = {
   'session.expandSession': 'Expand details for {name}',
   'session.noArgv': 'No launch arguments recorded',
   'nav.about': 'About',
-  'nav.aboutHelp': 'Where this build came from, which version it is, and its license.',
+  'nav.aboutHelp': 'Where this build came from, which version it is, and how to update it.',
   'about.versionGroup': 'Version',
   'about.buildCommit': 'Build commit',
   'about.copyVersion': 'Copy version info',
   'notice.copied': 'Copied',
   'about.linksGroup': 'Links',
   'about.repository': 'Source repository',
+  'about.changelog': 'Release notes',
   'about.reportIssue': 'Report an issue',
-  'about.updateGroup': 'Updates',
   'about.checkUpdate': 'Check for updates',
   'about.updateChecking': 'Checking for updates…',
   'about.updateLatest': 'You are on the latest version ({version}).',
@@ -285,7 +285,6 @@ export const messages = {
   'about.updateInterrupted': 'The last update ({version}) did not finish. Retry it from About.',
   'about.updateUnverified':
     'The downloaded installer cannot be verified offline. Reconnect and try again.',
-  'common.openRelease': 'Open the release page',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof messages

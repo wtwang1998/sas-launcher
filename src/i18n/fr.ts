@@ -274,15 +274,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.expandSession': 'Développer les détails de {name}',
   'session.noArgv': 'Aucun argument de lancement enregistré',
   'nav.about': 'À propos',
-  'nav.aboutHelp': 'D’où vient cette version, quel est son numéro et sa licence.',
+  'nav.aboutHelp': 'D’où vient cette version, son numéro et comment la mettre à jour.',
   'about.versionGroup': 'Version',
   'about.buildCommit': 'Commit de compilation',
   'about.copyVersion': 'Copier les informations de version',
   'notice.copied': 'Copié',
   'about.linksGroup': 'Liens',
   'about.repository': 'Dépôt source',
+  'about.changelog': 'Notes de version',
   'about.reportIssue': 'Signaler un problème',
-  'about.updateGroup': 'Mises à jour',
   'about.checkUpdate': 'Rechercher des mises à jour',
   'about.updateChecking': 'Recherche de mises à jour…',
   'about.updateLatest': 'Vous avez la dernière version ({version}).',
@@ -298,5 +298,4 @@ export const messages: Partial<Record<MessageKey, string>> = {
     'La dernière mise à jour ({version}) ne s’est pas terminée. Réessayez depuis « À propos ».',
   'about.updateUnverified':
     'L’installateur téléchargé ne peut pas être vérifié hors ligne. Reconnectez-vous et réessayez.',
-  'common.openRelease': 'Ouvrir la page de publication',
 }

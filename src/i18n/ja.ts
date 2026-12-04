@@ -262,15 +262,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'session.expandSession': '{name} の詳細を展開',
   'session.noArgv': '起動引数の記録はありません',
   'nav.about': 'このアプリについて',
-  'nav.aboutHelp': 'このビルドの出所、バージョン、ライセンス。',
+  'nav.aboutHelp': 'このビルドの出所、現在のバージョン、更新方法。',
   'about.versionGroup': 'バージョン',
   'about.buildCommit': 'ビルドのコミット',
   'about.copyVersion': 'バージョン情報をコピー',
   'notice.copied': 'コピーしました',
   'about.linksGroup': 'リンク',
   'about.repository': 'ソースリポジトリ',
+  'about.changelog': 'リリースノート',
   'about.reportIssue': '問題を報告',
-  'about.updateGroup': '更新',
   'about.checkUpdate': '更新を確認',
   'about.updateChecking': '更新を確認しています…',
   'about.updateLatest': '最新バージョンです ({version})。',
@@ -286,5 +286,4 @@ export const messages: Partial<Record<MessageKey, string>> = {
     '前回のアップデート（{version}）は完了していません。「このアプリについて」から再試行できます。',
   'about.updateUnverified':
     'ダウンロード済みのインストーラーをオフラインで検証できません。接続してから再試行してください。',
-  'common.openRelease': 'リリースページを開く',
 }

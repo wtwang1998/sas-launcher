@@ -7,6 +7,7 @@ import {
   GitBranch,
   MessageSquare,
   RefreshCw,
+  Tag,
 } from 'lucide-react'
 import { useCallback, useId, useEffect, useRef, useState } from 'react'
 import type { View } from '../api'
@@ -32,9 +33,11 @@ export type AboutProps = {
   view: View
   /** why: What the shell's download is doing, kept outside this page so it survives a page switch. */
   task: UpdateTask
+  /** why: The last check, kept outside this page so coming back does not ask the release again. */
+  check: UpdateCheck
+  onCheck: (check: UpdateCheck) => void
   onOpenRepository: () => Promise<void>
   onOpenIssues: () => Promise<void>
-  onOpenRelease: (tag: string) => Promise<void>
   onOpenReleases: () => Promise<void>
   onCheckUpdate: () => Promise<string>
   /** why: One release's own manifest, or null when no such release was published. */
@@ -109,9 +112,10 @@ function taskText(task: UpdateTask, t: Translator) {
 export function About({
   view,
   task,
+  check,
+  onCheck,
   onOpenRepository,
   onOpenIssues,
-  onOpenRelease,
   onOpenReleases,
   onCheckUpdate,
   onCheckVersion,
@@ -125,7 +129,6 @@ export function About({
   const { language, t } = useI18n()
   const id = useId()
   const [copied, setCopied] = useState(false)
-  const [check, setCheck] = useState<UpdateCheck>({ kind: 'idle' })
   /** why: A link that would not open says so under the control that asked for it. */
   const [failure, setFailure] = useState<{ where: 'links' | 'update'; error: unknown } | null>(null)
   /** why: The hash a remote manifest vouched for; null until one does. */
@@ -156,14 +159,19 @@ export function About({
     }
   }
 
+  /** contract: One check, whether the visitor asked for it or the visit itself did. */
+  const startCheck = useCallback(async () => {
+    onCheck({ kind: 'checking' })
+    try {
+      onCheck(checkManifest(view.version, await onCheckUpdate()))
+    } catch (error) {
+      onCheck({ kind: 'failed', code: issueCode(error) })
+    }
+  }, [view.version, onCheck, onCheckUpdate])
+
   async function runCheck() {
     setFailure(null)
-    setCheck({ kind: 'checking' })
-    try {
-      setCheck(checkManifest(view.version, await onCheckUpdate()))
-    } catch (error) {
-      setCheck({ kind: 'failed', code: issueCode(error) })
-    }
+    await startCheck()
   }
 
   async function download() {
@@ -218,7 +226,7 @@ export function About({
           if (!sessionHash) setUnverified(true)
           return
         }
-        setCheck(latest)
+        onCheck(latest)
         const step = packageCheck(task, latest)
         if (step.kind === 'download') return
         const manifest = step.kind === 'verify' ? step.manifest : await releaseManifest()
@@ -252,6 +260,7 @@ export function About({
     [
       task,
       view.version,
+      onCheck,
       onCheckUpdate,
       onCheckVersion,
       onVerifyDownloaded,
@@ -259,6 +268,18 @@ export function About({
       onUpdateInvalid,
     ],
   )
+
+  /**
+   * why: Opening the page is the moment someone cares about the version, so the check
+   * happens then; the result lives in the shell, so a visit that already has an answer
+   * neither asks again nor shows the row empty.
+   */
+  const autoCheckedOnce = useRef(false)
+  useEffect(() => {
+    if (autoCheckedOnce.current || task.kind === 'ready' || check.kind !== 'idle') return
+    autoCheckedOnce.current = true
+    void startCheck()
+  }, [check.kind, task.kind, startCheck])
 
   /** why: The check runs once per package version; a retry is the same inspection. */
   const autoChecked = useRef<string | null>(null)
@@ -277,19 +298,6 @@ export function About({
   }
 
   /** why: The release page is the way out when the download is blocked, so it stays quiet next to the update it backs up. */
-  function releasePage(action: () => Promise<void>) {
-    return (
-      <button
-        type="button"
-        className="button small quiet"
-        onClick={() => void open('update', action)}
-      >
-        {t('common.openRelease')}
-        <ExternalLink className="about-action-arrow" size={14} aria-hidden="true" />
-      </button>
-    )
-  }
-
   /** contract: What the row offers once a check and the package in hand disagree. */
   const busy = task.kind === 'downloading' || task.kind === 'ready'
   /** contract: The hash a remote manifest vouched for; the session's own download counts too. */
@@ -326,6 +334,10 @@ export function About({
           <span className="about-identity-name">
             {t('app.title')}
             <span className="chip chip-name about-version">v{view.version}</span>
+            <span className="visually-hidden">{t('about.buildCommit')}</span>
+            <span className="chip about-commit" title={t('about.buildCommit')}>
+              {view.commit}
+            </span>
           </span>
           <button type="button" className="button small about-copy" onClick={() => void copy()}>
             {copied ? (
@@ -336,14 +348,6 @@ export function About({
             {copied ? t('notice.copied') : t('about.copyVersion')}
           </button>
         </div>
-        <dl className="diagnostic about-facts">
-          <dt>{t('about.buildCommit')}</dt>
-          <dd className="config-code">{view.commit}</dd>
-        </dl>
-      </section>
-
-      <section className="settings-group panel" aria-labelledby={`${id}-update`}>
-        <h2 id={`${id}-update`}>{t('about.updateGroup')}</h2>
         <div className="about-status">
           <span className="about-status-main">
             {text && statusIcon(offer, task, check, unverified && installHash === null)}
@@ -376,33 +380,26 @@ export function About({
                 {t('about.updateInstall')}
               </button>
             )}
-            {!busy && check.kind === 'failed' && releasePage(onOpenReleases)}
             {offer.kind === 'download' && (
-              <>
-                {releasePage(() => onOpenRelease(offer.manifest.tag))}
-                <button
-                  type="button"
-                  className="button small primary"
-                  onClick={() => void download()}
-                >
-                  {t('about.updateDownload')}
-                </button>
-              </>
+              <button
+                type="button"
+                className="button small primary"
+                onClick={() => void download()}
+              >
+                {t('about.updateDownload')}
+              </button>
             )}
             {/* why: A package no manifest has vouched for can be checked again, but not installed. */}
             {task.kind === 'ready' && installHash === null && offer.kind !== 'download' && (
-              <>
-                <button
-                  type="button"
-                  className="button small"
-                  disabled={verifying}
-                  onClick={() => void retryVerification()}
-                >
-                  <RefreshCw size={15} aria-hidden="true" />
-                  {t('about.checkUpdate')}
-                </button>
-                {releasePage(onOpenReleases)}
-              </>
+              <button
+                type="button"
+                className="button small"
+                disabled={verifying}
+                onClick={() => void retryVerification()}
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+                {t('about.checkUpdate')}
+              </button>
             )}
             {/* why: The check steps aside while an update is in hand; looking again is not a question anyone asked. */}
             {!busy && offer.kind === 'none' && (
@@ -434,6 +431,15 @@ export function About({
         >
           <GitBranch size={16} aria-hidden="true" />
           <span>{t('about.repository')}</span>
+          <ExternalLink className="about-link-arrow" size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="about-link"
+          onClick={() => void open('links', onOpenReleases)}
+        >
+          <Tag size={16} aria-hidden="true" />
+          <span>{t('about.changelog')}</span>
           <ExternalLink className="about-link-arrow" size={15} aria-hidden="true" />
         </button>
         <button
