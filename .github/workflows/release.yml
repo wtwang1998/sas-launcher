@@ -92,20 +92,16 @@ jobs:
           fi
           version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           notes="docs/release-notes/v${version}.md"
-          if [ -f "$notes" ]; then
-            gh release create "$tag" \
-              --draft \
-              --title "SAS Launcher ${version}" \
-              --notes-file "$notes"
-          else
-            # A forgotten file must not fail the release; --generate-notes only
-            # lists pull requests, and main receives none.
-            echo "::warning::$notes is missing, falling back to generated notes"
-            gh release create "$tag" \
-              --draft \
-              --title "SAS Launcher ${version}" \
-              --generate-notes
+          # The body is the whole reading surface; --generate-notes only lists pull
+          # requests, and main receives none, so a missing file would ship blank notes.
+          if [ ! -f "$notes" ]; then
+            echo "::error::$notes is missing; write it into the tagged commit first"
+            exit 1
           fi
+          gh release create "$tag" \
+            --draft \
+            --title "SAS Launcher ${version}" \
+            --notes-file "$notes"
       # The committed body already ends with the warning a user of an unsigned
       # installer needs; a generated body does not carry it.
       - name: ensure the unsigned installer note
