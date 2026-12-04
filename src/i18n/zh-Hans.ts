@@ -43,6 +43,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.startMinimizedShown': '登录后正常显示窗口。',
   'settings.closeToTray': '关闭时最小化到托盘',
   'settings.closeToTrayHint': '窗口关闭后程序继续在托盘运行。',
+  'settings.updatesGroup': '更新',
+  'settings.checkUpdatesOnStart': '启动时检查更新',
+  'settings.checkUpdatesOnStartHint': '启动后查询一次版本，结果留给「关于」页。',
   'quit.quitTitle': '退出 SAS 启动管理器？',
   'quit.quitMessage.one':
     '仍有 {count} 个 SAS 会话在运行。退出后它们会继续运行，但不再由本程序管理。',

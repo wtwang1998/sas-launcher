@@ -140,6 +140,8 @@ pub struct Settings {
     pub close_to_tray: bool,
     /// Only meaningful while the login entry is registered.
     pub start_minimized: bool,
+    /// Ask the release manifest once after a start, so the about page has an answer ready.
+    pub check_updates_on_start: bool,
     pub presets: Vec<Preset>,
 }
 
@@ -152,6 +154,7 @@ impl Default for Settings {
             palette: Palette::default(),
             close_to_tray: true,
             start_minimized: false,
+            check_updates_on_start: true,
             presets: Vec::new(),
         }
     }
@@ -740,6 +743,8 @@ mod tests {
         // A missing close-to-tray key must default to "keep running in the tray".
         assert!(store.settings.close_to_tray);
         assert!(!store.settings.start_minimized);
+        // A build that predates the startup check keeps checking until told otherwise.
+        assert!(store.settings.check_updates_on_start);
 
         store
             .update(|settings| settings.theme = ThemePreference::Dark)
@@ -760,6 +765,12 @@ mod tests {
         store.reload().unwrap();
         assert!(store.settings.start_minimized);
 
+        store
+            .update(|settings| settings.check_updates_on_start = false)
+            .unwrap();
+        store.reload().unwrap();
+        assert!(!store.settings.check_updates_on_start);
+
         // Keys this build retired are ignored, not rejected.
         fs::write(
             store.data_dir().join("settings.json"),
@@ -768,6 +779,8 @@ mod tests {
         .unwrap();
         store.reload().unwrap();
         assert!(!store.settings.close_to_tray);
+        // The startup check was not in that file either, so it comes back on.
+        assert!(store.settings.check_updates_on_start);
     }
 
     #[test]

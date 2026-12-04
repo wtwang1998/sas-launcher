@@ -191,6 +191,8 @@ pub struct View {
     pub start_minimized: bool,
     /// Registry truth for the login entry.
     pub autostart: bool,
+    /// Whether a start asks the release manifest for an answer the about page can show.
+    pub check_updates_on_start: bool,
 }
 
 pub fn build_view(app: &App) -> View {
@@ -237,6 +239,7 @@ pub fn build_view(app: &App) -> View {
         commit: env!("SAS_LAUNCHER_COMMIT").into(),
         start_minimized: app.store.settings.start_minimized,
         autostart: app.autostart,
+        check_updates_on_start: app.store.settings.check_updates_on_start,
     }
 }
 
@@ -642,6 +645,7 @@ mod tests {
         assert_eq!(json["commit"], env!("SAS_LAUNCHER_COMMIT"));
         assert_eq!(json["startMinimized"], false);
         assert_eq!(json["autostart"], false);
+        assert_eq!(json["checkUpdatesOnStart"], true);
         assert_eq!(json["configs"], serde_json::Value::Array(Vec::new()));
     }
 }

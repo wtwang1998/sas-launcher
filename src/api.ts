@@ -167,6 +167,8 @@ export type View = {
   commit: string
   startMinimized: boolean
   autostart: boolean
+  /** contract: Whether a start asks the release manifest once, for the about page to show. */
+  checkUpdatesOnStart: boolean
 }
 
 /** contract: Reference equality for the three-state project configuration pointer. */
@@ -194,6 +196,8 @@ export const api = {
   setCloseToTray: (enabled: boolean) => invoke<View>('set_close_to_tray', { enabled }),
   setStartup: (enabled: boolean) => invoke<View>('set_startup', { enabled }),
   setStartMinimized: (enabled: boolean) => invoke<View>('set_start_minimized', { enabled }),
+  setCheckUpdatesOnStart: (enabled: boolean) =>
+    invoke<View>('set_check_updates_on_start', { enabled }),
   quit: () => invoke<void>('quit'),
   saveProject: (
     id: string | null,

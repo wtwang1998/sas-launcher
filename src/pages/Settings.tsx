@@ -24,6 +24,7 @@ export type SettingsProps = {
   onStartup: (enabled: boolean) => void
   onStartMinimized: (enabled: boolean) => void
   onCloseToTray: (enabled: boolean) => void
+  onCheckUpdatesOnStart: (enabled: boolean) => void
 }
 
 export function Settings({
@@ -40,6 +41,7 @@ export function Settings({
   onStartup,
   onStartMinimized,
   onCloseToTray,
+  onCheckUpdatesOnStart,
 }: SettingsProps) {
   const { language, t } = useI18n()
   const id = useId()
@@ -249,6 +251,29 @@ export function Settings({
         </div>
         <NoticeArea open={notice?.target === 'window'}>
           {notice?.target === 'window' ? (
+            <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
+          ) : null}
+        </NoticeArea>
+      </section>
+
+      <section className="settings-group panel" aria-labelledby={`${id}-updates`}>
+        <h2 id={`${id}-updates`}>{t('settings.updatesGroup')}</h2>
+        <div className="setting-row">
+          <span className="setting-label">
+            <span id={`${id}-check-updates`}>{t('settings.checkUpdatesOnStart')}</span>
+            <span className="setting-state">{t('settings.checkUpdatesOnStartHint')}</span>
+          </span>
+          <div className="setting-control">
+            <Switch
+              labelledBy={`${id}-check-updates`}
+              checked={view.checkUpdatesOnStart}
+              disabled={busy}
+              onChange={onCheckUpdatesOnStart}
+            />
+          </div>
+        </div>
+        <NoticeArea open={notice?.target === 'updates'}>
+          {notice?.target === 'updates' ? (
             <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
           ) : null}
         </NoticeArea>

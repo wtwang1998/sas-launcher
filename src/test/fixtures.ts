@@ -94,6 +94,7 @@ export function makeView(patch: Partial<View> = {}): View {
     commit: '1feed56',
     startMinimized: false,
     autostart: false,
+    checkUpdatesOnStart: true,
     ...patch,
   }
 }

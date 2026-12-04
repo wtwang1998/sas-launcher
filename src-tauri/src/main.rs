@@ -1016,6 +1016,18 @@ async fn set_close_to_tray(state: State<'_, AppState>, enabled: bool) -> Result<
 }
 
 #[tauri::command]
+async fn set_check_updates_on_start(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<View, Issue> {
+    with_app(&state, |app| {
+        app.store
+            .update(|settings| settings.check_updates_on_start = enabled)?;
+        Ok(app.view())
+    })
+}
+
+#[tauri::command]
 async fn quit(handle: AppHandle) {
     handle.exit(0);
 }
@@ -1817,6 +1829,7 @@ fn main() {
             set_theme,
             set_palette,
             set_close_to_tray,
+            set_check_updates_on_start,
             set_startup,
             set_start_minimized,
             quit,

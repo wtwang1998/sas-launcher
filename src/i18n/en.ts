@@ -43,6 +43,10 @@ export const messages = {
   'settings.startMinimizedShown': 'The login launch shows the window.',
   'settings.closeToTray': 'Minimize to the tray on close',
   'settings.closeToTrayHint': 'The app keeps running in the tray after you close it.',
+  'settings.updatesGroup': 'Updates',
+  'settings.checkUpdatesOnStart': 'Check for updates on start',
+  'settings.checkUpdatesOnStartHint':
+    'Asks once after a start; the answer waits on the About page.',
   'quit.quitTitle': 'Quit SAS Launcher?',
   'quit.quitMessage.one':
     '{count} SAS session is still running. It keeps running after you quit, but this app no longer manages it.',

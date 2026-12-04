@@ -46,6 +46,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.startMinimizedShown': 'El inicio al iniciar sesión muestra la ventana.',
   'settings.closeToTray': 'Minimizar en la bandeja al cerrar',
   'settings.closeToTrayHint': 'La aplicación sigue en la bandeja después de cerrarla.',
+  'settings.updatesGroup': 'Actualizaciones',
+  'settings.checkUpdatesOnStart': 'Buscar actualizaciones al iniciar',
+  'settings.checkUpdatesOnStartHint':
+    'Una consulta tras el arranque; la respuesta espera en la página Acerca de.',
   'quit.quitTitle': '¿Salir de SAS Launcher?',
   'quit.quitMessage.one':
     'Aún se está ejecutando {count} sesión de SAS. Seguirá ejecutándose después de salir, pero esta aplicación ya no la gestionará.',

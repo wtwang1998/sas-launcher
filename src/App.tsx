@@ -34,6 +34,7 @@ import { onHostEvent } from './lib/host'
 import {
   asDownloaded,
   asUpdateTask,
+  checkManifest,
   type DownloadRequest,
   isUpdateBusy,
   UPDATE_EVENT,
@@ -612,6 +613,24 @@ export function App() {
     }
   }, [])
 
+  // A start asks the manifest once, so the about page has an answer instead of
+  // starting a request of its own. Waiting for the first view keeps the request
+  // off the first paint; a failure leaves the question for the page to ask again.
+  const startupCheck = useRef(false)
+  useEffect(() => {
+    if (startupCheck.current || !view) return
+    startupCheck.current = true
+    if (!view.checkUpdatesOnStart || updateCheck.kind !== 'idle') return
+    setUpdateCheck({ kind: 'checking' })
+    void (async () => {
+      try {
+        setUpdateCheck(checkManifest(view.version, await api.releaseManifest()))
+      } catch {
+        setUpdateCheck({ kind: 'idle' })
+      }
+    })()
+  }, [view, updateCheck.kind])
+
   async function startDownload(request: DownloadRequest) {
     // The row shows the download at once; the first event corrects the numbers.
     setUpdate({
@@ -847,6 +866,9 @@ export function App() {
                   }
                   onCloseToTray={(enabled) =>
                     void mutate(() => api.setCloseToTray(enabled), undefined, 'window')
+                  }
+                  onCheckUpdatesOnStart={(enabled) =>
+                    void mutate(() => api.setCheckUpdatesOnStart(enabled), undefined, 'updates')
                   }
                 />
               )}

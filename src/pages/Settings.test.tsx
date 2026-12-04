@@ -216,6 +216,22 @@ it('starting_minimized_only_exists_once_the_login_entry_is_on', async () => {
   expect(screen.queryByText('需先开启「开机时自动启动」')).not.toBeInTheDocument()
 })
 
+it('the_startup_check_switch_reflects_and_updates_the_setting', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ checkUpdatesOnStart: true }))
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  const toggle = screen.getByRole('switch', { name: '启动时检查更新' })
+  expect(toggle).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByText('启动后查询一次版本，结果留给「关于」页。')).toBeInTheDocument()
+
+  await user.click(toggle)
+
+  expect(
+    backend.calls.find((call) => call.cmd === 'set_check_updates_on_start')?.args,
+  ).toMatchObject({ enabled: false })
+})
+
 it('starting_minimized_is_editable_once_the_login_entry_exists', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView({ autostart: true, startMinimized: false }))

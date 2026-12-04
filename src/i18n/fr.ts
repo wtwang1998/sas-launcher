@@ -48,6 +48,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.closeToTray': 'Réduire dans la zone de notification à la fermeture',
   'settings.closeToTrayHint':
     'L’application continue dans la zone de notification après sa fermeture.',
+  'settings.updatesGroup': 'Mises à jour',
+  'settings.checkUpdatesOnStart': 'Rechercher les mises à jour au démarrage',
+  'settings.checkUpdatesOnStartHint':
+    'Une requête après le démarrage ; la réponse attend sur la page À propos.',
   'quit.quitTitle': 'Quitter SAS Launcher ?',
   'quit.quitMessage.one':
     '{count} session SAS est encore en cours. Elle continue après la fermeture, mais cette application ne la gère plus.',

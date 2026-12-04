@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { builtIn, makeView, userConfig } from './test/fixtures'
@@ -119,4 +119,65 @@ it('a_project_delete_reports_in_a_toast_after_the_dialog_closes', async () => {
   expect(status).toHaveTextContent('项目已删除。')
   expect(status.classList.contains('toasts')).toBe(true)
   expect(document.querySelector('.banner')).toBeNull()
+})
+
+/** contract: The manifest the release workflow attaches, as the shell receives it. */
+const manifest = (version: string) =>
+  JSON.stringify({
+    version,
+    tag: `v${version}`,
+    asset: `SAS-Launcher-${version}-x64-Setup.exe`,
+    sha256: '5114e44d5fbfb9d7b4db0f94ed30246d127706fadac25079ff347cf55bd2ef79',
+    size: 52_428_800,
+  })
+
+const releaseCalls = (backend: { calls: { cmd: string }[] }) =>
+  backend.calls.filter((call) => call.cmd === 'release_manifest')
+
+it('a_start_asks_the_release_manifest_once_so_the_about_page_has_the_answer_ready', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.3.0'),
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  // The check happens on its own, before anyone asks for the about page.
+  await waitFor(() => expect(releaseCalls(backend)).toHaveLength(1))
+
+  const navigation = await screen.findByRole('navigation', { name: '主导航' })
+  await user.click(within(navigation).getByRole('button', { name: '关于' }))
+
+  expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+  // Opening the page reads the answer the start already fetched.
+  expect(releaseCalls(backend)).toHaveLength(1)
+})
+
+it('a_start_that_cannot_reach_the_release_says_nothing', async () => {
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => Promise.reject({ code: 'updateMetadata', detail: 'offline' }),
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(releaseCalls(backend)).toHaveLength(1))
+
+  // Nobody asked for this check, so its failure stays out of the way.
+  expect(document.querySelector('.toast')).toBeNull()
+  expect(document.querySelector('.banner')).toBeNull()
+  expect(screen.queryByText(/无法检查更新/)).not.toBeInTheDocument()
+})
+
+it('the_startup_check_can_be_switched_off_without_silencing_the_about_page', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0', checkUpdatesOnStart: false }), {
+    release_manifest: () => manifest('0.3.0'),
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  expect(releaseCalls(backend)).toHaveLength(0)
+
+  const navigation = await screen.findByRole('navigation', { name: '主导航' })
+  await user.click(within(navigation).getByRole('button', { name: '关于' }))
+
+  expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+  expect(releaseCalls(backend)).toHaveLength(1)
 })

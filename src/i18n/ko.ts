@@ -43,6 +43,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.startMinimizedShown': '로그인 시 시작하면 창을 표시합니다.',
   'settings.closeToTray': '닫을 때 트레이로 최소화',
   'settings.closeToTrayHint': '닫아도 앱은 트레이에서 계속 실행됩니다.',
+  'settings.updatesGroup': '업데이트',
+  'settings.checkUpdatesOnStart': '시작할 때 업데이트 확인',
+  'settings.checkUpdatesOnStartHint': '시작 후 한 번만 확인하고 결과는 정보 페이지에 남깁니다.',
   'quit.quitTitle': 'SAS Launcher를 종료할까요?',
   'quit.quitMessage.one':
     '{count}개의 SAS 세션이 실행 중입니다. 종료해도 세션은 계속되지만 이 앱에서는 관리하지 않습니다.',

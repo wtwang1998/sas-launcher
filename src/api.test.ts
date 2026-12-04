@@ -77,6 +77,12 @@ it('commands_match_the_rust_handler_names', async () => {
       cmd: 'set_start_minimized',
       args: { enabled: true },
     },
+    {
+      name: 'setCheckUpdatesOnStart',
+      run: () => api.setCheckUpdatesOnStart(false),
+      cmd: 'set_check_updates_on_start',
+      args: { enabled: false },
+    },
     { name: 'quit', run: () => api.quit(), cmd: 'quit', args: {} },
     {
       name: 'saveProject',
@@ -289,6 +295,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'setCloseToTray',
     'setStartup',
     'setStartMinimized',
+    'setCheckUpdatesOnStart',
     'quit',
     'saveProject',
     'deleteProject',

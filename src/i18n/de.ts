@@ -48,6 +48,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.closeToTray': 'Beim Schließen in den Infobereich minimieren',
   'settings.closeToTrayHint':
     'Die App läuft im Infobereich weiter, nachdem Sie sie geschlossen haben.',
+  'settings.updatesGroup': 'Aktualisierungen',
+  'settings.checkUpdatesOnStart': 'Beim Start nach Aktualisierungen suchen',
+  'settings.checkUpdatesOnStartHint':
+    'Fragt nach dem Start einmal nach; die Antwort wartet auf der Über-Seite.',
   'quit.quitTitle': 'SAS Launcher beenden?',
   'quit.quitMessage.one':
     '{count} SAS-Sitzung läuft noch. Sie läuft nach dem Beenden weiter, wird aber nicht mehr von dieser App verwaltet.',
