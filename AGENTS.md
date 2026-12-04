@@ -10,8 +10,8 @@ Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (s
 
 ```bash
 npm ci                    # first install; use ci, not install — install rewrites the lock
-npm run check             # every gate (format, lint, clippy, types, both test suites), ~12s
-npm run test              # vitest, ~5s          npm run test:rust   # cargo test, ~1s incremental
+npm run check             # every gate (format, lint, clippy, types, both test suites), ~40s
+npm run test              # vitest, ~25s         npm run test:rust   # cargo test, ~1s incremental
 npm run version:check -- v0.2.0   # pre-release: tag matches all three version fields
 npm run i18n:coverage             # per-language coverage; `-- --update` accepts a drop
 ```
@@ -52,7 +52,7 @@ Already locked by tests, so not repeated here: the thin-shell cfg is exactly 3 l
 
 ## Tests
 
-- Five seams: pure functions (table-driven) / pages (RTL + `mockIPC`, asserting only what is seen and submitted) / the IPC contract (`api.test.ts`) / Rust (`#[cfg(test)] mod tests`) / release guards (`scripts/*.test.mjs`). Styling, pure configuration and documentation changes get no test.
+- Six seams — pure functions, pages, the IPC contract, Rust, release guards, browser hit contract. What each catches and misses, and where a change belongs: `docs/design/testing-seams.md`.
 - New behaviour starts as a failing test. **Never** add a trait or a mock filesystem: tests build a real `tempfile::tempdir()` and spawn a real `powershell.exe`.
 - A test that can reach `launch` must pin the exe with `app_with_install(temp, &exe)`, or `App::new` falls back to `discovery::find_installed()` and starts the real SAS; the helper asserts the path stays inside the temp directory.
 - A real SAS launch, the installer, visuals: **green commands are not done**. Walk it on a real machine and report what you ran and what happened. Do not assume a clippy warning or a failing test is pre-existing; confirm before concluding.
