@@ -286,11 +286,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': 'Descargar actualización',
   'about.updateDownloading': 'Descargando {done} / {total}…',
   'about.updateReady': 'La versión {version} está lista para instalarse.',
-  'about.updateInstall': 'Instalar y reiniciar',
+  'about.updateInstall': 'Actualizar y reiniciar',
   'about.updateInstallTitle': '¿Instalar la actualización?',
   'about.updateInstallBody':
     'El lanzador se cerrará y volverá a abrir al terminar. Las sesiones de SAS en curso no se ven afectadas.',
   'about.updateInterrupted':
-    'La última actualización ({version}) no terminó. Vuelve a descargarla aquí.',
+    'La última actualización ({version}) no terminó. Reinténtala desde «Acerca de».',
+  'about.updateUnverified':
+    'El instalador descargado no se puede verificar sin conexión. Vuelve a conectarte e inténtalo de nuevo.',
   'common.openRelease': 'Abrir la página de la versión',
 }

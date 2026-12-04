@@ -11,6 +11,8 @@ export type UpdateDownloadRequest = {
 }
 /** contract: A download that reached the installer but never came back as a newer app. */
 export type PendingUpdate = { version: string }
+/** contract: A package a previous run downloaded, still newer than the running app. */
+export type DownloadedUpdate = { tag: string; version: string; total: number }
 export type Language = 'en' | 'ja' | 'zh-Hans' | 'zh-Hant' | 'ko' | 'de' | 'es' | 'fr'
 export type Preference = 'system' | Language
 export type ThemePreference = 'system' | 'dark' | 'light'
@@ -246,7 +248,14 @@ export const api = {
   startUpdateDownload: (request: UpdateDownloadRequest) =>
     invoke<void>('start_update_download', { ...request }),
   cancelUpdateDownload: () => invoke<void>('cancel_update_download'),
-  installUpdate: () => invoke<void>('install_update'),
+  installUpdate: (sha256: string) => invoke<void>('install_update', { sha256 }),
   pendingUpdate: () => invoke<PendingUpdate | null>('pending_update'),
   acknowledgePendingUpdate: () => invoke<void>('acknowledge_pending_update'),
+  downloadedUpdate: () => invoke<DownloadedUpdate | null>('downloaded_update'),
+  verifyDownloaded: (version: string, sha256: string) =>
+    invoke<boolean>('verify_downloaded', { version, sha256 }),
+  releaseManifestFor: (version: string) =>
+    invoke<string | null>('release_manifest_for', { version }),
+  discardDownloadedUpdate: (version: string) =>
+    invoke<void>('discard_downloaded_update', { version }),
 }

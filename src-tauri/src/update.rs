@@ -117,6 +117,115 @@ pub fn prune_other_versions(root: &Path, keep: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+/// A package a previous run downloaded and left on disk, while the running app
+/// is still older than it.
+#[derive(Serialize)]
+pub struct Downloaded {
+    pub tag: String,
+    pub version: String,
+    pub total: u64,
+}
+
+/// The installer name the release workflow publishes for one version.
+fn setup_name(version: &str) -> String {
+    format!("SAS-Launcher-{version}-x64-Setup.exe")
+}
+
+/// The newest installer already on disk, so a restart does not lose the update.
+pub fn downloaded(base: &Path, current: &str) -> Option<Downloaded> {
+    let entries = std::fs::read_dir(updates_root(base)).ok()?;
+    let mut newest: Option<(String, u64)> = None;
+    for entry in entries.flatten() {
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        // The app writes the bare version as the folder name: a `v` prefix or a
+        // name `safe_version` would shorten is not a folder it wrote.
+        let Some(version) = safe_version(&name).filter(|version| *version == name.as_str()) else {
+            continue;
+        };
+        if !is_newer(version, current) {
+            continue;
+        }
+        if newest
+            .as_ref()
+            .is_some_and(|(newest, _)| !is_newer(version, newest))
+        {
+            continue;
+        }
+        let Ok(meta) = std::fs::metadata(entry.path().join(setup_name(version))) else {
+            continue;
+        };
+        if meta.is_file() {
+            newest = Some((version.to_owned(), meta.len()));
+        }
+    }
+    newest.map(|(version, total)| Downloaded {
+        tag: format!("v{version}"),
+        version,
+        total,
+    })
+}
+
+/// Whether the package on disk is the one the release published. A mismatch
+/// means the file is not the artifact the manifest names, so it is removed
+/// rather than offered again; an unreadable expected hash is a caller bug and
+/// leaves the package alone.
+pub fn verify_downloaded(base: &Path, version: &str, expected: &str) -> bool {
+    let Some(version) = safe_version(version) else {
+        return false;
+    };
+    let hex = expected.len() == 64 && expected.chars().all(|c| c.is_ascii_hexdigit());
+    if !hex {
+        return false;
+    }
+    let folder = updates_root(base).join(version);
+    let matched = sha256_file(&folder.join(setup_name(version)))
+        .map(|actual| actual == expected.to_ascii_lowercase())
+        .unwrap_or(false);
+    if !matched {
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+    matched
+}
+
+/// Removes the package of one version; a version that could not name a folder
+/// inside `updates/` removes nothing.
+pub fn discard(base: &Path, version: &str) {
+    let Some(version) = safe_version(version) else {
+        return;
+    };
+    let _ = std::fs::remove_dir_all(updates_root(base).join(version));
+}
+
+/// The release's own manifest, beside the installer it describes.
+pub fn manifest_url_for(version: &str) -> Option<String> {
+    let version = safe_version(version)?;
+    Some(format!("{RELEASE_DOWNLOAD_ROOT}/v{version}/latest.json"))
+}
+
+/// Reads one release's own manifest. A release that never published the asset
+/// answers 404, which is not a network failure: it means no such release
+/// exists, so the package that claimed this version can be thrown away.
+pub fn fetch_manifest_for(version: &str) -> Result<Option<String>, Issue> {
+    let Some(url) = manifest_url_for(version) else {
+        return Err(Issue::new("updateHost"));
+    };
+    let response = metadata_client()?
+        .get(url)
+        .send()
+        .map_err(|error| Issue::with_detail("updateMetadata", error))?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    response
+        .error_for_status()
+        .and_then(reqwest::blocking::Response::text)
+        .map(Some)
+        .map_err(|error| Issue::with_detail("updateMetadata", error))
+}
+
 /// `v0.4.0-rc.2` splits into its numbers and its pre-release tail.
 fn split_version(version: &str) -> (Vec<u64>, Option<&str>) {
     let trimmed = version.trim();
@@ -195,6 +304,7 @@ pub enum Progress {
         tag: String,
         version: String,
         total: u64,
+        sha256: String,
     },
     Failed {
         code: &'static str,
@@ -216,18 +326,25 @@ pub const EVENT: &str = "update-state";
 pub const MANIFEST_URL: &str =
     "https://github.com/wtwang1998/sas-launcher/releases/latest/download/latest.json";
 
+/// Where each tag publishes its own manifest, beside the installer it describes.
+const RELEASE_DOWNLOAD_ROOT: &str = "https://github.com/wtwang1998/sas-launcher/releases/download";
+
+/// The small client both manifest reads share: a connect timeout for a dead
+/// host and a generous cap for a small JSON over a slow link, not an installer.
+fn metadata_client() -> Result<reqwest::blocking::Client, Issue> {
+    reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|error| Issue::with_detail("updateMetadata", error))
+}
+
 /// Reads the static manifest. This is a release asset on the download host, not
 /// an `api.github.com` request, so a check costs nothing against the REST quota
 /// that sixty requests an hour share between every unauthenticated user of one
 /// address.
 pub fn fetch_manifest() -> Result<String, Issue> {
-    let client = reqwest::blocking::Client::builder()
-        .connect_timeout(Duration::from_secs(15))
-        // A small JSON over a slow link, not an installer.
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|error| Issue::with_detail("updateMetadata", error))?;
-    client
+    metadata_client()?
         .get(MANIFEST_URL)
         .send()
         .and_then(reqwest::blocking::Response::error_for_status)
@@ -250,6 +367,9 @@ pub struct Ready {
     pub version: String,
     pub path: PathBuf,
     pub total: u64,
+    /// The hash the download thread verified the package with; what the about
+    /// page hands back to the installer so it can check the file again.
+    pub sha256: String,
 }
 
 /// Why a body could not be written: the socket failed, or the disk did. The two
@@ -364,7 +484,10 @@ pub fn pending(base: &Path, current: &str) -> Option<PendingUpdate> {
     let text = std::fs::read_to_string(pending_marker(base)).ok()?;
     let file: PendingFile = serde_json::from_str(&text).ok()?;
     if !is_newer(&file.version, current) || !Path::new(&file.installer).is_file() {
-        acknowledge(base);
+        // The marker describes a package that can no longer become an update,
+        // so the marker and the package it points at are both spent.
+        let _ = std::fs::remove_file(pending_marker(base));
+        let _ = std::fs::remove_dir_all(updates_root(base));
         return None;
     }
     Some(PendingUpdate {
@@ -372,10 +495,10 @@ pub fn pending(base: &Path, current: &str) -> Option<PendingUpdate> {
     })
 }
 
-/// Forgets the pending install and the package it would have used.
+/// Forgets the interrupted install; the package stays, so the next attempt can
+/// reuse it instead of downloading it again.
 pub fn acknowledge(base: &Path) {
     let _ = std::fs::remove_file(pending_marker(base));
-    let _ = std::fs::remove_dir_all(updates_root(base));
 }
 
 #[derive(Default)]
@@ -470,6 +593,7 @@ pub fn start(
                     tag: ready.tag.clone(),
                     version: ready.version.clone(),
                     total: ready.total,
+                    sha256: ready.sha256.clone(),
                 };
                 if let Ok(mut slot) = downloads.ready.lock() {
                     *slot = Some(ready);
@@ -578,6 +702,40 @@ fn run(
         version: version.to_owned(),
         path: dest,
         total,
+        sha256: expected,
+    })
+}
+
+/// The installer to run: the download this session took, or the one a previous
+/// run left on disk, so a restart does not force a second download.
+fn resolve_installer(ready: Option<&Ready>, base: &Path, current: &str) -> Result<Ready, Issue> {
+    // Everything that can still fail is checked while the installer is kept, so
+    // a failure leaves the button live instead of a hole where the update was.
+    if let Some(ready) = ready {
+        if !ready.path.is_file() || !is_newer(&ready.version, current) {
+            return Err(Issue::new("updateInstall"));
+        }
+        return Ok(Ready {
+            tag: ready.tag.clone(),
+            version: ready.version.clone(),
+            path: ready.path.clone(),
+            total: ready.total,
+            sha256: ready.sha256.clone(),
+        });
+    }
+    let Some(found) = downloaded(base, current) else {
+        return Err(Issue::new("updateInstall"));
+    };
+    Ok(Ready {
+        tag: found.tag,
+        version: found.version.clone(),
+        path: updates_root(base)
+            .join(&found.version)
+            .join(setup_name(&found.version)),
+        total: found.total,
+        // A package a previous run left has no session hash; the about page
+        // carries the verified hash it fetched and install compares against it.
+        sha256: String::new(),
     })
 }
 
@@ -587,28 +745,36 @@ pub fn install(
     downloads: &Downloads,
     base: &Path,
     current: &str,
+    expected: &str,
     before_exit: impl FnOnce(),
 ) -> Result<(), Issue> {
     let mut slot = downloads
         .ready
         .lock()
         .map_err(|_| Issue::new("updateInstall"))?;
-    let ready = slot.as_ref().ok_or_else(|| Issue::new("updateInstall"))?;
-    // Everything that can still fail is checked while the installer is kept, so
-    // a failure leaves the button live instead of a hole where the update was.
-    if !ready.path.is_file() || !is_newer(&ready.version, current) {
+    let ready = resolve_installer(slot.as_ref(), base, current)?;
+    let hex = expected.len() == 64 && expected.chars().all(|c| c.is_ascii_hexdigit());
+    if !hex {
         return Err(Issue::new("updateInstall"));
     }
-    let path = ready.path.clone();
-    let version = ready.version.clone();
-    std::process::Command::new(&path)
+    let actual =
+        sha256_file(&ready.path).map_err(|error| Issue::with_detail("updateInstall", error))?;
+    if actual != expected.to_ascii_lowercase() {
+        // The file is no longer the artifact the page verified: the package is
+        // spent, and a retry has to start from a fresh download.
+        *slot = None;
+        drop(slot);
+        let _ = std::fs::remove_dir_all(updates_root(base).join(&ready.version));
+        return Err(Issue::new("updateChecksum"));
+    }
+    std::process::Command::new(&ready.path)
         .args(INSTALLER_ARGS)
         .spawn()
         .map_err(|error| Issue::with_detail("updateInstall", error))?;
     // The marker says an install started. Writing it before the process exists
     // would turn a failed start into "the last update did not finish", whose
     // cleanup deletes the very installer this button still needs.
-    let _ = write_pending(base, &version, &path);
+    let _ = write_pending(base, &ready.version, &ready.path);
     // Nothing may start a second installer while this one runs.
     *slot = None;
     drop(slot);
@@ -883,6 +1049,7 @@ mod tests {
             version: version.to_owned(),
             path,
             total,
+            sha256: ABC_HASH.to_owned(),
         }
     }
 
@@ -893,7 +1060,7 @@ mod tests {
         let gone = ready_for("9.9.9", temp.path().join("gone.exe"), 1);
         *downloads.ready.lock().unwrap() = Some(gone);
 
-        let result = install(&downloads, temp.path(), "0.6.0", || {
+        let result = install(&downloads, temp.path(), "0.6.0", &"0".repeat(64), || {
             panic!("a failed install must not tear anything down")
         });
 
@@ -913,7 +1080,7 @@ mod tests {
         let same = ready_for("0.6.0", path, 5);
         *downloads.ready.lock().unwrap() = Some(same);
 
-        let result = install(&downloads, temp.path(), "0.6.0", || {
+        let result = install(&downloads, temp.path(), "0.6.0", &"0".repeat(64), || {
             panic!("an install that does not start must not tear anything down")
         });
 
@@ -991,8 +1158,9 @@ mod tests {
         let downloads = Downloads::default();
         let ready = ready_for("0.4.0", path.clone(), 5);
         *downloads.ready.lock().unwrap() = Some(ready);
+        let expected = sha256_file(&path).unwrap();
 
-        let result = install(&downloads, temp.path(), "0.3.0", || {
+        let result = install(&downloads, temp.path(), "0.3.0", &expected, || {
             panic!("a failed start must not tear anything down")
         });
 
@@ -1000,6 +1168,110 @@ mod tests {
         assert!(!temp.path().join("updates").join("pending.json").exists());
         assert!(path.is_file(), "the installer must survive a failed start");
         assert!(downloads.ready.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_package_whose_hash_changed_is_removed_before_the_installer_starts() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = write_package(temp.path(), "0.4.0");
+        let downloads = Downloads::default();
+        *downloads.ready.lock().unwrap() = Some(ready_for("0.4.0", path.clone(), 5));
+
+        let result = install(&downloads, temp.path(), "0.3.0", &"0".repeat(64), || {
+            panic!("a mismatched package must not tear anything down")
+        });
+
+        assert_eq!(result.unwrap_err().code, "updateChecksum");
+        assert!(!updates_root(temp.path()).join("0.4.0").exists());
+        assert!(!temp.path().join("updates").join("pending.json").exists());
+        assert!(
+            downloads.ready.lock().unwrap().is_none(),
+            "a package that failed its hash is spent"
+        );
+    }
+
+    #[test]
+    fn a_package_whose_hash_matches_still_reaches_the_installer() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = write_package(temp.path(), "0.4.0");
+        let expected = sha256_file(&path).unwrap();
+        let downloads = Downloads::default();
+        *downloads.ready.lock().unwrap() = Some(ready_for("0.4.0", path.clone(), 5));
+
+        let result = install(&downloads, temp.path(), "0.3.0", &expected, || {
+            panic!("a failed start must not tear anything down")
+        });
+
+        // The bytes are not an executable, so the hash gate lets the file through
+        // and the spawn is what fails; the package stays for a retry.
+        assert_eq!(result.unwrap_err().code, "updateInstall");
+        assert!(path.is_file());
+        assert!(!temp.path().join("updates").join("pending.json").exists());
+        assert!(downloads.ready.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn an_unreadable_expected_hash_is_a_caller_error_not_evidence() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = write_package(temp.path(), "0.4.0");
+        let downloads = Downloads::default();
+        *downloads.ready.lock().unwrap() = Some(ready_for("0.4.0", path.clone(), 5));
+
+        let result = install(&downloads, temp.path(), "0.3.0", "not-a-hash", || {
+            panic!("an unreadable hash must not tear anything down")
+        });
+
+        assert_eq!(result.unwrap_err().code, "updateInstall");
+        assert!(path.is_file());
+        assert!(downloads.ready.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_downloaded_package_can_be_discarded_by_version() {
+        let temp = tempfile::tempdir().unwrap();
+        write_package(temp.path(), "0.4.0");
+
+        discard(temp.path(), "0.4.0");
+
+        assert!(!updates_root(temp.path()).join("0.4.0").exists());
+    }
+
+    #[test]
+    fn discarding_refuses_a_version_that_could_escape_the_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        write_package(temp.path(), "0.4.0");
+
+        discard(temp.path(), "../0.4.0");
+        discard(temp.path(), "..");
+
+        assert!(updates_root(temp.path()).join("0.4.0").is_dir());
+    }
+
+    #[test]
+    fn each_release_carries_its_own_manifest_beside_the_installer() {
+        assert_eq!(
+            manifest_url_for("0.4.0").as_deref(),
+            Some("https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/latest.json")
+        );
+        assert_eq!(
+            manifest_url_for("v0.4.0").as_deref(),
+            Some("https://github.com/wtwang1998/sas-launcher/releases/download/v0.4.0/latest.json")
+        );
+        assert_eq!(manifest_url_for("0.4.0/.."), None);
+    }
+
+    #[test]
+    fn a_ready_event_carries_the_hash_the_package_was_checked_with() {
+        let payload = serde_json::to_value(Progress::Ready {
+            tag: "v0.4.0".to_owned(),
+            version: "0.4.0".to_owned(),
+            total: 5,
+            sha256: ABC_HASH.to_owned(),
+        })
+        .unwrap();
+
+        assert_eq!(payload["kind"], "ready");
+        assert_eq!(payload["sha256"], ABC_HASH);
     }
 
     #[test]
@@ -1014,5 +1286,169 @@ mod tests {
 
         assert!(settle(&downloads, Duration::from_secs(2)));
         handle.join().unwrap();
+    }
+
+    fn write_package(base: &Path, version: &str) -> PathBuf {
+        let folder = updates_root(base).join(version);
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join(format!("SAS-Launcher-{version}-x64-Setup.exe"));
+        std::fs::write(&path, b"setup").unwrap();
+        path
+    }
+
+    #[test]
+    fn a_package_a_previous_run_downloaded_is_still_offered() {
+        let temp = tempfile::tempdir().unwrap();
+        write_package(temp.path(), "0.4.0");
+
+        let found = downloaded(temp.path(), "0.3.9").unwrap();
+        assert_eq!(found.tag, "v0.4.0");
+        assert_eq!(found.version, "0.4.0");
+        assert_eq!(found.total, 5);
+        // Equal to or older than the running app is no longer an update.
+        assert!(downloaded(temp.path(), "0.4.0").is_none());
+        assert!(downloaded(temp.path(), "0.5.0").is_none());
+    }
+
+    #[test]
+    fn the_newest_package_on_disk_wins() {
+        let temp = tempfile::tempdir().unwrap();
+        write_package(temp.path(), "0.4.0");
+        write_package(temp.path(), "0.5.0");
+
+        assert_eq!(downloaded(temp.path(), "0.3.9").unwrap().version, "0.5.0");
+    }
+
+    #[test]
+    fn a_folder_without_the_published_installer_is_ignored() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = updates_root(temp.path()).join("0.4.0");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(
+            folder.join("SAS-Launcher-0.4.0-x64-Setup.exe.part"),
+            b"part",
+        )
+        .unwrap();
+        std::fs::write(folder.join("notes.txt"), b"notes").unwrap();
+        std::fs::write(updates_root(temp.path()).join("pending.json"), b"{}").unwrap();
+
+        assert!(downloaded(temp.path(), "0.3.9").is_none());
+        // The same folder is read once the installer is really there.
+        write_package(temp.path(), "0.4.0");
+        assert_eq!(downloaded(temp.path(), "0.3.9").unwrap().version, "0.4.0");
+    }
+
+    #[test]
+    fn a_folder_the_app_would_not_have_written_is_ignored() {
+        let temp = tempfile::tempdir().unwrap();
+        // `safe_version` trims a leading `v`, so this folder would otherwise be
+        // read as 0.4.0 although the app writes bare versions.
+        write_package(temp.path(), "v0.4.0");
+        // Characters `safe_version` refuses: no such folder can be a download.
+        write_package(temp.path(), "0.4.0 x");
+
+        assert!(downloaded(temp.path(), "0.3.9").is_none());
+        write_package(temp.path(), "0.4.0");
+        assert_eq!(downloaded(temp.path(), "0.3.9").unwrap().version, "0.4.0");
+    }
+
+    const ABC_HASH: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+    #[test]
+    fn a_matching_hash_keeps_the_installer() {
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::write(write_package(temp.path(), "0.4.0"), b"abc").unwrap();
+
+        assert!(verify_downloaded(temp.path(), "0.4.0", ABC_HASH));
+        assert!(updates_root(temp.path()).join("0.4.0").is_dir());
+    }
+
+    #[test]
+    fn a_package_that_does_not_match_its_published_hash_is_discarded() {
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::write(write_package(temp.path(), "0.4.0"), b"abc").unwrap();
+
+        assert!(!verify_downloaded(temp.path(), "0.4.0", &"0".repeat(64)));
+        assert!(!updates_root(temp.path()).join("0.4.0").exists());
+    }
+
+    #[test]
+    fn a_missing_package_cannot_be_verified() {
+        let temp = tempfile::tempdir().unwrap();
+
+        assert!(!verify_downloaded(temp.path(), "0.4.0", ABC_HASH));
+        // A version that could escape the updates folder is refused the same way.
+        assert!(!verify_downloaded(temp.path(), "0.4.0/..", ABC_HASH));
+    }
+
+    #[test]
+    fn an_unreadable_expected_hash_does_not_discard_the_package() {
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::write(write_package(temp.path(), "0.4.0"), b"abc").unwrap();
+
+        // A malformed hash is a caller bug, not evidence against the package.
+        assert!(!verify_downloaded(temp.path(), "0.4.0", "not-a-hash"));
+        assert!(updates_root(temp.path()).join("0.4.0").is_dir());
+    }
+
+    #[test]
+    fn a_package_a_previous_run_left_on_disk_can_be_resolved_again() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = write_package(temp.path(), "0.4.0");
+
+        let ready = resolve_installer(None, temp.path(), "0.3.0").unwrap();
+
+        assert_eq!(ready.tag, "v0.4.0");
+        assert_eq!(ready.version, "0.4.0");
+        assert_eq!(ready.path, path);
+        assert_eq!(ready.total, 5);
+    }
+
+    #[test]
+    fn a_resolved_installer_must_still_be_an_update() {
+        let temp = tempfile::tempdir().unwrap();
+        write_package(temp.path(), "0.4.0");
+
+        for current in ["0.4.0", "0.5.0"] {
+            assert_eq!(
+                resolve_installer(None, temp.path(), current)
+                    .map(|_| ())
+                    .unwrap_err()
+                    .code,
+                "updateInstall"
+            );
+        }
+    }
+
+    #[test]
+    fn the_download_this_session_took_is_preferred_over_the_disk() {
+        let temp = tempfile::tempdir().unwrap();
+        write_package(temp.path(), "0.4.0");
+        let session = temp.path().join("from-memory.exe");
+        std::fs::write(&session, b"setup").unwrap();
+        let ready = ready_for("0.4.0", session.clone(), 5);
+
+        let resolved = resolve_installer(Some(&ready), temp.path(), "0.3.0").unwrap();
+
+        assert_eq!(resolved.path, session);
+    }
+
+    #[test]
+    fn an_interrupted_install_keeps_its_package_for_a_retry() {
+        let temp = tempfile::tempdir().unwrap();
+        let installer = write_package(temp.path(), "0.4.0");
+        write_pending(temp.path(), "0.4.0", &installer).unwrap();
+
+        assert_eq!(
+            pending(temp.path(), "0.3.9").map(|update| update.version),
+            Some("0.4.0".to_owned())
+        );
+
+        acknowledge(temp.path());
+
+        // Forgetting the marker must not throw away the package a retry needs.
+        assert!(!pending_marker(temp.path()).exists());
+        assert!(installer.is_file());
+        assert!(pending(temp.path(), "0.3.9").is_none());
     }
 }

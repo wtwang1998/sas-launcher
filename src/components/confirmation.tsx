@@ -99,6 +99,8 @@ export function useConfirmation({
     const pending = request.current
     request.current = null
     closingTrigger.current = pending?.trigger ?? null
+    // A dialog's own error is about this dialog; it must not greet the next one.
+    if (notice?.target === 'dialog') onDismissNotice()
     setActive(null)
   }
 

@@ -28,7 +28,14 @@ export type DownloadRequest = {
 export type UpdateTask =
   | { kind: 'idle' }
   | { kind: 'downloading'; tag: string; version: string; done: number; total: number }
-  | { kind: 'ready'; tag: string; version: string; total: number }
+  | {
+      kind: 'ready'
+      tag: string
+      version: string
+      total: number
+      /** contract: The hash the download verified; absent for a package from an earlier run. */
+      sha256?: string
+    }
   | { kind: 'failed'; code: string; detail?: string }
 
 /** contract: The event the shell emits every time the download moves. */
@@ -58,6 +65,23 @@ export function isUpdateBusy(value: unknown): boolean {
   return (value as Record<string, unknown>).code === 'updateBusy'
 }
 
+/** contract: The installer a previous run downloaded and left on disk. */
+export type DownloadedUpdate = { tag: string; version: string; total: number }
+
+/**
+ * contract: Reads one downloaded-package payload. A shape the shell could not have
+ * written is not a package: the row keeps offering a download instead.
+ */
+export function asDownloaded(value: unknown): DownloadedUpdate | null {
+  if (!value || typeof value !== 'object') return null
+  const payload = value as Record<string, unknown>
+  const tag = payload.tag
+  const version = payload.version
+  if (!isText(tag) || !isText(version) || tag !== `v${version}`) return null
+  if (!isCount(payload.total)) return null
+  return { tag, version, total: payload.total }
+}
+
 /**
  * contract: Reads one `update-state` payload. Anything that does not describe a real
  * download is dropped rather than rendered as a half-empty row.
@@ -76,7 +100,9 @@ export function asUpdateTask(value: unknown): UpdateTask | null {
       return { kind: 'downloading', tag, version, done: payload.done, total: payload.total }
     case 'ready':
       if (!isText(tag) || !isText(version) || !isCount(payload.total)) return null
-      return { kind: 'ready', tag, version, total: payload.total }
+      return isText(payload.sha256)
+        ? { kind: 'ready', tag, version, total: payload.total, sha256: payload.sha256 }
+        : { kind: 'ready', tag, version, total: payload.total }
     case 'failed':
       if (!isText(payload.code)) return null
       return isText(payload.detail)
@@ -174,4 +200,50 @@ export function downloadRequest(manifest: Manifest): DownloadRequest {
     size: manifest.size,
     checksumsUrl: `${base}/${CHECKSUMS_NAME}`,
   }
+}
+
+/** contract: What the update row offers once a check and a package in hand disagree. */
+export type UpdateOffer =
+  | { kind: 'none' }
+  | { kind: 'install' }
+  | { kind: 'download'; manifest: Manifest }
+
+/**
+ * contract: Installing a package older than the release the check just named would
+ * only leave the newer one for the next visit, so the newer release wins the row.
+ */
+export function updateOffer(task: UpdateTask, check: UpdateCheck): UpdateOffer {
+  const manifest = check.kind === 'available' ? check.manifest : null
+  if (task.kind === 'ready') {
+    return manifest && compareVersions(manifest.version, task.version) > 0
+      ? { kind: 'download', manifest }
+      : { kind: 'install' }
+  }
+  if (task.kind === 'idle' || task.kind === 'failed') {
+    return manifest ? { kind: 'download', manifest } : { kind: 'none' }
+  }
+  return { kind: 'none' }
+}
+
+/** contract: Which manifest, if any, can vouch for the package in hand. */
+export type PackageCheck =
+  | { kind: 'none' }
+  | { kind: 'download'; manifest: Manifest }
+  | { kind: 'verify'; manifest: Manifest }
+  | { kind: 'verify-release' }
+
+/**
+ * contract: A package is only as good as a remote manifest for its own version.
+ * The latest manifest settles the package when it names that version; when it
+ * cannot (older, unreadable), the package still has its own release manifest to
+ * answer to.
+ */
+export function packageCheck(task: UpdateTask, check: UpdateCheck): PackageCheck {
+  if (task.kind !== 'ready') return { kind: 'none' }
+  if (check.kind === 'available') {
+    const order = compareVersions(check.manifest.version, task.version)
+    if (order > 0) return { kind: 'download', manifest: check.manifest }
+    if (order === 0) return { kind: 'verify', manifest: check.manifest }
+  }
+  return { kind: 'verify-release' }
 }

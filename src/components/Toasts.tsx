@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Info } from 'lucide-react'
 import { useEffect } from 'react'
 import { useI18n } from '../i18n/provider'
 import { MOTION } from '../lib/motion'
@@ -42,11 +42,15 @@ export function Toasts({
         <PresenceRow key={toast.id} state={state}>
           {/* biome-ignore lint/a11y/noStaticElementInteractions: pausing the countdown is not an action the toast offers */}
           <div
-            className="toast"
+            className={toast.tone === 'info' ? 'toast info' : 'toast'}
             onMouseEnter={() => onPause(toast.id)}
             onMouseLeave={() => onResume(toast.id)}
           >
-            <Check size={16} className="toast-icon" aria-hidden="true" />
+            {toast.tone === 'info' ? (
+              <Info size={16} className="toast-icon" aria-hidden="true" />
+            ) : (
+              <Check size={16} className="toast-icon" aria-hidden="true" />
+            )}
             <span>{t(toast.key, toast.values)}</span>
           </div>
         </PresenceRow>

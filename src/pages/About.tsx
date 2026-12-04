@@ -8,7 +8,7 @@ import {
   MessageSquare,
   RefreshCw,
 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useCallback, useId, useEffect, useRef, useState } from 'react'
 import type { View } from '../api'
 import { AppMark } from '../components/AppMark'
 import { issueText, type Translator } from '../i18n'
@@ -18,8 +18,13 @@ import {
   checkManifest,
   downloadRequest,
   type DownloadRequest,
+  type Manifest,
+  packageCheck,
+  parseManifest,
   type UpdateCheck,
+  type UpdateOffer,
   type UpdateTask,
+  updateOffer,
 } from '../lib/update'
 import { useI18n } from '../i18n/provider'
 
@@ -32,9 +37,16 @@ export type AboutProps = {
   onOpenRelease: (tag: string) => Promise<void>
   onOpenReleases: () => Promise<void>
   onCheckUpdate: () => Promise<string>
+  /** why: One release's own manifest, or null when no such release was published. */
+  onCheckVersion: (version: string) => Promise<string | null>
+  onVerifyDownloaded: (version: string, sha256: string) => Promise<boolean>
   onStartDownload: (request: DownloadRequest) => Promise<void>
   onCancelDownload: () => Promise<void>
-  onInstall: () => void
+  /** why: The package is only installed with the hash a remote manifest vouched for. */
+  onInstall: (sha256: string) => void
+  /** why: A package the released manifests do not name is gone from disk; the shell must forget it. */
+  onDiscardUpdate: (version: string) => Promise<void>
+  onUpdateInvalid: () => void
 }
 
 /** contract: A rejected command carries the code the page renders; anything else is unreadable. */
@@ -43,21 +55,24 @@ function issueCode(error: unknown) {
   return 'updateMetadata'
 }
 
-function statusIcon(check: UpdateCheck, task: UpdateTask) {
+function statusIcon(offer: UpdateOffer, task: UpdateTask, check: UpdateCheck, unverified: boolean) {
   if (task.kind === 'failed') {
     return <CircleAlert size={16} aria-hidden="true" className="about-status-icon error" />
   }
   if (task.kind === 'downloading') {
     return <Download size={16} aria-hidden="true" className="about-status-icon info" />
   }
-  if (task.kind === 'ready') {
+  if (offer.kind === 'download') {
+    return <Download size={16} aria-hidden="true" className="about-status-icon info" />
+  }
+  if (unverified) {
+    return <CircleAlert size={16} aria-hidden="true" className="about-status-icon error" />
+  }
+  if (offer.kind === 'install') {
     return <Check size={16} aria-hidden="true" className="about-status-icon ok" />
   }
   if (check.kind === 'latest') {
     return <Check size={16} aria-hidden="true" className="about-status-icon ok" />
-  }
-  if (check.kind === 'available') {
-    return <Download size={16} aria-hidden="true" className="about-status-icon info" />
   }
   if (check.kind === 'failed') {
     return <CircleAlert size={16} aria-hidden="true" className="about-status-icon error" />
@@ -71,8 +86,6 @@ function statusText(check: UpdateCheck, t: Translator, version: string) {
       return t('about.updateChecking')
     case 'latest':
       return t('about.updateLatest', { version: `v${version}` })
-    case 'available':
-      return t('about.updateAvailable', { version: check.manifest.tag })
     default:
       return ''
   }
@@ -101,9 +114,13 @@ export function About({
   onOpenRelease,
   onOpenReleases,
   onCheckUpdate,
+  onCheckVersion,
+  onVerifyDownloaded,
   onStartDownload,
   onCancelDownload,
   onInstall,
+  onDiscardUpdate,
+  onUpdateInvalid,
 }: AboutProps) {
   const { language, t } = useI18n()
   const id = useId()
@@ -111,6 +128,13 @@ export function About({
   const [check, setCheck] = useState<UpdateCheck>({ kind: 'idle' })
   /** why: A link that would not open says so under the control that asked for it. */
   const [failure, setFailure] = useState<{ where: 'links' | 'update'; error: unknown } | null>(null)
+  /** why: The hash a remote manifest vouched for; null until one does. */
+  const [verified, setVerified] = useState<string | null>(null)
+  /** why: No manifest could answer for this package; it stays on disk but is not installable. */
+  const [unverified, setUnverified] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  /** contract: What the row offers once a check and the package in hand disagree. */
+  const offer = updateOffer(task, check)
 
   async function copy() {
     setFailure(null)
@@ -143,10 +167,10 @@ export function About({
   }
 
   async function download() {
-    if (check.kind !== 'available') return
+    if (offer.kind !== 'download') return
     setFailure(null)
     try {
-      await onStartDownload(downloadRequest(check.manifest))
+      await onStartDownload(downloadRequest(offer.manifest))
     } catch (error) {
       setFailure({ where: 'update', error })
     }
@@ -159,6 +183,97 @@ export function About({
     } catch (error) {
       setFailure({ where: 'update', error })
     }
+  }
+
+  /**
+   * why: A package on disk is only as trustworthy as a remote manifest for its own
+   * version. The latest manifest settles it when it names that version; otherwise
+   * the release's own manifest has to answer, and a release that never existed
+   * takes the package down with it.
+   */
+  const inspectPackage = useCallback(
+    async (version: string, sessionHash: string | null) => {
+      setVerifying(true)
+      const releaseManifest = async (): Promise<Manifest | null | 'unknown'> => {
+        let text: string | null
+        try {
+          text = await onCheckVersion(version)
+        } catch {
+          return null
+        }
+        if (text === null) return 'unknown'
+        const parsed = parseManifest(text)
+        return parsed && parsed.version === version ? parsed : 'unknown'
+      }
+      try {
+        let latest: UpdateCheck
+        try {
+          latest = checkManifest(view.version, await onCheckUpdate())
+        } catch {
+          // Offline: without a manifest from this session there is nothing to trust.
+          if (!sessionHash) setUnverified(true)
+          return
+        }
+        if (latest.kind === 'failed') {
+          if (!sessionHash) setUnverified(true)
+          return
+        }
+        setCheck(latest)
+        const step = packageCheck(task, latest)
+        if (step.kind === 'download') return
+        const manifest = step.kind === 'verify' ? step.manifest : await releaseManifest()
+        if (manifest === null) {
+          // The manifest could not be fetched; the package stays but cannot be vouched for.
+          if (!sessionHash) setUnverified(true)
+          return
+        }
+        if (manifest === 'unknown') {
+          // No release claims this version; the package is not an update.
+          if (sessionHash) return
+          await onDiscardUpdate(version).catch(() => undefined)
+          setVerified(null)
+          setFailure({ where: 'update', error: { code: 'updateUnknown' } })
+          onUpdateInvalid()
+          return
+        }
+        const matches = await onVerifyDownloaded(version, manifest.sha256).catch(() => false)
+        if (!matches) {
+          setVerified(null)
+          setFailure({ where: 'update', error: { code: 'updateChecksum' } })
+          onUpdateInvalid()
+          return
+        }
+        setVerified(manifest.sha256)
+        setUnverified(false)
+      } finally {
+        setVerifying(false)
+      }
+    },
+    [
+      task,
+      view.version,
+      onCheckUpdate,
+      onCheckVersion,
+      onVerifyDownloaded,
+      onDiscardUpdate,
+      onUpdateInvalid,
+    ],
+  )
+
+  /** why: The check runs once per package version; a retry is the same inspection. */
+  const autoChecked = useRef<string | null>(null)
+  useEffect(() => {
+    if (task.kind !== 'ready' || autoChecked.current === task.version) return
+    autoChecked.current = task.version
+    setVerified(task.sha256 ?? null)
+    setUnverified(false)
+    void inspectPackage(task.version, task.sha256 ?? null)
+  }, [task, inspectPackage])
+
+  async function retryVerification() {
+    if (task.kind !== 'ready') return
+    setFailure(null)
+    await inspectPackage(task.version, task.sha256 ?? null)
   }
 
   /** why: The release page is the way out when the download is blocked, so it stays quiet next to the update it backs up. */
@@ -175,16 +290,25 @@ export function About({
     )
   }
 
+  /** contract: What the row offers once a check and the package in hand disagree. */
   const busy = task.kind === 'downloading' || task.kind === 'ready'
+  /** contract: The hash a remote manifest vouched for; the session's own download counts too. */
+  const installHash = task.kind === 'ready' ? (verified ?? task.sha256 ?? null) : null
   /** why: The row names what the person can do; the shell's own words about why it failed stay in the payload. */
   const text =
     task.kind === 'failed'
       ? issueText(language, { code: task.code })
-      : task.kind !== 'idle'
+      : task.kind === 'downloading'
         ? taskText(task, t)
-        : check.kind === 'failed'
-          ? issueText(language, { code: check.code })
-          : statusText(check, t, view.version)
+        : offer.kind === 'download'
+          ? t('about.updateAvailable', { version: offer.manifest.tag })
+          : task.kind === 'ready'
+            ? unverified && installHash === null
+              ? t('about.updateUnverified')
+              : taskText(task, t)
+            : check.kind === 'failed'
+              ? issueText(language, { code: check.code })
+              : statusText(check, t, view.version)
 
   return (
     <>
@@ -222,7 +346,7 @@ export function About({
         <h2 id={`${id}-update`}>{t('about.updateGroup')}</h2>
         <div className="about-status">
           <span className="about-status-main">
-            {text && statusIcon(check, task)}
+            {text && statusIcon(offer, task, check, unverified && installHash === null)}
             <span className="about-status-text" id={`${id}-status`} role="status">
               {text}
             </span>
@@ -243,15 +367,19 @@ export function About({
                 {t('common.cancel')}
               </button>
             )}
-            {task.kind === 'ready' && (
-              <button type="button" className="button small primary" onClick={onInstall}>
+            {offer.kind === 'install' && installHash !== null && (
+              <button
+                type="button"
+                className="button small primary"
+                onClick={() => onInstall(installHash)}
+              >
                 {t('about.updateInstall')}
               </button>
             )}
             {!busy && check.kind === 'failed' && releasePage(onOpenReleases)}
-            {!busy && check.kind === 'available' && (
+            {offer.kind === 'download' && (
               <>
-                {releasePage(() => onOpenRelease(check.manifest.tag))}
+                {releasePage(() => onOpenRelease(offer.manifest.tag))}
                 <button
                   type="button"
                   className="button small primary"
@@ -261,8 +389,23 @@ export function About({
                 </button>
               </>
             )}
+            {/* why: A package no manifest has vouched for can be checked again, but not installed. */}
+            {task.kind === 'ready' && installHash === null && offer.kind !== 'download' && (
+              <>
+                <button
+                  type="button"
+                  className="button small"
+                  disabled={verifying}
+                  onClick={() => void retryVerification()}
+                >
+                  <RefreshCw size={15} aria-hidden="true" />
+                  {t('about.checkUpdate')}
+                </button>
+                {releasePage(onOpenReleases)}
+              </>
+            )}
             {/* why: The check steps aside while an update is in hand; looking again is not a question anyone asked. */}
-            {!busy && check.kind !== 'available' && (
+            {!busy && offer.kind === 'none' && (
               <button
                 type="button"
                 className="button small"

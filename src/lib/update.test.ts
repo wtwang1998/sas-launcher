@@ -1,13 +1,17 @@
 import { expect, it } from 'vitest'
 import {
+  asDownloaded,
   asUpdateTask,
   checkManifest,
   compareVersions,
   downloadRequest,
   isUpdateBusy,
+  packageCheck,
   parseManifest,
+  updateOffer,
   type Manifest,
   type UpdateCheck,
+  type UpdateTask,
 } from './update'
 
 it('a_ten_release_sorts_above_the_nine_before_it', () => {
@@ -156,5 +160,181 @@ it('an_update_event_that_makes_no_sense_is_ignored', () => {
     { kind: 'failed', code: '' },
   ]) {
     expect(asUpdateTask(value), JSON.stringify(value)).toBeNull()
+  }
+})
+
+it('a_downloaded_package_names_its_tag_its_version_and_its_size', () => {
+  expect(asDownloaded({ tag: 'v0.4.0', version: '0.4.0', total: 5 })).toEqual({
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 5,
+  })
+
+  const cases: { name: string; value: unknown }[] = [
+    { name: 'nothing', value: null },
+    { name: 'a string', value: 'v0.4.0' },
+    { name: 'an empty object', value: {} },
+    { name: 'no tag', value: { version: '0.4.0', total: 5 } },
+    {
+      name: 'a tag that disagrees with the version',
+      value: { tag: 'v0.5.0', version: '0.4.0', total: 5 },
+    },
+    { name: 'no size', value: { tag: 'v0.4.0', version: '0.4.0' } },
+    { name: 'a negative size', value: { tag: 'v0.4.0', version: '0.4.0', total: -1 } },
+    { name: 'a size that is not a number', value: { tag: 'v0.4.0', version: '0.4.0', total: '5' } },
+  ]
+  for (const { name, value } of cases) {
+    expect(asDownloaded(value), name).toBeNull()
+  }
+})
+
+it('a_ready_event_carries_the_hash_the_download_checked', () => {
+  const hash = 'a'.repeat(64)
+
+  expect(
+    asUpdateTask({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 8192, sha256: hash }),
+  ).toEqual({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 8192, sha256: hash })
+  // A session anchor the event could not provide leaves the row to verify online.
+  expect(asUpdateTask({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 8192 })).toEqual({
+    kind: 'ready',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 8192,
+  })
+  expect(
+    asUpdateTask({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 8192, sha256: 42 }),
+  ).toEqual({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 8192 })
+})
+
+it('the_package_check_names_which_manifest_must_verify_it', () => {
+  const ready: UpdateTask = { kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 5 }
+  const cases: {
+    name: string
+    task: UpdateTask
+    check: UpdateCheck
+    kind: 'none' | 'download' | 'verify' | 'verify-release'
+    version?: string
+  }[] = [
+    { name: 'no package in hand', task: { kind: 'idle' }, check: checked('0.5.0'), kind: 'none' },
+    {
+      name: 'a newer release outranks the package',
+      task: ready,
+      check: checked('0.5.0'),
+      kind: 'download',
+      version: '0.5.0',
+    },
+    {
+      name: 'the package is the latest release',
+      task: ready,
+      check: checked('0.4.0'),
+      kind: 'verify',
+      version: '0.4.0',
+    },
+    {
+      name: 'the latest release is older than the package',
+      task: ready,
+      check: checked('0.3.0'),
+      kind: 'verify-release',
+    },
+    {
+      name: 'the latest check says the running app is up to date',
+      task: ready,
+      check: { kind: 'latest' },
+      kind: 'verify-release',
+    },
+    {
+      name: 'the latest manifest cannot be read',
+      task: ready,
+      check: { kind: 'failed', code: 'updateMetadata' },
+      kind: 'verify-release',
+    },
+  ]
+
+  for (const { name, task, check, kind, version } of cases) {
+    const step = packageCheck(task, check)
+    expect(step.kind, name).toBe(kind)
+    if (step.kind === 'download' || step.kind === 'verify') {
+      expect(step.manifest.version, name).toBe(version)
+    }
+  }
+})
+
+/** contract: A check that found one release, and a task in the given shape. */
+function checked(version: string): UpdateCheck {
+  return { kind: 'available', manifest: { ...manifest, version, tag: `v${version}` } }
+}
+
+it('the_update_row_never_offers_an_older_package_than_the_release_it_knows', () => {
+  const ready: UpdateTask = { kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 5 }
+  const idle: UpdateTask = { kind: 'idle' }
+  const cases: {
+    name: string
+    task: UpdateTask
+    check: UpdateCheck
+    kind: 'none' | 'install' | 'download'
+    version?: string
+  }[] = [
+    { name: 'nothing known', task: idle, check: { kind: 'idle' }, kind: 'none' },
+    {
+      name: 'a release to download',
+      task: idle,
+      check: checked('0.4.0'),
+      kind: 'download',
+      version: '0.4.0',
+    },
+    { name: 'already the latest', task: idle, check: { kind: 'latest' }, kind: 'none' },
+    {
+      name: 'a failed check',
+      task: idle,
+      check: { kind: 'failed', code: 'updateMetadata' },
+      kind: 'none',
+    },
+    {
+      name: 'a download still running',
+      task: { kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: 1, total: 2 },
+      check: checked('0.5.0'),
+      kind: 'none',
+    },
+    { name: 'a package in hand', task: ready, check: { kind: 'idle' }, kind: 'install' },
+    { name: 'a check still running', task: ready, check: { kind: 'checking' }, kind: 'install' },
+    {
+      name: 'the release page says nothing newer',
+      task: ready,
+      check: { kind: 'latest' },
+      kind: 'install',
+    },
+    {
+      name: 'a failed check keeps the package usable',
+      task: ready,
+      check: { kind: 'failed', code: 'updateMetadata' },
+      kind: 'install',
+    },
+    { name: 'the package is the release', task: ready, check: checked('0.4.0'), kind: 'install' },
+    {
+      name: 'the release is newer than the package',
+      task: ready,
+      check: checked('0.5.0'),
+      kind: 'download',
+      version: '0.5.0',
+    },
+    {
+      name: 'the release is older than the package',
+      task: ready,
+      check: checked('0.3.0'),
+      kind: 'install',
+    },
+    {
+      name: 'a failed download can still offer the release',
+      task: { kind: 'failed', code: 'updateDownload' },
+      check: checked('0.4.0'),
+      kind: 'download',
+      version: '0.4.0',
+    },
+  ]
+
+  for (const { name, task, check, kind, version } of cases) {
+    const offer = updateOffer(task, check)
+    expect(offer.kind, name).toBe(kind)
+    if (offer.kind === 'download') expect(offer.manifest.version, name).toBe(version)
   }
 })

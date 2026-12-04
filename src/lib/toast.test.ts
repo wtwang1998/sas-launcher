@@ -6,6 +6,7 @@ const toast = (id: string, expiresAt: number, pausedAt: number | null = null): T
   id,
   key: 'notice.launched',
   values: { name: id },
+  tone: 'receipt',
   expiresAt,
   pausedAt,
 })

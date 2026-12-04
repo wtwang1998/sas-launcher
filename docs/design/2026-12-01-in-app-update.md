@@ -1,6 +1,6 @@
 # 应用内更新：设计说明
 
-> Summary: a manual update flow — download the installer in-app with live progress, then hand it to the OS; no startup check, no resume, no updater plugin.
+> Summary: a manual update flow — download the installer in-app with live progress, verify it against the release manifest, and keep it installable across restarts; no startup check, no signing, no updater plugin.
 
 **日期**：2026-12-01
 **状态**：已实现
@@ -14,6 +14,7 @@
 - 不做启动时自动检查：启动不发起任何网络请求，更新只在用户点击时查询。清单是 CDN 上的发布资产、不占 REST 配额，所以这条现在是产品选择，不是限流妥协。
 - 不做断点续传，不估算速度与剩余时间。
 - 不引入 `tauri-plugin-updater`，不使用任何签名密钥。
+- 不做代码签名：安装包保持 unsigned，信任模型见「安全声明」；签名证书与发布流水线的成本不作为本设计的一部分。
 - 不改 CSP、不改 capabilities、不改 identifier / installerHooks / NSIS 安装范围。
 
 ## 参考实现
@@ -40,7 +41,7 @@
 
 **状态归属**：任务状态由 Rust 持有，App 持有快照，关于页只渲染快照。页面会卸载，任务不能跟着页面死；切页与缩到托盘都要继续下载。
 
-**安装确认**：点「安装并重启」先弹确认对话框，说明会关闭并重启本程序；有 SAS 会话在跑时提示但不拦截。静默重启会打断正在跑的分析。
+**安装确认**：点「更新并重启」先弹确认对话框，说明会关闭并重启本程序；有 SAS 会话在跑时提示但不拦截。静默重启会打断正在跑的分析。
 
 **落盘**：`%LOCALAPPDATA%\com.saslauncher.desktop\updates\<version>\`。与 `app_local_data_dir()` 一致，卸载即清；`updates/` 只保留最近一次待装包。
 
@@ -52,13 +53,13 @@
 
 **取消**：用户点「取消」后，命令等下载线程真正停下才返回（线程可能正在写一块 64 KiB 数据），随后页面收到一次 `idle` 事件复位。用户自己的取消不是失败，不显示错误。
 
-**校验**：CI 在安装包旁发布 `SHA256SUMS.txt`，Rust 用 `sha2` 比对，不符删包并拒绝启动安装器。防的是传输损坏与中间代理注入。
+**校验**：CI 在安装包旁发布 `SHA256SUMS.txt`，Rust 用 `sha2` 比对，不符删包并拒绝启动安装器。防的是传输损坏与中间代理注入。重启后的包还要再对一次**它自己那个版本的 `latest.json`**，安装前再用同一个哈希重算一次；没有远端清单时一律不装，见「重启后的恢复」。
 
 **URL 来源**：检查只取 `releases/latest/download/latest.json`，版本、资产名、sha256 与大小都在这一份清单里，安装包地址由 `src/lib/update.ts` 按 `releases/download/<tag>/<asset>` 拼出，不再有第二次 releases 请求；Rust 侧仍校验 scheme 为 https、host 为 `github.com` 或 `objects.githubusercontent.com`，并拒绝任何不是 `-Setup.exe` 的资产名。
 
 **HTTP 客户端**：`reqwest` + `native-tls`（SChannel）。需要跟随 302 到 `objects.githubusercontent.com`，且系统证书库与企业代理的语义与 WebView2 一致。
 
-**安装失败可观测**：启动安装器后写 `pending-update.json`（版本 + 安装包路径）；下次启动若当前版本仍未变，提示一次「上次更新未完成」并清理标记。
+**安装失败可观测**：启动安装器后写 `updates/pending.json`（版本 + 安装包路径）；下次启动若当前版本仍未变，用一次 info toast 提示「上次更新未完成」，清掉标记但保留安装包，关于页可以直接重试。
 
 ## 数据流
 
@@ -74,14 +75,39 @@
   → 取 SHA256SUMS.txt → sha256 比对 → 去掉 .part
   → emit { kind:"ready", total } | { kind:"failed", code }
 App 持有快照 → 关于页渲染
-关于页（点击「安装并重启」→ 确认）
-  → api.installUpdate()
-  → Rust：校验 ready 与版本 → 起安装包 /P /UPDATE /R → 写 pending-update.json
-       → 清掉 ready → 隐藏托盘图标 → exit(0)
+关于页（点击「更新并重启」→ 确认）
+  → api.installUpdate(sha256)                     sha256 来自本次会话或在线清单
+  → Rust：先取内存里的 ready（没有则回落到磁盘扫描到的包）→ 校验版本 → 重算哈希
+       → 相符：起安装包 /P /UPDATE /R → 写 updates/pending.json → 清 ready → 隐藏托盘 → exit(0)
+       → 不符：删包 + updateChecksum，不启动安装器
   → NSIS 被动模式装完，.onInstSuccess 在 /R 下用 RunAsUser 拉起新版本
-下次启动
-  → api.pendingUpdate() 返回未完成的版本 → App 提示一次 → acknowledgePendingUpdate()
+重启后（App 挂载）
+  → api.downloadedUpdate() → Rust 扫 updates/<version>/SAS-Launcher-<version>-x64-Setup.exe
+  → 有包：App 持有 ready 快照（没有会话哈希）；没有：无事发生
+关于页（挂载且本地有包）
+  → api.releaseManifest() 静默查一次清单
+  → 远端更新：只显示「下载更新」，不装旧包（新包下载完成时 prune 清掉旧目录）
+  → 同版本：api.verifyDownloaded(version, sha256) → 相符才「更新并重启」
+  → 本地版本高于 latest：api.releaseManifestFor(version) 拉该版本自己的清单
+       → 200：校验哈希；404：api.discardDownloadedUpdate(version) + updateUnknown
+  → 清单拉不到（离线）：不提供安装，显示「无法联网校验已下载的安装包」，包保留可重试
+下次启动（上次安装未完成）
+  → api.pendingUpdate() 返回未完成的版本 → App 弹一次 info toast
+  → api.acknowledgePendingUpdate() 只删 pending.json，保留安装包
+  → 关于页照旧显示「更新并重启」，可直接重试
 ```
+
+## 重启后的恢复（2026-12-04）
+
+原先「待装包」只活在内存（`Downloads.ready`）：下完包直接关掉程序，重启后关于页只剩「下载更新」，只能再下一次；上次安装没完成时还会把包删掉，逼用户重下。现在把「已下载」变成可再次校验的磁盘事实，但**不用任何本地记录当信任根**：
+
+- **扫描**：`updates/<version>/` 里必须有与发布名一致的 `SAS-Launcher-<version>-x64-Setup.exe`，目录名必须是裸版本、且版本比当前新；`.part`、别的文件、别的目录一概不算。目录名只是「去查哪份清单」的键，不说明包可信。
+- **在线校验**：关于页挂载时如果本地有包，就静默拉一次清单。latest 更新 → 只显示「下载更新」；同版本 → 用它自己的 sha256 验本地文件；本地版本高于 latest（或 latest 读不懂）→ 拉该版本自己的 `releases/download/v<version>/latest.json`：200 就校验，404 说明这个版本根本没发布过 → 删包并报 `updateUnknown`。
+- **离线**：没有远端清单就没有信任根，**不提供安装**；行内显示「无法联网校验已下载的安装包，请联网后重试。」，保留「检查更新」重试与「打开发布页」，包文件不删（用户可自己双击安装）。同权限程序可以改包，本地记录/名字都挡不住，所以离线不放行。
+- **会话锚**：下载完成事件带上下载线程刚校验过的 `sha256`，存进 App 的 ready 快照。当次会话内断网也能装：安装前用这个哈希再算一次；切页不丢，应用重启即失效，回到在线校验。
+- **安装**：`install_update(sha256)` 在 spawn 前重算文件哈希；不符 → 删包 + `updateChecksum`，不启动安装器；启动失败 → 不写 pending、保留包可重试。
+- **中断的安装**：`pending.json` 仍在时只说明「上次没装完」，启动用一次 info toast 提示，`acknowledge` 只删标记、保留安装包；只有包不存在或版本已不再更新时才清空 `updates/`。
+- **信任边界**：安装包未签名，`updates/` 与 currentUser 安装目录都在用户可写位置。在线校验只防传输后的损坏、非恶意替换与「版本号与包不符」的上游打包错误；挡不住同权限程序（它可以直接改启动器）。签名见「非目标」。
 
 ## 失败模式与文案
 
@@ -89,22 +115,25 @@ App 持有快照 → 关于页渲染
 |---|---|---|
 | 主机、资产名或版本非法 | `updateHost` | 拒绝启动下载 |
 | HTTP/IO 失败 | `updateDownload` | 删 `.part`，回到可重试 |
-| 哈希不符或 `SHA256SUMS.txt` 缺失 | `updateChecksum` | 删包，不启动安装器 |
-| 清单取不到或内容不合法 | `updateMetadata` | 报「无法检查更新」，保留「打开发布页」 |
+| 哈希不符（下载完成、重启复核或安装前重算） | `updateChecksum` | 删包，不启动安装器 |
+| 版本号没有对应的已发布清单（404） | `updateUnknown` | 删包，行内说明，回到清单状态 |
+| 清单取不到或内容不合法 | `updateMetadata` | 在线时显示「无法联网校验已下载的安装包」；有会话锚时仍可装 |
 | 磁盘写入失败 | `updateDisk` | 删 `.part` |
 | 已有任务在跑 | `updateBusy` | 忽略重复请求，页面保留正在下载的行 |
 | 安装器启动失败 | `updateInstall` | 不写 pending，保留安装包可重试 |
 | 用户取消 | `updateCancelled` | 静默，回到可再次下载 |
 
-每个 code 都必须在 `src/issue-messages.json` 有八语文案，Rust 侧有测试守这条不变量。
+每个 code 都必须在 `src/issue-messages.json` 有八语文案，Rust 侧有测试守这条不变量（`updateUnknown` 只有前端产生，因此在测试的 allowlist 里）。
 
 ## 安全声明
 
 SHA-256 只防传输损坏与中间人注入，**不防上游篡改**：安装包与哈希同源发布，仓库被攻破时两者会一起被替换。安装包未签名，SmartScreen/Defender 的最终行为只能在真机验证。
 
+没有远端清单时（离线、404、清单读不懂）不把任何本地文件当可信更新：不提供安装，包保留给用户自行双击。唯一的例外是当次会话刚下载的包——它的哈希来自本会话拉到的远端清单，安装前再算一次；应用重启后这条锚即失效。
+
 ## 真机验收
 
-命令全绿不等于完成。以下六条必须在真机走一遍：
+命令全绿不等于完成。以下各条必须在真机走一遍：
 
 1. 自定义安装目录（如 `D:\SAS Launcher`）→ 应用内升级 → 目录不变、快捷方式不变、自启项保留。
 2. 升级后自动重启到新版本；托盘图标不残留。
@@ -113,10 +142,15 @@ SHA-256 只防传输损坏与中间人注入，**不防上游篡改**：安装�
 5. 下载中关闭窗口：无残留可执行文件。
 6. 安装器被强杀：下次启动出现一次「上次更新未完成」提示。
 7. 发布之后：`releases/latest/download/latest.json` 返回 200，其中的 `sha256` 与发布页的 `SHA256SUMS.txt` 一致。
+8. 下载完成后退出再启动：关于页显示「更新并重启」（在线校验通过），不再要求重新下载；远端有更新版本时只显示「下载更新」。
+9. 断网重启：本地包不提供安装，行内显示「无法联网校验已下载的安装包」，包文件仍在；联网后点「检查更新」恢复可装。
+10. 把一个不存在的版本（如 `updates/9.9.9/`）放进去：关于页删包并显示「不属于任何已发布版本」；真实 0.7.1 包的 `latest.json` sha256 与文件一致时显示可装。
 
 2026-12-03 以 0.7.0 走通前六条：六条全过，unsigned 安装包由应用直接拉起时没有弹 SmartScreen。验收用的靶子包是本地构建的 0.6.9，装到自定义目录后由它把正式版拉下来。
 
 2026-12-03 0.7.1 发布后补验第 7 条：`releases/latest/download/latest.json` 返回 200，其中的 `sha256` 与发布页的 `SHA256SUMS.txt` 一致；同一台机器上 0.7.1 点「检查更新」显示已是最新，装到另一个目录的 0.7.0 仍能用旧接口发现 0.7.1 并开始下载。
+
+2026-12-04 验第 8–10 条：临时 0.7.0 dev 构建 + 真实的 0.7.1 包（其 `latest.json` sha256 与文件一致）→ 关于页显示「版本 v0.7.1 已下载，可以安装。」+「更新并重启」；放入假的 `9.9.9` 包 → 按版本清单 404 → 包被删、行内显示「不属于任何已发布版本」；一次性的 info toast 在 480px 宽度下中文单行显示、图标贴第一行。离线两条路径由页面测试覆盖，未在真机断网复验。
 
 ## 检查为什么改读 `latest.json`
 

@@ -278,11 +278,13 @@ export const messages = {
   'about.updateDownload': 'Download update',
   'about.updateDownloading': 'Downloading {done} / {total}…',
   'about.updateReady': 'Version {version} is ready to install.',
-  'about.updateInstall': 'Install and restart',
+  'about.updateInstall': 'Update and restart',
   'about.updateInstallTitle': 'Install the update?',
   'about.updateInstallBody':
     'The launcher closes and reopens when the update is installed. Running SAS sessions are not affected.',
-  'about.updateInterrupted': 'The last update ({version}) did not finish. Download it again here.',
+  'about.updateInterrupted': 'The last update ({version}) did not finish. Retry it from About.',
+  'about.updateUnverified':
+    'The downloaded installer cannot be verified offline. Reconnect and try again.',
   'common.openRelease': 'Open the release page',
 } as const satisfies Record<string, string>
 

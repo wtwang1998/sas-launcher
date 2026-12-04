@@ -6,10 +6,14 @@ export const TOAST_LIFETIME_MS = 5000
 /** contract: Beyond this the oldest toast nobody is reading makes way for the new one. */
 export const TOAST_LIMIT = 3
 
+/** contract: What the toast is telling the user, which picks its icon and colour. */
+export type ToastTone = 'receipt' | 'info'
+
 export type Toast = {
   id: string
   key: MessageKey
   values?: Record<string, string | number>
+  tone: ToastTone
   expiresAt: number
   /** contract: When the pointer rests on this toast, `expiresAt` stands still. */
   pausedAt: number | null

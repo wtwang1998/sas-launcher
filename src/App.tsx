@@ -32,6 +32,7 @@ import { I18nProvider } from './i18n/provider'
 import type { Notice, NoticeTarget } from './lib/notice'
 import { onHostEvent } from './lib/host'
 import {
+  asDownloaded,
   asUpdateTask,
   type DownloadRequest,
   isUpdateBusy,
@@ -47,6 +48,7 @@ import {
   resumeToast,
   TOAST_LIFETIME_MS,
   type Toast,
+  type ToastTone,
 } from './lib/toast'
 import { About } from './pages/About'
 import { Configurations } from './pages/Configurations'
@@ -119,19 +121,23 @@ export function App() {
   )
 
   /** contract: A receipt that leaves on its own: the control that produced it already shows the result. */
-  function showToast(key: MessageKey, values?: Record<string, string | number>) {
-    const now = Date.now()
-    toastId.current += 1
-    setToasts((current) =>
-      pushToast(current, {
-        id: String(toastId.current),
-        key,
-        values,
-        expiresAt: now + TOAST_LIFETIME_MS,
-        pausedAt: null,
-      }),
-    )
-  }
+  const showToast = useCallback(
+    (key: MessageKey, values?: Record<string, string | number>, tone: ToastTone = 'receipt') => {
+      const now = Date.now()
+      toastId.current += 1
+      setToasts((current) =>
+        pushToast(current, {
+          id: String(toastId.current),
+          key,
+          values,
+          tone,
+          expiresAt: now + TOAST_LIFETIME_MS,
+          pausedAt: null,
+        }),
+      )
+    },
+    [],
+  )
   const { confirm, confirmation } = useConfirmation({
     t,
     notice,
@@ -572,19 +578,31 @@ export function App() {
     [],
   )
 
-  // An update that never finished left a marker behind; it is reported once.
+  // An update that never finished left a marker behind; it is echoed once, and
+  // the package stays so the about page can retry it instead of re-downloading.
   useEffect(() => {
     let alive = true
     void (async () => {
       const pending = await api.pendingUpdate().catch(() => null)
       if (!alive || !pending) return
-      setNotice({
-        tone: 'instruction',
-        target: 'page',
-        key: 'about.updateInterrupted',
-        values: { version: `v${pending.version}` },
-      })
+      showToast('about.updateInterrupted', { version: `v${pending.version}` }, 'info')
       await api.acknowledgePendingUpdate().catch(() => undefined)
+    })()
+    return () => {
+      alive = false
+    }
+  }, [showToast])
+
+  // A package an earlier run downloaded is still an update; the about page can
+  // offer it without asking for the same download again.
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const found = await api.downloadedUpdate().catch(() => null)
+      if (!alive) return
+      const packageUpdate = asDownloaded(found)
+      if (!packageUpdate) return
+      setUpdate({ kind: 'ready', ...packageUpdate })
     })()
     return () => {
       alive = false
@@ -614,18 +632,27 @@ export function App() {
     setUpdate({ kind: 'idle' })
   }
 
-  function installDownloaded(task: UpdateTask) {
-    if (task.kind !== 'ready') return
+  function installDownloaded(sha256: string) {
     confirm(
       t('about.updateInstallTitle'),
       t('about.updateInstallBody'),
       t('about.updateInstall'),
       async () => {
         try {
-          await api.installUpdate()
+          await api.installUpdate(sha256)
           return true
         } catch (failure) {
-          report(failure)
+          // A package that failed its hash is gone from disk; the row must go back
+          // to offering a download. The dialog stays up to explain the refusal.
+          if (
+            failure &&
+            typeof failure === 'object' &&
+            'code' in failure &&
+            failure.code === 'updateChecksum'
+          ) {
+            setUpdate({ kind: 'idle' })
+          }
+          setNotice({ tone: 'error', target: 'dialog', error: failure })
           return false
         }
       },
@@ -830,9 +857,13 @@ export function App() {
                   onOpenRelease={(tag) => api.openRelease(tag)}
                   onOpenReleases={() => api.openReleases()}
                   onCheckUpdate={() => api.releaseManifest()}
+                  onCheckVersion={(version) => api.releaseManifestFor(version)}
+                  onVerifyDownloaded={(version, sha256) => api.verifyDownloaded(version, sha256)}
                   onStartDownload={startDownload}
                   onCancelDownload={cancelDownload}
-                  onInstall={() => installDownloaded(update)}
+                  onInstall={(sha256) => installDownloaded(sha256)}
+                  onDiscardUpdate={(version) => api.discardDownloadedUpdate(version)}
+                  onUpdateInvalid={() => setUpdate({ kind: 'idle' })}
                 />
               )}
             </div>

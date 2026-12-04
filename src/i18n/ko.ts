@@ -275,11 +275,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': '업데이트 다운로드',
   'about.updateDownloading': '다운로드 중 {done} / {total}…',
   'about.updateReady': '버전 {version}을(를) 설치할 수 있습니다.',
-  'about.updateInstall': '설치 후 다시 시작',
+  'about.updateInstall': '업데이트하고 다시 시작',
   'about.updateInstallTitle': '업데이트를 설치할까요?',
   'about.updateInstallBody':
     '설치가 끝나면 런처가 다시 열립니다. 실행 중인 SAS 세션에는 영향이 없습니다.',
   'about.updateInterrupted':
-    '지난 업데이트({version})가 완료되지 않았습니다. 여기에서 다시 다운로드하세요.',
+    '지난 업데이트({version})가 완료되지 않았습니다. ‘정보’에서 다시 시도할 수 있습니다.',
+  'about.updateUnverified':
+    '오프라인에서는 내려받은 설치 파일을 확인할 수 없습니다. 연결한 후 다시 시도하세요.',
   'common.openRelease': '릴리스 페이지 열기',
 }

@@ -779,6 +779,16 @@
     "es": "La suma de comprobación del archivo descargado no coincide, así que se descartó.",
     "fr": "La somme de contrôle du fichier téléchargé ne correspond pas ; il a été supprimé."
   },
+  "updateUnknown": {
+    "zh-Hans": "已下载的安装包不属于任何已发布版本，已删除。",
+    "en": "The downloaded installer does not belong to any published release; it was removed.",
+    "zh-Hant": "已下載的安裝檔不屬於任何已發行版本，已刪除。",
+    "ja": "ダウンロード済みのインストーラーは公開されたリリースに属していないため、削除しました。",
+    "ko": "내려받은 설치 파일이 게시된 릴리스에 속하지 않아 삭제했습니다.",
+    "de": "Der heruntergeladene Installer gehört zu keiner veröffentlichten Version und wurde entfernt.",
+    "es": "El instalador descargado no pertenece a ninguna versión publicada; se ha eliminado.",
+    "fr": "L’installateur téléchargé n’appartient à aucune version publiée ; il a été supprimé."
+  },
   "updateDisk": {
     "zh-Hans": "无法将更新文件写入磁盘。",
     "en": "The update could not be written to disk.",

@@ -175,8 +175,14 @@ it('the_check_button_steps_aside_while_an_update_is_in_hand', async () => {
   await report({ kind: 'downloading', tag: 'v0.4.0', version: '0.4.0', done: 1, total: 2 })
   expect(screen.queryByRole('button', { name: '检查更新' })).not.toBeInTheDocument()
 
-  await report({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 2 })
-  expect(screen.getByRole('button', { name: '安装并重启' })).toBeInTheDocument()
+  await report({
+    kind: 'ready',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 2,
+    sha256: '5114e44d5fbfb9d7b4db0f94ed30246d127706fadac25079ff347cf55bd2ef79',
+  })
+  expect(screen.getByRole('button', { name: '更新并重启' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '检查更新' })).not.toBeInTheDocument()
 })
 
@@ -238,16 +244,25 @@ it('a_download_that_finished_offers_to_install_and_restart', async () => {
   const { backend } = renderApp(makeView({ version: '0.3.0' }))
 
   await openAbout(user)
-  await report({ kind: 'ready', tag: 'v0.4.0', version: '0.4.0', total: 10_000_000 })
+  const hash = '5114e44d5fbfb9d7b4db0f94ed30246d127706fadac25079ff347cf55bd2ef79'
+  await report({
+    kind: 'ready',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 10_000_000,
+    sha256: hash,
+  })
 
   expect(await screen.findByText('版本 v0.4.0 已下载，可以安装。')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: '安装并重启' }))
+  await user.click(screen.getByRole('button', { name: '更新并重启' }))
 
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByText('安装更新？')).toBeInTheDocument()
-  await user.click(within(dialog).getByRole('button', { name: '安装并重启' }))
+  await user.click(within(dialog).getByRole('button', { name: '更新并重启' }))
 
-  expect(backend.calls.map((call) => call.cmd)).toContain('install_update')
+  expect(backend.calls.find((call) => call.cmd === 'install_update')?.args).toEqual({
+    sha256: hash,
+  })
 })
 
 it('an_update_that_did_not_finish_is_reported_once_on_the_next_start', async () => {
@@ -256,8 +271,190 @@ it('an_update_that_did_not_finish_is_reported_once_on_the_next_start', async () 
     acknowledge_pending_update: () => null,
   })
 
-  expect(
-    await screen.findByText('上次更新（v0.4.0）没有完成，请在这里重新下载。'),
-  ).toBeInTheDocument()
+  const message = await screen.findByText('上次更新（v0.4.0）没有完成，可在「关于」页直接重试。')
+  // A one-off heads-up, not a banner that holds the top of the page.
+  expect(message.closest('.toast')).not.toBeNull()
   expect(backend.calls.map((call) => call.cmd)).toContain('acknowledge_pending_update')
+})
+
+/** contract: The hash the release workflow puts in every manifest of this test. */
+const MANIFEST_HASH = '5114e44d5fbfb9d7b4db0f94ed30246d127706fadac25079ff347cf55bd2ef79'
+
+/** contract: A package an earlier run downloaded is offered again, verified by its manifest. */
+it('a_package_a_previous_run_downloaded_is_verified_before_it_is_offered', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    downloaded_update: () => ({ tag: 'v0.4.0', version: '0.4.0', total: 5 }),
+    release_manifest: () => manifest('0.4.0'),
+    verify_downloaded: () => true,
+  })
+
+  await openAbout(user)
+
+  expect(await screen.findByText('版本 v0.4.0 已下载，可以安装。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '下载更新' })).not.toBeInTheDocument()
+  expect(backend.calls.find((call) => call.cmd === 'verify_downloaded')?.args).toEqual({
+    version: '0.4.0',
+    sha256: MANIFEST_HASH,
+  })
+
+  await user.click(screen.getByRole('button', { name: '更新并重启' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: '更新并重启' }))
+
+  expect(backend.calls.find((call) => call.cmd === 'install_update')?.args).toEqual({
+    sha256: MANIFEST_HASH,
+  })
+})
+
+it('a_release_newer_than_the_downloaded_package_is_the_one_offered', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    downloaded_update: () => ({ tag: 'v0.4.0', version: '0.4.0', total: 5 }),
+    release_manifest: () => manifest('0.5.0'),
+  })
+
+  await openAbout(user)
+
+  expect(await screen.findByText('有新版本 v0.5.0。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '更新并重启' })).not.toBeInTheDocument()
+  expect(backend.calls.map((call) => call.cmd)).not.toContain('verify_downloaded')
+
+  await user.click(screen.getByRole('button', { name: '下载更新' }))
+  expect(backend.calls.find((call) => call.cmd === 'start_update_download')?.args).toMatchObject({
+    version: '0.5.0',
+  })
+})
+
+it('a_package_that_cannot_be_checked_stays_but_is_not_installable', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    downloaded_update: () => ({ tag: 'v0.4.0', version: '0.4.0', total: 5 }),
+    release_manifest: () => Promise.reject({ code: 'updateMetadata', detail: 'offline' }),
+  })
+
+  await openAbout(user)
+
+  expect(await screen.findByText('无法联网校验已下载的安装包，请联网后重试。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '更新并重启' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '检查更新' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '打开发布页' })).toBeInTheDocument()
+  expect(backend.calls.map((call) => call.cmd)).not.toContain('verify_downloaded')
+})
+
+it('a_package_whose_version_has_its_own_manifest_is_verified_against_it', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    downloaded_update: () => ({ tag: 'v0.4.0', version: '0.4.0', total: 5 }),
+    release_manifest: () => manifest('0.3.0'),
+    release_manifest_for: () => manifest('0.4.0'),
+    verify_downloaded: () => true,
+  })
+
+  await openAbout(user)
+
+  expect(await screen.findByText('版本 v0.4.0 已下载，可以安装。')).toBeInTheDocument()
+  expect(backend.calls.find((call) => call.cmd === 'release_manifest_for')?.args).toEqual({
+    version: '0.4.0',
+  })
+  expect(backend.calls.find((call) => call.cmd === 'verify_downloaded')?.args).toEqual({
+    version: '0.4.0',
+    sha256: MANIFEST_HASH,
+  })
+  expect(screen.getByRole('button', { name: '更新并重启' })).toBeInTheDocument()
+})
+
+it('a_package_no_release_claims_is_discarded', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    downloaded_update: () => ({ tag: 'v0.4.0', version: '0.4.0', total: 5 }),
+    release_manifest: () => manifest('0.3.0'),
+    release_manifest_for: () => null,
+  })
+
+  await openAbout(user)
+
+  expect(
+    await screen.findByText('已下载的安装包不属于任何已发布版本，已删除。'),
+  ).toBeInTheDocument()
+  expect(backend.calls.find((call) => call.cmd === 'discard_downloaded_update')?.args).toEqual({
+    version: '0.4.0',
+  })
+  expect(screen.queryByRole('button', { name: '更新并重启' })).not.toBeInTheDocument()
+  expect(screen.getByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
+})
+
+it('a_package_that_is_not_the_published_artifact_is_discarded', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    downloaded_update: () => ({ tag: 'v0.4.0', version: '0.4.0', total: 5 }),
+    release_manifest: () => manifest('0.4.0'),
+    verify_downloaded: () => false,
+  })
+
+  await openAbout(user)
+
+  expect(await screen.findByText('下载的文件校验和不符，已删除。')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '下载更新' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '更新并重启' })).not.toBeInTheDocument()
+  expect(backend.calls.map((call) => call.cmd)).toContain('verify_downloaded')
+})
+
+it('a_session_download_stays_installable_when_the_latest_check_fails', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => Promise.reject({ code: 'updateMetadata', detail: 'offline' }),
+  })
+
+  await openAbout(user)
+  await report({
+    kind: 'ready',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 5,
+    sha256: MANIFEST_HASH,
+  })
+
+  expect(await screen.findByText('版本 v0.4.0 已下载，可以安装。')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '更新并重启' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: '更新并重启' }))
+
+  expect(backend.calls.find((call) => call.cmd === 'install_update')?.args).toEqual({
+    sha256: MANIFEST_HASH,
+  })
+  expect(backend.calls.map((call) => call.cmd)).not.toContain('verify_downloaded')
+})
+
+it('an_install_the_shell_refuses_clears_the_ready_row', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.3.0' }), {
+    release_manifest: () => manifest('0.4.0'),
+    verify_downloaded: () => true,
+    install_update: () => Promise.reject({ code: 'updateChecksum', detail: 'changed' }),
+  })
+
+  await openAbout(user)
+  await report({
+    kind: 'ready',
+    tag: 'v0.4.0',
+    version: '0.4.0',
+    total: 5,
+    sha256: MANIFEST_HASH,
+  })
+  await user.click(screen.getByRole('button', { name: '更新并重启' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: '更新并重启' }))
+
+  expect(await within(dialog).findByText(/下载的文件校验和不符，已删除。/)).toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: '取消' }))
+
+  const section = (await screen.findByRole('heading', { name: '更新' })).closest('section')
+  expect(
+    within(section as HTMLElement).getByRole('button', { name: '下载更新' }),
+  ).toBeInTheDocument()
+  expect(
+    within(section as HTMLElement).queryByRole('button', { name: '更新并重启' }),
+  ).not.toBeInTheDocument()
+  expect(backend.calls.map((call) => call.cmd)).toContain('install_update')
 })

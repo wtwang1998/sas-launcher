@@ -264,9 +264,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': '下载更新',
   'about.updateDownloading': '正在下载 {done} / {total}…',
   'about.updateReady': '版本 {version} 已下载，可以安装。',
-  'about.updateInstall': '安装并重启',
+  'about.updateInstall': '更新并重启',
   'about.updateInstallTitle': '安装更新？',
   'about.updateInstallBody': '安装完成后启动器会重新打开；正在运行的 SAS 会话不受影响。',
-  'about.updateInterrupted': '上次更新（{version}）没有完成，请在这里重新下载。',
+  'about.updateInterrupted': '上次更新（{version}）没有完成，可在「关于」页直接重试。',
+  'about.updateUnverified': '无法联网校验已下载的安装包，请联网后重试。',
   'common.openRelease': '打开发布页',
 }

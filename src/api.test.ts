@@ -238,13 +238,42 @@ it('commands_match_the_rust_handler_names', async () => {
       cmd: 'cancel_update_download',
       args: {},
     },
-    { name: 'installUpdate', run: () => api.installUpdate(), cmd: 'install_update', args: {} },
+    {
+      name: 'installUpdate',
+      run: () => api.installUpdate('a'.repeat(64)),
+      cmd: 'install_update',
+      args: { sha256: 'a'.repeat(64) },
+    },
     { name: 'pendingUpdate', run: () => api.pendingUpdate(), cmd: 'pending_update', args: {} },
     {
       name: 'acknowledgePendingUpdate',
       run: () => api.acknowledgePendingUpdate(),
       cmd: 'acknowledge_pending_update',
       args: {},
+    },
+    {
+      name: 'downloadedUpdate',
+      run: () => api.downloadedUpdate(),
+      cmd: 'downloaded_update',
+      args: {},
+    },
+    {
+      name: 'verifyDownloaded',
+      run: () => api.verifyDownloaded('0.4.0', 'a'.repeat(64)),
+      cmd: 'verify_downloaded',
+      args: { version: '0.4.0', sha256: 'a'.repeat(64) },
+    },
+    {
+      name: 'releaseManifestFor',
+      run: () => api.releaseManifestFor('0.4.0'),
+      cmd: 'release_manifest_for',
+      args: { version: '0.4.0' },
+    },
+    {
+      name: 'discardDownloadedUpdate',
+      run: () => api.discardDownloadedUpdate('0.4.0'),
+      cmd: 'discard_downloaded_update',
+      args: { version: '0.4.0' },
     },
   ]
 
@@ -287,6 +316,10 @@ it('commands_match_the_rust_handler_names', async () => {
     'installUpdate',
     'pendingUpdate',
     'acknowledgePendingUpdate',
+    'downloadedUpdate',
+    'verifyDownloaded',
+    'releaseManifestFor',
+    'discardDownloadedUpdate',
   ]
   expect(Object.keys(api).sort()).toEqual([...wrappers].sort())
 

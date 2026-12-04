@@ -271,9 +271,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': '下載更新',
   'about.updateDownloading': '正在下載 {done} / {total}…',
   'about.updateReady': '版本 {version} 已下載，可以安裝。',
-  'about.updateInstall': '安裝並重新啟動',
+  'about.updateInstall': '更新並重新啟動',
   'about.updateInstallTitle': '安裝更新？',
   'about.updateInstallBody': '安裝完成後啟動器會重新開啟；執行中的 SAS 工作階段不受影響。',
-  'about.updateInterrupted': '上次更新（{version}）沒有完成，請在這裡重新下載。',
+  'about.updateInterrupted': '上次更新（{version}）沒有完成，可在「關於」頁直接重試。',
+  'about.updateUnverified': '無法連線校驗已下載的安裝檔，請連線後重試。',
   'common.openRelease': '開啟發行頁面',
 }

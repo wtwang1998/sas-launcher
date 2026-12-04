@@ -278,11 +278,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': 'アップデートをダウンロード',
   'about.updateDownloading': 'ダウンロード中 {done} / {total}…',
   'about.updateReady': 'バージョン {version} をインストールできます。',
-  'about.updateInstall': 'インストールして再起動',
+  'about.updateInstall': '更新して再起動',
   'about.updateInstallTitle': 'アップデートをインストールしますか？',
   'about.updateInstallBody':
     'インストールが終わるとランチャーが再起動します。実行中の SAS セッションには影響しません。',
   'about.updateInterrupted':
-    '前回のアップデート（{version}）は完了していません。ここから再度ダウンロードしてください。',
+    '前回のアップデート（{version}）は完了していません。「このアプリについて」から再試行できます。',
+  'about.updateUnverified':
+    'ダウンロード済みのインストーラーをオフラインで検証できません。接続してから再試行してください。',
   'common.openRelease': 'リリースページを開く',
 }

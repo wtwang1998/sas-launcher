@@ -290,11 +290,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': 'Télécharger la mise à jour',
   'about.updateDownloading': 'Téléchargement {done} / {total}…',
   'about.updateReady': 'La version {version} est prête à être installée.',
-  'about.updateInstall': 'Installer et redémarrer',
+  'about.updateInstall': 'Mettre à jour et redémarrer',
   'about.updateInstallTitle': 'Installer la mise à jour ?',
   'about.updateInstallBody':
     'Le lanceur se ferme puis se rouvre une fois l’installation terminée. Les sessions SAS en cours ne sont pas concernées.',
   'about.updateInterrupted':
-    'La dernière mise à jour ({version}) ne s’est pas terminée. Téléchargez-la à nouveau ici.',
+    'La dernière mise à jour ({version}) ne s’est pas terminée. Réessayez depuis « À propos ».',
+  'about.updateUnverified':
+    'L’installateur téléchargé ne peut pas être vérifié hors ligne. Reconnectez-vous et réessayez.',
   'common.openRelease': 'Ouvrir la page de publication',
 }

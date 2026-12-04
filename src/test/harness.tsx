@@ -28,9 +28,15 @@ export function installBackend(initial: View, handlers: Record<string, Handler> 
       current = next
     },
   }
-  // Markers that stay absent unless a test plants one: the update badge, and the
-  // startup-file check, which answers "nothing to report" rather than a view.
-  handlers = { pending_update: () => null, check_startup_file: () => null, ...handlers }
+  // Markers that stay absent unless a test plants one: the update badge, the
+  // package a previous run downloaded, and the startup-file check, which answers
+  // "nothing to report" rather than a view.
+  handlers = {
+    pending_update: () => null,
+    downloaded_update: () => null,
+    check_startup_file: () => null,
+    ...handlers,
+  }
   mockIPC((cmd, args) => {
     const payload = args as Record<string, unknown> | undefined
     calls.push({ cmd, args: payload })

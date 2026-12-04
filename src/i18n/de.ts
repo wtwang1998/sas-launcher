@@ -290,11 +290,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateDownload': 'Update herunterladen',
   'about.updateDownloading': 'Wird heruntergeladen: {done} / {total}…',
   'about.updateReady': 'Version {version} kann installiert werden.',
-  'about.updateInstall': 'Installieren und neu starten',
+  'about.updateInstall': 'Aktualisieren und neu starten',
   'about.updateInstallTitle': 'Update installieren?',
   'about.updateInstallBody':
     'Nach der Installation startet der Launcher neu. Laufende SAS-Sitzungen sind nicht betroffen.',
   'about.updateInterrupted':
-    'Das letzte Update ({version}) wurde nicht abgeschlossen. Laden Sie es hier erneut herunter.',
+    'Das letzte Update ({version}) wurde nicht abgeschlossen. Versuchen Sie es erneut unter „Über“.',
+  'about.updateUnverified':
+    'Der heruntergeladene Installer kann offline nicht überprüft werden. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.',
   'common.openRelease': 'Release-Seite öffnen',
 }

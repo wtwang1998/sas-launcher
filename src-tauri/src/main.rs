@@ -1573,11 +1573,12 @@ async fn cancel_update_download(
 async fn install_update(
     app: AppHandle,
     downloads: State<'_, Arc<update::Downloads>>,
+    sha256: String,
 ) -> Result<(), Issue> {
     let base = data_root(&app)?;
     let current = app.package_info().version.to_string();
     let tray_owner = app.clone();
-    update::install(downloads.inner(), &base, &current, move || {
+    update::install(downloads.inner(), &base, &current, &sha256, move || {
         // The process leaves without unwinding, so the tray icon goes now.
         if let Some(tray) = tray_owner.tray_by_id(TRAY_ID) {
             let _ = tray.set_visible(false);
@@ -1597,6 +1598,37 @@ async fn pending_update(app: AppHandle) -> Result<Option<update::PendingUpdate>,
 #[tauri::command]
 async fn acknowledge_pending_update(app: AppHandle) -> Result<(), Issue> {
     update::acknowledge(&data_root(&app)?);
+    Ok(())
+}
+
+/// The package a previous run downloaded and left behind, so the about page can
+/// offer it again after a restart without a second download.
+#[tauri::command]
+async fn downloaded_update(app: AppHandle) -> Result<Option<update::Downloaded>, Issue> {
+    let current = app.package_info().version.to_string();
+    Ok(update::downloaded(&data_root(&app)?, &current))
+}
+
+/// Whether the package on disk is the one the release published.
+#[tauri::command]
+async fn verify_downloaded(app: AppHandle, version: String, sha256: String) -> Result<bool, Issue> {
+    let base = data_root(&app)?;
+    Ok(update::verify_downloaded(&base, &version, &sha256))
+}
+
+/// Reads one release's own manifest; `None` means no such release was published.
+#[tauri::command]
+async fn release_manifest_for(version: String) -> Result<Option<String>, Issue> {
+    tauri::async_runtime::spawn_blocking(move || update::fetch_manifest_for(&version))
+        .await
+        .map_err(|error| Issue::with_detail("updateMetadata", error))?
+}
+
+/// Throws away the package a local folder claimed to be, without touching any
+/// other version.
+#[tauri::command]
+async fn discard_downloaded_update(app: AppHandle, version: String) -> Result<(), Issue> {
+    update::discard(&data_root(&app)?, &version);
     Ok(())
 }
 
@@ -1814,7 +1846,11 @@ fn main() {
             cancel_update_download,
             install_update,
             pending_update,
-            acknowledge_pending_update
+            acknowledge_pending_update,
+            downloaded_update,
+            verify_downloaded,
+            release_manifest_for,
+            discard_downloaded_update
         ])
         .run(tauri::generate_context!())
         .expect("Could not run SAS Launcher");
@@ -2753,6 +2789,8 @@ mod tests {
         // The other direction: copy for a code no module mentions is dead weight that the
         // frontend fallback makes invisible. A code can also leave through a helper that
         // returns the name rather than building an Issue, so any quoted mention counts.
+        // `updateUnknown` is raised by the about page when a release manifest answers 404:
+        // the command reports that as `None`, so no Rust module names the code.
         let mut sources = String::new();
         for entry in std::fs::read_dir(manifest.join("src")).unwrap().flatten() {
             let path = entry.path();
@@ -2760,7 +2798,7 @@ mod tests {
                 sources.push_str(&std::fs::read_to_string(&path).unwrap());
             }
         }
-        let allowlisted = ["unexpected"];
+        let allowlisted = ["unexpected", "updateUnknown"];
         let unreferenced: Vec<&String> = messages
             .keys()
             .filter(|code| !sources.contains(&format!("\"{code}\"")))
