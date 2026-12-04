@@ -1,0 +1,9 @@
+/* why: 0.7.0 shipped with the lift above the row overlay swallowed by an unterminated
+   comment, so the checkbox, the bin and Launch all opened the card instead of acting.
+   This file removes the same lift from the shipped sheet: the hit contract has to see
+   the difference, or it is only asserting that today's stylesheet is today's stylesheet. */
+.project-summary > .project-checkbox,
+.project-summary > .card-actions {
+  position: static !important;
+  z-index: auto !important;
+}
