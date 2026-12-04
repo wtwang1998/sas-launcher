@@ -900,16 +900,38 @@ mod tests {
         assert_eq!(safe_version(&"9".repeat(33)), None);
     }
 
+    /// contract: One spec, two runtimes. The about page and the install gate cannot
+    /// share code, so they share `shared/version-order.json` and this test fails first
+    /// if either side drifts.
     #[test]
-    fn releases_are_ordered_like_the_about_page_orders_them() {
-        assert!(is_newer("0.4.0", "0.3.9"));
-        assert!(is_newer("v0.4.0", "0.3.9"));
-        assert!(!is_newer("0.3.9", "0.4.0"));
-        assert!(!is_newer("0.4.0", "0.4.0"));
+    fn the_shared_version_order_holds_on_this_side_too() {
+        let raw = include_str!("../../shared/version-order.json");
+        let spec: serde_json::Value = serde_json::from_str(raw).expect("the spec is valid json");
+        let cases = spec["cases"].as_array().expect("the spec lists cases");
+        assert!(!cases.is_empty(), "the spec has cases");
+
+        for case in cases {
+            let left = case["left"].as_str().expect("left");
+            let right = case["right"].as_str().expect("right");
+            let expected = case["order"].as_i64().expect("order");
+            let forward = match compare_versions(left, right) {
+                Ordering::Less => -1,
+                Ordering::Equal => 0,
+                Ordering::Greater => 1,
+            };
+            assert_eq!(forward, expected, "{left} vs {right}");
+            let backward = match compare_versions(right, left) {
+                Ordering::Less => -1,
+                Ordering::Equal => 0,
+                Ordering::Greater => 1,
+            };
+            assert_eq!(backward, -expected, "{right} vs {left}");
+        }
+
+        // The one question the vectors cannot express: whatever order means here, a
+        // candidate must only be spent when it is strictly newer.
         assert!(is_newer("0.4.0", "0.4.0-rc.1"));
-        assert!(!is_newer("0.4.0-rc.1", "0.4.0"));
-        assert!(is_newer("0.4.0-rc.10", "0.4.0-rc.2"));
-        assert!(!is_newer("0.4.0-rc.2", "0.4.0-rc.10"));
+        assert!(!is_newer("0.4.0", "0.4.0"));
     }
 
     #[test]

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import versionOrder from '../../shared/version-order.json'
 import {
   asDownloaded,
   asUpdateTask,
@@ -15,15 +16,8 @@ import {
 } from './update'
 
 it('a_ten_release_sorts_above_the_nine_before_it', () => {
-  const cases: { left: string; right: string; order: -1 | 0 | 1 }[] = [
-    { left: 'v0.3.10', right: 'v0.3.9', order: 1 },
-    { left: 'v0.3.0', right: 'v0.2.9', order: 1 },
-    { left: 'v0.3.0', right: '0.3.0', order: 0 },
-    { left: 'v1.0.0-rc.1', right: 'v1.0.0', order: -1 },
-    { left: 'v1.0.0', right: 'v1.0.0-rc.1', order: 1 },
-    { left: 'v0.4.0-rc.1', right: 'v0.3.0', order: 1 },
-    { left: 'v0.3.0-rc.2', right: 'v0.3.0-rc.10', order: -1 },
-  ]
+  // contract: The spec both ends read; the JSON import widens `order` to number.
+  const cases = versionOrder.cases as { left: string; right: string; order: -1 | 0 | 1 }[]
 
   for (const { left, right, order } of cases) {
     expect(Math.sign(compareVersions(left, right)), `${left} vs ${right}`).toBe(order)

@@ -1,0 +1,17 @@
+{
+  "$comment": "The ordering both ends must agree on: src/lib/update.ts compares for what the about page shows, src-tauri/src/update.rs compares before spending an installer. Neither can import the other, so the spec lives here and both tests read it. Only shapes the release workflow or the folder validator can produce are listed.",
+  "cases": [
+    { "left": "v0.3.10", "right": "v0.3.9", "order": 1 },
+    { "left": "v0.3.0", "right": "v0.2.9", "order": 1 },
+    { "left": "v0.3.0", "right": "0.3.0", "order": 0 },
+    { "left": "v0.3.0", "right": "v0.3.0", "order": 0 },
+    { "left": "v1.2", "right": "v1.2.0", "order": 0 },
+    { "left": "v1.0.0-rc.1", "right": "v1.0.0", "order": -1 },
+    { "left": "v1.0.0", "right": "v1.0.0-rc.1", "order": 1 },
+    { "left": "v0.4.0-rc.1", "right": "v0.3.0", "order": 1 },
+    { "left": "v0.3.0-rc.2", "right": "v0.3.0-rc.10", "order": -1 },
+    { "left": "v0.3.0-rc", "right": "v0.3.0-rc.1", "order": -1 },
+    { "left": "v1.0.0-alpha", "right": "v1.0.0-beta", "order": -1 },
+    { "left": "v0.7.1", "right": "v0.7.0", "order": 1 }
+  ]
+}
