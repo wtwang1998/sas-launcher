@@ -909,6 +909,12 @@ export function App() {
                   onCheckUpdatesOnStart={(enabled) =>
                     void mutate(() => api.setCheckUpdatesOnStart(enabled), undefined, 'updates')
                   }
+                  onHotkey={(accelerator) =>
+                    void mutate(() => api.setHotkey(accelerator), undefined, 'interface')
+                  }
+                  onHotkeyEnabled={(enabled) =>
+                    void mutate(() => api.setHotkeyEnabled(enabled), undefined, 'interface')
+                  }
                 />
               )}
 

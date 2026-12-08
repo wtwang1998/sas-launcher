@@ -13,6 +13,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'nav.sessionsHelp':
     'Examinez l’état des sessions, les chaînes de résolution et les arguments de lancement réels.',
   'settings.language': 'Langue de l’application',
+  'settings.hotkey': 'Raccourci de changement rapide',
+  'settings.hotkeyHint': 'Une pression ouvre un panneau qui ne liste que les projets en cours.',
+  'settings.hotkeyRecord': 'Enregistrer',
+  'settings.hotkeyRecording': 'Appuyez sur la nouvelle combinaison, Échap pour annuler',
+  'settings.hotkeySave': 'Enregistrer',
+  'settings.hotkeyInvalid':
+    'Invalide : il faut une touche de modification et une lettre, un chiffre ou F1–F24.',
+  'settings.hotkeyTaken': 'Un autre programme utilise déjà cette combinaison.',
+  'settings.hotkeyOff': 'Le raccourci est désactivé ; la combinaison enregistrée est conservée.',
   'settings.system': 'Suivre le système',
   'nav.settings': 'Paramètres',
   'nav.settingsHelp': 'Thème, langue, chemin de l’exécutable SAS et comportement de la fenêtre.',

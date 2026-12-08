@@ -416,3 +416,17 @@ it('names_each_language_in_its_own_words', async () => {
     unmount()
   }
 })
+
+it('turning_the_quick_switch_off_keeps_the_recorded_chord_on_screen', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ hotkey: 'Ctrl+Alt+K' }))
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  expect(screen.getByRole('textbox', { name: '快捷切换热键' })).toHaveValue('Ctrl+Alt+K')
+
+  await user.click(screen.getByRole('switch', { name: '快捷切换热键' }))
+
+  expect(backend.calls.filter((call) => call.cmd === 'set_hotkey_enabled')).toEqual([
+    { cmd: 'set_hotkey_enabled', args: { enabled: false } },
+  ])
+})

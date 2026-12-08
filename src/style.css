@@ -2789,3 +2789,50 @@ body[data-view="overlay"] #root {
   color: var(--muted);
   font-size: var(--fs-label);
 }
+
+/* The hotkey row: a record button, the chord as text, and one save button, so a
+   keyboard-only user and a screen reader both have a way in. */
+.hotkey-capture {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.hotkey-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hotkey-record {
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--paper-soft);
+  color: var(--text);
+  font-size: var(--fs-entry);
+}
+
+.hotkey-record[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-pale);
+  color: var(--accent);
+}
+
+.hotkey-text {
+  flex: 1;
+  min-width: 120px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--text);
+  font-size: var(--fs-entry);
+}
+
+.hotkey-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}

@@ -14,6 +14,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'nav.sessionsHelp':
     'Prüfen Sie Sitzungsstatus, Auflösungsketten und die tatsächlichen Startargumente.',
   'settings.language': 'App-Sprache',
+  'settings.hotkey': 'Schnellwechsel-Tastenkürzel',
+  'settings.hotkeyHint': 'Ein Druck öffnet eine Liste, die nur laufende Projekte zeigt.',
+  'settings.hotkeyRecord': 'Aufnehmen',
+  'settings.hotkeyRecording': 'Neue Kombination drücken, Esc zum Abbrechen',
+  'settings.hotkeySave': 'Speichern',
+  'settings.hotkeyInvalid':
+    'Ungültig: nötig ist eine Zusatztaste plus Buchstabe, Ziffer oder F1–F24.',
+  'settings.hotkeyTaken': 'Diese Kombination gehört bereits einem anderen Programm.',
+  'settings.hotkeyOff': 'Das Kürzel ist aus; die gespeicherte Kombination bleibt erhalten.',
   'settings.system': 'Systemeinstellung folgen',
   'nav.settings': 'Einstellungen',
   'nav.settingsHelp': 'Design, Sprache, Pfad zur SAS-Programmdatei und Fensterverhalten.',

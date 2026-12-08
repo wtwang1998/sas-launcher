@@ -3,6 +3,7 @@ import type { PaletteId, Preference, ThemePreference, View, Zoom } from '../api'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
 import { PalettePicker } from '../components/PalettePicker'
+import { KeyCapture } from '../components/KeyCapture'
 import { Switch } from '../components/Switch'
 import { localeLanguageName } from '../lib/config'
 import type { Notice } from '../lib/notice'
@@ -26,6 +27,8 @@ export type SettingsProps = {
   onStartMinimized: (enabled: boolean) => void
   onCloseToTray: (enabled: boolean) => void
   onCheckUpdatesOnStart: (enabled: boolean) => void
+  onHotkey: (accelerator: string) => void
+  onHotkeyEnabled: (enabled: boolean) => void
 }
 
 export function Settings({
@@ -44,6 +47,8 @@ export function Settings({
   onStartMinimized,
   onCloseToTray,
   onCheckUpdatesOnStart,
+  onHotkey,
+  onHotkeyEnabled,
 }: SettingsProps) {
   const { language, t } = useI18n()
   const id = useId()
@@ -252,6 +257,30 @@ export function Settings({
                 onChange={onStartMinimized}
               />
             </div>
+          </div>
+        )}
+        <div className="setting-row">
+          <span className="setting-label">
+            <span id={`${id}-hotkey`}>{t('settings.hotkey')}</span>
+            <span className="setting-state">{t('settings.hotkeyHint')}</span>
+          </span>
+          <div className="setting-control">
+            <Switch
+              labelledBy={`${id}-hotkey`}
+              checked={view.hotkeyEnabled}
+              disabled={busy}
+              onChange={onHotkeyEnabled}
+            />
+          </div>
+        </div>
+        {view.hotkeyEnabled && (
+          <div className="setting-row hotkey-setting">
+            <KeyCapture
+              value={view.hotkey}
+              status={view.hotkeyStatus}
+              busy={busy}
+              onCommit={onHotkey}
+            />
           </div>
         )}
         <div className="setting-row">
