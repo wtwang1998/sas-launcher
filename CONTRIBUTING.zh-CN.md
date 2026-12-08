@@ -39,7 +39,7 @@ npm run check        # 格式、lint、clippy、类型、两套测试
 | `npm run lint:rust` | 带 `-D warnings` 的 clippy |
 | `npm run typecheck` | `tsc --noEmit` |
 
-格式化必须保持 CRLF：仓库以 CRLF 存盘，两个格式化工具都为此配置。不要加会改变这一点的 `.gitattributes`。
+行尾是 CRLF，两个格式化工具都为此配置。`.gitattributes` 只钉住三个被工具拥有的路径：`package.json`（npm 重建它）、`src-tauri/Cargo.lock`（cargo 写它）、`.husky/**`（sh 运行它）。不要把整棵树重新归一化——某个被钉的路径退回 CRLF 时，`scripts/line-endings.test.mjs` 会失败。
 
 ## 测试
 

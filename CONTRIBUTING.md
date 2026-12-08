@@ -45,8 +45,11 @@ npm run check        # formatting, lint, clippy, types, both test suites
 | `npm run lint:rust` | clippy with `-D warnings` |
 | `npm run typecheck` | `tsc --noEmit` |
 
-Formatting must keep CRLF: the repository stores CRLF and both formatters are
-configured for it. Do not add a `.gitattributes` that changes that.
+Line endings are CRLF and both formatters are configured for it. `.gitattributes`
+pins the three paths that cannot be, because a tool owns them: `package.json`
+(npm rebuilds it), `src-tauri/Cargo.lock` (cargo writes it) and `.husky/**` (sh
+runs it). Do not renormalize the rest of the tree — `scripts/line-endings.test.mjs`
+fails if a pinned path drifts back to CRLF.
 
 ## Tests
 

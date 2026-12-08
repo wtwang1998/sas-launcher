@@ -4,7 +4,7 @@ For AI coding agents in this repository; humans read `README.md`.
 
 **This file is always-loaded context: every line added here crowds another constraint out of the model's attention. Write only what code and tests cannot express; anything a test can lock does not belong here.**
 
-Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (strict) + Rust edition 2024. Stored as **CRLF**, except cargo's `src-tauri/Cargo.lock` (LF via `.gitattributes`); every formatter must keep CRLF.
+Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (strict) + Rust edition 2024. Stored as **CRLF**, except the three paths `.gitattributes` pins to LF because a tool owns them: `package.json` (npm rebuilds it), `src-tauri/Cargo.lock` (cargo writes it), `.husky/**` (sh runs it); every formatter must keep CRLF.
 
 ## Commands
 
