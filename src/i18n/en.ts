@@ -100,7 +100,6 @@ export const messages = {
   'project.deleteNamed': 'Delete {name}',
   'project.expandNamed': 'Expand {name}',
   'project.collapseNamed': 'Collapse {name}',
-  'project.editNamed': 'Edit {name}',
   'project.selectNamed': 'Select project {name}',
   'notice.projectSaved': 'Project saved.',
   'notice.projectDeleted': 'Project deleted.',

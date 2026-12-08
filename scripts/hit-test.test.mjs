@@ -60,7 +60,6 @@ const PROBE = [
   "  const toggle = document.querySelector('.project-toggle')",
   '  const probes = [',
   "    ['checkbox', 'input.project-checkbox', 'self'],",
-  "    ['edit', '.card-actions .icon-button:not(.delete)', 'self'],",
   "    ['delete', '.card-actions .delete', 'self'],",
   "    ['launch', '.card-actions .launch', 'self'],",
   "    ['chevron', '.project-chevron', 'toggle'],",
@@ -70,6 +69,9 @@ const PROBE = [
   '    let hit',
   '    if (selector) {',
   '      const target = document.querySelector(selector)',
+  // A control that is no longer in the card is the probe's failure to report, not a reason
+  // to abort the page: the run then names the missing control.
+  "      if (!target) return [name, 'FAIL', 'missing', ''].join('|')",
   '      const rect = target.getBoundingClientRect()',
   '      hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)',
   '    } else {',
@@ -218,7 +220,7 @@ it('the_probe_sees_a_card_whose_lift_above_the_overlay_is_gone', () => {
   // The red half: with the lift removed the controls must lose their own centre,
   // otherwise this file is only asserting that today's sheet equals today's sheet.
   const probes = measure([SHEET, BROKEN])
-  for (const name of ['checkbox', 'edit', 'delete', 'launch']) {
+  for (const name of ['checkbox', 'delete', 'launch']) {
     const probe = probes.find((candidate) => candidate.name === name)
     expect(
       probe?.ok,

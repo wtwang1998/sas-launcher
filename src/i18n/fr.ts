@@ -106,7 +106,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.deleteNamed': 'Supprimer {name}',
   'project.expandNamed': 'Développer {name}',
   'project.collapseNamed': 'Réduire {name}',
-  'project.editNamed': 'Modifier {name}',
   'project.selectNamed': 'Sélectionner le projet {name}',
   'notice.projectSaved': 'Projet enregistré.',
   'notice.projectDeleted': 'Projet supprimé.',

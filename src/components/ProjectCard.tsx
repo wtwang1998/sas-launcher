@@ -1,4 +1,4 @@
-import { ChevronDown, Folders, Pencil, Play, Trash2 } from 'lucide-react'
+import { ChevronDown, Folders, Play, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 import type { Config, Project } from '../api'
 import { configLabel } from '../lib/config'
@@ -122,16 +122,8 @@ export function ProjectCard({
           aria-hidden="true"
         />
         <div className="card-actions">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('project.editNamed', { name: project.name })}
-            aria-expanded={editing}
-            disabled={busy}
-            onClick={onToggle}
-          >
-            <Pencil size={16} aria-hidden="true" />
-          </button>
+          {/* why: No pencil. The title discloses the same editor, so a second control with
+              its own name ("edit") gave one action two names and an extra tab stop. */}
           <button
             type="button"
             className="icon-button delete"

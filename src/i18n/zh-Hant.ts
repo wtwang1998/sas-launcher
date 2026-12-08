@@ -101,7 +101,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'project.deleteNamed': '刪除 {name}',
   'project.expandNamed': '展開 {name}',
   'project.collapseNamed': '收合 {name}',
-  'project.editNamed': '編輯 {name}',
   'project.selectNamed': '選擇專案 {name}',
   'notice.projectSaved': '專案已儲存。',
   'notice.projectDeleted': '專案已刪除。',

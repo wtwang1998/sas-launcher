@@ -114,7 +114,7 @@ it('editing a project shows where its preference comes from', async () => {
     },
   )
 
-  await user.click(await screen.findByLabelText('编辑 项目 A'))
+  await user.click(await screen.findByLabelText('展开 项目 A'))
 
   expect(await screen.findByLabelText('继承我的 SAS 用户目录')).toHaveDisplayValue(folder)
   expect(screen.queryByText(/未找到 My SAS Files 下的用户偏好目录/)).not.toBeInTheDocument()
@@ -147,7 +147,7 @@ it('editing a project can turn the environment layer on', async () => {
     { sasuser_candidates: () => [] },
   )
 
-  await user.click(await screen.findByLabelText('编辑 项目 A'))
+  await user.click(await screen.findByLabelText('展开 项目 A'))
   await user.click(await screen.findByRole('checkbox', { name: /环境（库分配/ }))
   await user.click(screen.getByRole('button', { name: '保存项目' }))
 
@@ -196,7 +196,7 @@ it('a failed save while editing the card explains itself there', async () => {
     },
   )
 
-  await user.click(await screen.findByLabelText('编辑 项目 A'))
+  await user.click(await screen.findByLabelText('展开 项目 A'))
   await user.click(await screen.findByRole('checkbox', { name: /环境（库分配/ }))
   await user.click(screen.getByRole('button', { name: '保存项目' }))
 
@@ -419,7 +419,7 @@ it('migrating_the_startup_script_asks_about_the_path_and_turns_the_switch_on', a
     },
   )
 
-  await user.click(await screen.findByLabelText('编辑 项目 A'))
+  await user.click(await screen.findByLabelText('展开 项目 A'))
   const alert = await screen.findByRole('alert')
   const field = alert.closest('.field') as HTMLElement
   await user.click(within(field).getByRole('button', { name: '迁移启动文件' }))
@@ -1106,8 +1106,8 @@ it('a_running_project_cannot_be_deleted', async () => {
   expect(remove).toBeDisabled()
   await user.click(remove)
   expect(backend.calls.filter((call) => call.cmd === 'delete_project')).toHaveLength(0)
-  // A running session blocks deleting, not editing.
-  expect(screen.getByRole('button', { name: '编辑 项目 A' })).toBeEnabled()
+  // A running session blocks deleting, not opening the form.
+  expect(screen.getByRole('button', { name: '展开 项目 A' })).toBeEnabled()
 })
 
 it('an_idle_project_deletes_from_its_row', async () => {
@@ -1188,7 +1188,7 @@ it('a_running_project_locks_the_profile_choice_but_not_the_name', async () => {
     ],
   })
 
-  await user.click(await screen.findByRole('button', { name: '编辑 项目 A' }))
+  await user.click(await screen.findByRole('button', { name: '展开 项目 A' }))
 
   expect(await screen.findByText(/用户设置来源与层暂不能修改/)).toBeInTheDocument()
   expect(screen.getByRole('checkbox', { name: /^环境/ })).toBeDisabled()
@@ -1217,13 +1217,11 @@ it('clicking_a_project_row_opens_its_form_and_clicking_it_again_closes_it', asyn
   await user.click(open)
 
   expect(await screen.findByLabelText(/项目名称/)).toHaveDisplayValue('项目 A')
-  // The title and the pencil are two entries into one toggle, so their state must agree.
+  // One entry into the toggle now: the row's title carries the disclosure, and a second
+  // control would give the same action a second name.
   const collapse = screen.getByRole('button', { name: '收起 项目 A' })
   expect(collapse).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByRole('button', { name: '编辑 项目 A' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  )
+  expect(screen.queryByRole('button', { name: '编辑 项目 A' })).not.toBeInTheDocument()
 
   await user.click(collapse)
 
