@@ -19,6 +19,22 @@
         "minHeight": 565,
         "scrollBarStyle": "fluentOverlay",
         "generalAutofillEnabled": false
+      },
+      {
+        "label": "overlay",
+        "title": "SAS",
+        "url": "index.html#overlay",
+        "width": 460,
+        "height": 320,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": false,
+        "scrollBarStyle": "fluentOverlay",
+        "generalAutofillEnabled": false
       }
     ],
     "security": {

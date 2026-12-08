@@ -41,8 +41,7 @@ use std::{
 };
 use store::{ConfigBase, ConfigRef, ProfileOrigin, Project, ProjectProfile, Store};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindowBuilder,
-    WindowEvent,
+    AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -1556,8 +1555,6 @@ async fn focus_session(state: State<'_, AppState>, id: Uuid) -> Result<(), Issue
     with_app(&state, |app| app.focus_session(id))
 }
 
-/// Close the quick switch panel. The panel asks for this rather than hiding its own
-/// window, so the decision stays behind one command instead of a webview permission.
 /// Ask the hotkey thread to hold a chord, or to let it go when `chord` is `None`.
 fn apply_hotkey(app: &AppHandle, chord: Option<hotkey::Chord>) -> hotkey::State {
     let Some(handle) = app.try_state::<HotkeyHandle>() else {
@@ -1611,6 +1608,8 @@ fn set_hotkey_enabled(
     with_app(&state, |app| Ok(app.view()))
 }
 
+/// Close the quick switch panel. The panel asks for this rather than hiding its own
+/// window, so the decision stays behind one command instead of a webview permission.
 #[tauri::command]
 fn hide_overlay(app: tauri::AppHandle) -> Result<(), Issue> {
     if let Some(window) = app.get_webview_window(OVERLAY_WINDOW) {
@@ -1789,19 +1788,44 @@ struct OverlayRow {
     errors: u32,
 }
 
+/// The panel boots no shell, so it learns the language and look the main window
+/// uses from each press instead of from a `snapshot` round trip.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OverlayPayload {
     entries: Vec<OverlayRow>,
+    language: &'static str,
+    theme_preference: ThemePreference,
+    palette: Palette,
+}
+
+/// Whether a focus event should hide the panel.
+///
+/// Showing a window the shell refuses to focus delivers a blur straight away, so a
+/// blur only counts once the panel has actually held focus; otherwise the panel
+/// would hide itself in the same instant it appears.
+#[derive(Debug, Default)]
+struct BlurGate {
+    held: bool,
+}
+
+impl BlurGate {
+    /// Feed one focus event; `true` means hide the panel now.
+    fn on_focus(&mut self, gained: bool) -> bool {
+        let hide = self.held && !gained;
+        self.held = gained;
+        hide
+    }
 }
 
 /// Keeps the hotkey's thread alive for as long as the app runs.
 struct HotkeyHandle(Mutex<Option<hotkey::Registration>>);
 
-/// The running sessions, newest first: exactly what the panel lists.
-fn overlay_rows(app: &mut App) -> Vec<OverlayRow> {
+/// The running sessions, newest first, with the language and look to draw them in.
+fn overlay_payload(app: &mut App) -> OverlayPayload {
     let view = app.view();
-    view.sessions
+    let entries = view
+        .sessions
         .iter()
         .filter(|session| matches!(session.status, Status::Running))
         .map(|session| OverlayRow {
@@ -1811,7 +1835,13 @@ fn overlay_rows(app: &mut App) -> Vec<OverlayRow> {
             started_at: session.started_at,
             errors: session.errors,
         })
-        .collect()
+        .collect();
+    OverlayPayload {
+        entries,
+        language: view.language,
+        theme_preference: view.theme_preference,
+        palette: view.palette,
+    }
 }
 
 /// Show the panel on the display the pointer is on, with the list it must draw.
@@ -1819,9 +1849,10 @@ fn show_quick_switch(app: &AppHandle) {
     let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
         return;
     };
-    let entries =
-        with_app(&app.state::<AppState>(), |app| Ok(overlay_rows(app))).unwrap_or_default();
-    let _ = window.emit("overlay:open", OverlayPayload { entries });
+    let Ok(payload) = with_app(&app.state::<AppState>(), |app| Ok(overlay_payload(app))) else {
+        return;
+    };
+    let _ = window.emit("overlay:open", payload);
     if let Ok(position) = app.cursor_position()
         && let Ok(Some(monitor)) = app.monitor_from_point(position.x, position.y)
         && let Ok(size) = window.outer_size()
@@ -1951,28 +1982,23 @@ fn main() {
                 app.autostart = registered;
                 Ok(())
             });
-            let overlay = WebviewWindowBuilder::new(
-                app,
-                OVERLAY_WINDOW,
-                WebviewUrl::App("index.html#overlay".into()),
-            )
-            .title("SAS")
-            .inner_size(460.0, 320.0)
-            .decorations(false)
-            .always_on_top(true)
-            .skip_taskbar(true)
-            .resizable(false)
-            .visible(false)
-            .focused(false)
-            .build()?;
-            let hide_on_blur = overlay.clone();
-            overlay.on_window_event(move |event| {
-                if let WindowEvent::Focused(false) = event {
-                    let _ = hide_on_blur.hide();
-                }
-            });
-            // A start registers what the user saved, not the default: turning the
-            // panel off must survive a restart.
+            // The panel is a configured window, created with the app like the main
+            // one: a webview built at runtime fails on WebView2 with 0x8007139F
+            // whenever its browser parameters differ from the window already open.
+            if let Some(overlay) = app.get_webview_window(OVERLAY_WINDOW) {
+                let gate = Arc::new(Mutex::new(BlurGate::default()));
+                let hide_on_blur = overlay.clone();
+                overlay.clone().on_window_event(move |event| {
+                    if let WindowEvent::Focused(gained) = event
+                        && gate
+                            .lock()
+                            .unwrap_or_else(|error| error.into_inner())
+                            .on_focus(*gained)
+                    {
+                        let _ = hide_on_blur.hide();
+                    }
+                });
+            }
             let (saved, enabled) = with_app(&app.state::<AppState>(), |app| {
                 Ok((app.hotkey_chord(), app.store.settings.hotkey_enabled))
             })
@@ -1981,7 +2007,12 @@ fn main() {
                 .or_else(|| hotkey::parse(hotkey::DEFAULT))
                 .expect("the default accelerator parses");
             let pressed = app.handle().clone();
-            let registration = hotkey::spawn(chord, move || show_quick_switch(&pressed));
+            // Window calls belong on the UI thread: the hotkey thread only owns the
+            // registration and the message loop.
+            let registration = hotkey::spawn(chord, move || {
+                let inner = pressed.clone();
+                let _ = pressed.run_on_main_thread(move || show_quick_switch(&inner));
+            });
             let taken = enabled && registration.initial() != hotkey::State::Registered;
             if !enabled {
                 registration.suspend();
@@ -2996,6 +3027,42 @@ mod tests {
         assert!(!view.hotkey_enabled);
         assert_eq!(view.hotkey, "Ctrl+Alt+K");
         assert_eq!(view.hotkey_status, "disabled");
+    }
+
+    #[test]
+    fn a_blur_only_hides_the_panel_after_it_has_held_focus() {
+        // Showing a window the shell refuses to focus emits a blur immediately;
+        // hiding on that would make the panel flash and vanish.
+        let mut gate = BlurGate::default();
+        assert!(!gate.on_focus(false), "a blur before focus must not hide");
+
+        assert!(!gate.on_focus(true), "gaining focus never hides");
+        assert!(gate.on_focus(false), "losing focus after holding it hides");
+        assert!(!gate.on_focus(false), "a repeated blur has nothing to hide");
+
+        assert!(!gate.on_focus(true));
+        assert!(gate.on_focus(false), "focus then blur hides again");
+    }
+
+    #[test]
+    fn the_panel_payload_carries_the_language_and_look_of_the_main_window() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut app = App::new(temp.path().join("data")).unwrap();
+        app.store
+            .update(|settings| {
+                settings.language = LanguagePreference::Ja;
+                settings.theme = ThemePreference::Dark;
+                settings.palette = Palette::Ruby;
+            })
+            .unwrap();
+
+        // Serialized, because the panel reads these keys from JSON: a renamed
+        // field would leave the panel in Chinese and light while this stays green.
+        let payload = serde_json::to_value(overlay_payload(&mut app)).unwrap();
+        assert_eq!(payload["language"], "ja");
+        assert_eq!(payload["themePreference"], "dark");
+        assert_eq!(payload["palette"], "ruby");
+        assert_eq!(payload["entries"], serde_json::json!([]));
     }
 
     #[test]

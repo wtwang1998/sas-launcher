@@ -110,6 +110,14 @@ export type OverlayEntry = {
   errors: number
 }
 
+/** contract: One hotkey press: the rows plus the language and look the main window uses. */
+export type OverlayPayload = {
+  entries: OverlayEntry[]
+  language: Language
+  themePreference: ThemePreference
+  palette: PaletteId
+}
+
 export type Session = {
   id: string
   name: string
