@@ -45,13 +45,14 @@ npm run check        # 格式、lint、clippy、类型、两套测试
 
 先写测试。让测试因为正确的原因失败，再写刚好让它通过的最小实现。
 
-测试落在五条缝上：
+测试落在六条缝上：
 
 1. `src/lib/` 与 `src-tauri/src/*` 里的纯函数 —— 表驱动测试。
 2. `src/pages/` 的页面 —— 用 Testing Library 对着 `mockIPC`，断言用户看见什么、应用提交了什么，绝不碰内部状态。
 3. `src/api.test.ts` 里的 IPC 契约 —— 命令名与参数键。
 4. Rust 模块 —— `#[cfg(test)] mod tests`，用真实的 `tempfile` 临时目录。
 5. `scripts/` 里的发布 guard —— 保证 tag 与每一处版本来源一致。
+6. `scripts/hit-test.test.mjs` 的浏览器命中契约 —— 真实 Chromium 里每个控件的中心点归它。
 
 不要为了让代码可测而引入 trait 或假文件系统。现有测试直接用真实文件、真实临时目录，需要子进程时就用真实的
 `powershell.exe`。

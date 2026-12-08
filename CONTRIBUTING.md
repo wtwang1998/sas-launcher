@@ -56,7 +56,7 @@ fails if a pinned path drifts back to CRLF.
 Work test-first. Write the failing test, watch it fail for the right reason,
 then implement the smallest change that passes it.
 
-Tests live at five seams:
+Tests live at six seams:
 
 1. Pure functions in `src/lib/` and `src-tauri/src/*` — table-driven tests.
 2. Pages in `src/pages/` — Testing Library against `mockIPC`; assert what the
@@ -65,6 +65,8 @@ Tests live at five seams:
 4. Rust modules — `#[cfg(test)] mod tests` with real `tempfile` directories.
 5. The release guard in `scripts/` — keeps the tag and every version
    source honest.
+6. The browser hit contract in `scripts/hit-test.test.mjs` — every control's
+   centre point belongs to it in real Chromium.
 
 Do not introduce traits or mock file systems to make something testable. The
 existing tests use real files, real temporary directories and, where the code
