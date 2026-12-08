@@ -32,6 +32,7 @@ export const SURFACE_TOKENS = [
   '--line-faint',
   '--line-strong',
   '--line-hover',
+  '--line-control',
 ] as const
 
 export type SurfaceToken = (typeof SURFACE_TOKENS)[number]
@@ -102,6 +103,7 @@ export const PALETTES: PaletteData[] = [
       '--line-faint': { light: '#efe6d5', dark: '#2b251e' },
       '--line-strong': { light: '#d1c1a7', dark: '#42392d' },
       '--line-hover': { light: '#c4b294', dark: '#544839' },
+      '--line-control': { light: '#878175', dark: '#7a7267' },
     },
   },
   {
@@ -123,6 +125,7 @@ export const PALETTES: PaletteData[] = [
       '--line-faint': { light: '#9a9a9a', dark: '#3a3a3a' },
       '--line-strong': { light: '#000000', dark: '#ffffff' },
       '--line-hover': { light: '#000000', dark: '#ffffff' },
+      '--line-control': { light: '#000000', dark: '#ffffff' },
     },
   },
 ]

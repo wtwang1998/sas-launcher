@@ -145,6 +145,25 @@ describe('semantic surfaces', () => {
       )
     }
   })
+
+  it('control_borders_clear_the_non_text_floor_on_the_surface_they_border', () => {
+    // A text field is the paper with a line drawn round it, so when that line is invisible
+    // the control has no edge left to find. Apple states no ratio for non-text; the floor
+    // held here is WCAG 1.4.11's 3:1, the one a field, a switch and a checkbox boundary
+    // are read through.
+    const rootPaper = lightDark('--paper', ':root')
+    for (const palette of PALETTES) {
+      const paper = palette.surfaces?.['--paper'] ?? rootPaper
+      for (const scheme of ['light', 'dark'] as const) {
+        const border = (palette.surfaces?.['--line-control'] ??
+          lightDark('--line-control', ':root'))[scheme]
+        expect(
+          ratio(border, paper[scheme]),
+          `${palette.id}/${scheme} control border`,
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
 })
 
 describe('the field help card', () => {

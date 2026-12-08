@@ -35,6 +35,10 @@
   --line-faint: light-dark(#eeefef, #242726);
   --line-strong: light-dark(#ced1d0, #373b3a);
   --line-hover: light-dark(#c4c8c7, #4b4f4e);
+  /* Control boundaries, not panel hairlines: a text field is the paper with a line drawn
+     round it, so that line is the only edge a field, a switch or a checkbox has. It is
+     therefore drawn to 3:1 (WCAG 1.4.11), while the dividers above stay quiet. */
+  --line-control: light-dark(#838988, #6b7170);
   --placeholder: light-dark(#676e6d, #848c8a);
   --accent: light-dark(#12675b, #4fb3a1);
   --accent-hover: light-dark(#0b5147, #66c6b3);
@@ -153,6 +157,7 @@
   --line-faint: light-dark(#efe6d5, #2b251e);
   --line-strong: light-dark(#d1c1a7, #42392d);
   --line-hover: light-dark(#c4b294, #544839);
+  --line-control: light-dark(#878175, #7a7267);
 }
 :root[data-palette="contrast"] {
   --accent: light-dark(#000000, #ffffff);
@@ -174,6 +179,7 @@
   --line-faint: light-dark(#9a9a9a, #3a3a3a);
   --line-strong: light-dark(#000000, #ffffff);
   --line-hover: light-dark(#000000, #ffffff);
+  --line-control: light-dark(#000000, #ffffff);
 }
 
 /* Palette picker: one dot holds both that palette's accent and the paper it paints —
@@ -679,7 +685,7 @@ h2 {
 input,
 select {
   min-width: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   border-radius: 7px;
   color: var(--text);
   background: var(--paper);
@@ -1060,7 +1066,7 @@ details[open] .disclosure {
   width: 42px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   border-radius: 999px;
   background: var(--chip-bg);
   transition:
