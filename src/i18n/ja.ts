@@ -28,6 +28,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.paletteGraphite': 'グラファイト',
   'settings.palettePaper': 'ペーパー',
   'settings.paletteContrast': 'ハイコントラスト',
+  'settings.zoom': 'インターフェースの拡大率',
   'settings.sasGroup': 'SAS プログラム',
   'settings.sasPath': 'SAS 実行ファイルのパス',
   'settings.sasPathHint': 'sas.exe を直接指定します。自動検出すると手動指定が解除されます。',

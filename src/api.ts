@@ -147,6 +147,10 @@ export type BatchResult = {
   status: 'started' | 'skipped' | 'failed'
   reason: Issue | null
 }
+/** contract: The interface scales the app offers. The strings are percentages, so the stored
+ *  setting, the select's value and the Rust enum's serde name are all the same text. */
+export type Zoom = '100' | '125' | '150' | '175' | '200'
+
 export type View = {
   exe: string | null
   defaultConfig: Config | null
@@ -161,6 +165,7 @@ export type View = {
   systemLanguage: string
   themePreference: ThemePreference
   palette: PaletteId
+  zoom: Zoom
   closeToTray: boolean
   version: string
   /** contract: The commit this build came from, `-dirty` when the tree was modified. */
@@ -193,6 +198,7 @@ export const api = {
   clearInstallation: () => invoke<View>('clear_installation'),
   setTheme: (preference: ThemePreference) => invoke<View>('set_theme', { preference }),
   setPalette: (palette: PaletteId) => invoke<View>('set_palette', { palette }),
+  setZoom: (zoom: Zoom) => invoke<View>('set_zoom', { zoom }),
   setCloseToTray: (enabled: boolean) => invoke<View>('set_close_to_tray', { enabled }),
   setStartup: (enabled: boolean) => invoke<View>('set_startup', { enabled }),
   setStartMinimized: (enabled: boolean) => invoke<View>('set_start_minimized', { enabled }),

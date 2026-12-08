@@ -1,4 +1,5 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { open } from '@tauri-apps/plugin-dialog'
 import {
   Activity,
@@ -42,7 +43,7 @@ import {
   type UpdateTask,
 } from './lib/update'
 import { profileChoiceFor } from './lib/profile'
-import { paletteAttribute, themeAttribute } from './lib/settings'
+import { paletteAttribute, themeAttribute, zoomFactor } from './lib/settings'
 import {
   expireToasts,
   pauseToast,
@@ -172,6 +173,22 @@ export function App() {
     if (palette) document.documentElement.dataset.palette = palette
     else delete document.documentElement.dataset.palette
   }, [view?.palette])
+
+  useEffect(() => {
+    // why: The scale is a webview factor, not a stylesheet value, so it has to be pushed
+    // after every start as well as on change; nothing persists inside the webview itself.
+    // It waits for the first view: zooming to 1 and then to the stored factor would be a
+    // visible jump on every start.
+    const zoom = view?.zoom
+    if (!zoom) return
+    try {
+      void getCurrentWebview()
+        .setZoom(zoomFactor(zoom))
+        .catch(() => undefined)
+    } catch {
+      // Not running inside a Tauri webview (unit tests, plain browser preview).
+    }
+  }, [view?.zoom])
 
   useEffect(() => {
     let alive = true
@@ -849,6 +866,7 @@ export function App() {
                   onPalette={(palette) =>
                     void mutate(() => api.setPalette(palette), undefined, 'interface')
                   }
+                  onZoom={(zoom) => void mutate(() => api.setZoom(zoom), undefined, 'interface')}
                   onTheme={(preference) =>
                     void mutate(() => api.setTheme(preference), undefined, 'interface')
                   }

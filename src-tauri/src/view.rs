@@ -10,6 +10,7 @@ use crate::{
     session::{Purpose, Record, Stage, Status},
     store::{ConfigBase, ConfigRef, ProfileOrigin, Project, UserConfig},
     theme::ThemePreference,
+    zoom::Zoom,
 };
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -183,6 +184,7 @@ pub struct View {
     pub system_language: String,
     pub theme_preference: ThemePreference,
     pub palette: Palette,
+    pub zoom: Zoom,
     pub close_to_tray: bool,
     /// This launcher's own version, shown under the app name.
     pub version: String,
@@ -234,6 +236,7 @@ pub fn build_view(app: &App) -> View {
         system_language: app.system_language.clone(),
         theme_preference: app.store.settings.theme,
         palette: app.store.settings.palette,
+        zoom: app.store.settings.zoom,
         close_to_tray: app.store.settings.close_to_tray,
         version: env!("CARGO_PKG_VERSION").into(),
         commit: env!("SAS_LAUNCHER_COMMIT").into(),
@@ -640,6 +643,7 @@ mod tests {
         assert_eq!(json["scanError"]["code"], "sasMissing");
         assert_eq!(json["themePreference"], "system");
         assert_eq!(json["palette"], "teal");
+        assert_eq!(json["zoom"], "100");
         assert_eq!(json["closeToTray"], true);
         assert_eq!(json["version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(json["commit"], env!("SAS_LAUNCHER_COMMIT"));

@@ -21,6 +21,7 @@ mod store;
 mod theme;
 mod update;
 mod view;
+mod zoom;
 
 use discovery::{BuiltIn, Installation};
 use issue::Issue;
@@ -45,6 +46,7 @@ use tauri::{
 use theme::ThemePreference;
 use uuid::Uuid;
 use view::{SessionLogView, SessionView, View};
+use zoom::Zoom;
 
 /// True when a save asks for a different snapshot source or layers. The
 /// revision is ignored: every capture changes it, and editing a name must not
@@ -1073,6 +1075,17 @@ async fn set_palette(state: State<'_, AppState>, palette: Palette) -> Result<Vie
     })
 }
 
+/// Remember the interface scale. The webview is zoomed from the frontend, which is the
+/// only side that can reach `setZoom`, so this command stores the choice and returns the
+/// view the effect reads back.
+#[tauri::command]
+async fn set_zoom(state: State<'_, AppState>, zoom: Zoom) -> Result<View, Issue> {
+    with_app(&state, |app| {
+        app.store.update(|settings| settings.zoom = zoom)?;
+        Ok(app.view())
+    })
+}
+
 /// Drop the manually pinned executable and fall back to scanning the machine.
 #[tauri::command]
 async fn clear_installation(state: State<'_, AppState>) -> Result<View, Issue> {
@@ -1828,6 +1841,7 @@ fn main() {
             set_language,
             set_theme,
             set_palette,
+            set_zoom,
             set_close_to_tray,
             set_check_updates_on_start,
             set_startup,

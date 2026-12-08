@@ -1,12 +1,12 @@
 import { useEffect, useId, useState } from 'react'
-import type { PaletteId, Preference, ThemePreference, View } from '../api'
+import type { PaletteId, Preference, ThemePreference, View, Zoom } from '../api'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
 import { PalettePicker } from '../components/PalettePicker'
 import { Switch } from '../components/Switch'
 import { localeLanguageName } from '../lib/config'
 import type { Notice } from '../lib/notice'
-import { startMinimizedActive } from '../lib/settings'
+import { startMinimizedActive, ZOOM_STEPS } from '../lib/settings'
 import { languageNames } from '../i18n'
 import { useI18n } from '../i18n/provider'
 
@@ -17,6 +17,7 @@ export type SettingsProps = {
   onDismissNotice: () => void
   onTheme: (preference: ThemePreference) => void
   onPalette: (palette: PaletteId) => void
+  onZoom: (zoom: Zoom) => void
   onLanguage: (preference: Preference) => void
   onSavePath: (path: string) => Promise<void>
   onBrowse: () => void
@@ -34,6 +35,7 @@ export function Settings({
   onDismissNotice,
   onTheme,
   onPalette,
+  onZoom,
   onLanguage,
   onSavePath,
   onBrowse,
@@ -95,6 +97,23 @@ export function Settings({
               disabled={busy}
               onChange={onPalette}
             />
+          </div>
+        </div>
+        <div className="setting-row">
+          <span className="setting-label">{t('settings.zoom')}</span>
+          <div className="setting-control">
+            <select
+              aria-label={t('settings.zoom')}
+              value={view.zoom}
+              disabled={busy}
+              onChange={(event) => onZoom(event.target.value as Zoom)}
+            >
+              {ZOOM_STEPS.map((step) => (
+                <option key={step} value={step}>
+                  {step}%
+                </option>
+              ))}
+            </select>
           </div>
         </div>
         <div className="setting-row">

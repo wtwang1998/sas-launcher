@@ -1,4 +1,4 @@
-import { mockIPC } from '@tauri-apps/api/mocks'
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { render } from '@testing-library/react'
 import { App } from '../App'
 import type { View } from '../api'
@@ -17,6 +17,9 @@ export type Handler = (args: Record<string, unknown> | undefined, backend: Backe
  * which is what the real command layer does for the read-mostly commands.
  */
 export function installBackend(initial: View, handlers: Record<string, Handler> = {}) {
+  // The webview and window APIs resolve the current label out of this metadata before
+  // they can invoke anything, so a shell that sets its title or its zoom needs it.
+  mockWindows('main')
   const calls: Call[] = []
   let current = initial
   const backend: Backend = {

@@ -60,6 +60,12 @@ it('commands_match_the_rust_handler_names', async () => {
       args: { palette: 'indigo' },
     },
     {
+      name: 'setZoom',
+      run: () => api.setZoom('150'),
+      cmd: 'set_zoom',
+      args: { zoom: '150' },
+    },
+    {
       name: 'setCloseToTray',
       run: () => api.setCloseToTray(false),
       cmd: 'set_close_to_tray',
@@ -292,6 +298,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'clearInstallation',
     'setTheme',
     'setPalette',
+    'setZoom',
     'setCloseToTray',
     'setStartup',
     'setStartMinimized',

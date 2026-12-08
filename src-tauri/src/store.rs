@@ -5,6 +5,7 @@ use crate::{
     palette::Palette,
     profile::{Layers, copy_profile, copy_profile_layers, has_catalog_files, regular_directory},
     theme::ThemePreference,
+    zoom::Zoom,
 };
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use std::{
@@ -136,6 +137,8 @@ pub struct Settings {
     pub theme: ThemePreference,
     #[serde(deserialize_with = "lenient")]
     pub palette: Palette,
+    #[serde(deserialize_with = "lenient")]
+    pub zoom: Zoom,
     /// Closing the window keeps the app alive in the tray.
     pub close_to_tray: bool,
     /// Only meaningful while the login entry is registered.
@@ -152,6 +155,7 @@ impl Default for Settings {
             language: LanguagePreference::default(),
             theme: ThemePreference::default(),
             palette: Palette::default(),
+            zoom: Zoom::default(),
             close_to_tray: true,
             start_minimized: false,
             check_updates_on_start: true,

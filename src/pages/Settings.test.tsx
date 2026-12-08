@@ -164,6 +164,36 @@ it('the_theme_choice_is_persisted_through_set_theme', async () => {
   })
 })
 
+it('the_interface_scale_is_a_named_step_sent_once_chosen', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ zoom: '100' }))
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  const zoom = screen.getByRole('combobox', { name: '界面缩放' })
+  expect(zoom).toHaveValue('100')
+  // Named steps, not a free number: five sizes a test can assert and a person can name.
+  expect(
+    within(zoom)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['100%', '125%', '150%', '175%', '200%'])
+
+  await user.selectOptions(zoom, '150')
+  expect(backend.calls.find((call) => call.cmd === 'set_zoom')?.args).toMatchObject({
+    zoom: '150',
+  })
+})
+
+it('the_chosen_scale_reaches_the_webview_as_a_factor', async () => {
+  // 1.0 is the size the stylesheet was drawn at, so a 150% choice travels as 1.5 — once,
+  // and only after the stored view arrives: a first zoom to 1 would be a visible jump.
+  const { backend } = renderApp(makeView({ zoom: '150' }))
+  await screen.findByRole('heading', { name: '项目' })
+  const zooms = () => backend.calls.filter((call) => call.cmd === 'plugin:webview|set_webview_zoom')
+  await waitFor(() => expect(zooms()).toHaveLength(1))
+  expect(zooms()[0].args).toMatchObject({ value: 1.5 })
+})
+
 it('an_explicit_theme_marks_the_document_and_following_system_does_not', async () => {
   // The attribute is written from an effect, so it can land a tick after the
   // heading does; assert through waitFor instead of reading it straight away.

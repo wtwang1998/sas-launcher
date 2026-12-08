@@ -27,6 +27,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.paletteGraphite': '石墨',
   'settings.palettePaper': '紙感',
   'settings.paletteContrast': '高對比度',
+  'settings.zoom': '介面縮放',
   'settings.sasGroup': 'SAS 程式',
   'settings.sasPath': 'SAS 程式路徑',
   'settings.sasPathHint': '填寫 sas.exe 的完整路徑；「自動偵測」會清除手動指定的位置。',

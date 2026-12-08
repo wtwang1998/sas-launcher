@@ -29,6 +29,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.paletteGraphite': 'Grafito',
   'settings.palettePaper': 'Papel',
   'settings.paletteContrast': 'Alto contraste',
+  'settings.zoom': 'Escala de la interfaz',
   'settings.sasGroup': 'Programa SAS',
   'settings.sasPath': 'Ruta del ejecutable de SAS',
   'settings.sasPathHint':

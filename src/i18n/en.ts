@@ -27,6 +27,7 @@ export const messages = {
   'settings.paletteGraphite': 'Graphite',
   'settings.palettePaper': 'Paper',
   'settings.paletteContrast': 'High contrast',
+  'settings.zoom': 'Interface scale',
   'settings.sasGroup': 'SAS program',
   'settings.sasPath': 'SAS executable path',
   'settings.sasPathHint': 'Point at sas.exe directly; Auto-detect clears the manual override.',
