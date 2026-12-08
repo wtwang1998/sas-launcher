@@ -1,0 +1,4 @@
+# Blame skips the commits listed here once `blame.ignoreRevsFile` points at this
+# file; GitHub reads it without any configuration. Only a commit that rewrote
+# line endings belongs here: one that changed content would hide real authorship.
+59f183c5734181ced1a95997ebbaac0b2f67e649
