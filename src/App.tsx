@@ -88,6 +88,7 @@ const navigation = [
 export function App() {
   const [view, setView] = useState<View | null>(null)
   const [page, setPage] = useState<Page>('projects')
+  const mainRef = useRef<HTMLElement>(null)
   const [draft, setDraft] = useState<ProjectDraft | null>(null)
   const [profileCandidates, setProfileCandidates] = useState<SasuserCandidate[]>([])
   /** why: Which project's folders were loaded, so a keystroke never reloads them. */
@@ -189,6 +190,18 @@ export function App() {
       // Not running inside a Tauri webview (unit tests, plain browser preview).
     }
   }, [view?.zoom])
+
+  const shownPage = useRef<Page>(page)
+  useEffect(() => {
+    // why: A page swap replaces everything under <main>. Without this the reader stays on
+    // the sidebar button it just pressed and never hears the page it asked for; the heading
+    // inside the region is the next thing read. Compared against the page already shown
+    // rather than listed as a dependency, because the effect moves focus and reads no value
+    // out of `page` — and the first render must not move focus on its own.
+    if (shownPage.current === page) return
+    shownPage.current = page
+    mainRef.current?.focus()
+  })
 
   useEffect(() => {
     let alive = true
@@ -756,7 +769,7 @@ export function App() {
           </nav>
         </aside>
 
-        <main>
+        <main ref={mainRef} tabIndex={-1}>
           <div className="content">
             {view?.scanError && (
               <div className="banner warning">

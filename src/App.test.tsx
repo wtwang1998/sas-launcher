@@ -4,6 +4,17 @@ import { expect, it } from 'vitest'
 import { builtIn, makeView, userConfig } from './test/fixtures'
 import { renderApp } from './test/harness'
 
+it('switching_pages_moves_focus_into_the_content_so_the_new_page_is_announced', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView(), { sasuser_candidates: () => [] })
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+
+  // Focus lands on the content region, so a reader leaves the sidebar button it just
+  // pressed and the heading inside is the next thing it reads.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
+})
+
 it('navigation_lists_every_page_and_keeps_settings_out_of_the_sidebar_footer', async () => {
   renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
     sasuser_candidates: () => [],
