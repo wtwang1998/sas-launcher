@@ -325,6 +325,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'openLog',
     'sessionLog',
     'focusSession',
+    'hideOverlay',
     'openSasuser',
     'openArchive',
     'openRepository',

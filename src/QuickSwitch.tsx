@@ -1,0 +1,169 @@
+import { CircleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api } from './api'
+import type { OverlayEntry } from './api'
+import { useT } from './i18n/provider'
+import { formatElapsed } from './lib/format'
+import { type Hit, type SearchKey, rankSessions } from './lib/search'
+
+export type { OverlayEntry }
+
+type Builder = (name: string) => SearchKey
+
+const SILENT = /[\s·]/u
+
+// The span counts units, which skip separators; the highlight needs character
+// indices in the displayed name, so this walks both and keeps them in step.
+function marked(name: string, span: Hit['span']) {
+  if (!span) return name
+  const chars = [...name]
+  let unit = -1
+  let from = -1
+  let to = -1
+  chars.forEach((char, index) => {
+    if (SILENT.test(char)) return
+    unit += 1
+    if (unit === span.from) from = index
+    if (unit === span.to) to = index
+  })
+  if (from < 0 || to < from) return name
+  return (
+    <>
+      {chars.slice(0, from).join('')}
+      <mark className="quick-switch-hit">{chars.slice(from, to + 1).join('')}</mark>
+      {chars.slice(to + 1).join('')}
+    </>
+  )
+}
+
+/** contract: The hotkey panel lists only running sessions, filtered by a syllable
+ * query, in an order that does not depend on how the list arrived. The dictionary
+ * loads after the first paint, so opening the panel never waits on it; until it
+ * lands the query still matches the raw names. */
+export function QuickSwitch({
+  entries,
+  now = Date.now(),
+}: {
+  entries: readonly OverlayEntry[]
+  now?: number
+}) {
+  const t = useT()
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const [build, setBuild] = useState<Builder | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    field.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    const load = () => {
+      void import('./lib/syllables').then((module) => {
+        if (alive) setBuild(() => module.buildKey)
+      })
+    }
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void) => number })
+      .requestIdleCallback
+    if (typeof idle === 'function') idle(load)
+    else load()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const ranked = useMemo(() => {
+    const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    const keys = entries.map((entry) => ({
+      id: entry.id,
+      startedAt: entry.startedAt,
+      key: build ? build(entry.name) : { raw: entry.name.toLowerCase(), units: [] },
+    }))
+    return rankSessions(keys, query).flatMap(({ id, hit }) => {
+      const entry = byId.get(id)
+      return entry ? [{ entry, hit }] : []
+    })
+  }, [entries, query, build])
+
+  const chosen = Math.max(0, Math.min(active, ranked.length - 1))
+
+  function open(id: string) {
+    void api.focusSession(id).catch(() => {})
+    void api.hideOverlay()
+  }
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActive(Math.min(chosen + 1, ranked.length - 1))
+      return
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive(Math.max(chosen - 1, 0))
+      return
+    }
+    if (event.key === 'Enter') {
+      const target = ranked[chosen]
+      if (target) open(target.entry.id)
+      return
+    }
+    if (event.key === 'Escape') {
+      void api.hideOverlay()
+      return
+    }
+    if (query === '' && /^[1-9]$/.test(event.key)) {
+      const target = ranked[Number(event.key) - 1]
+      if (target) open(target.entry.id)
+    }
+  }
+
+  return (
+    <div
+      className="quick-switch"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('session.quickSwitchTitle')}
+    >
+      <input
+        ref={field}
+        type="text"
+        aria-label={t('session.quickSwitchSearch')}
+        className="quick-switch-search"
+        placeholder={t('session.quickSwitchSearch')}
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value)
+          setActive(0)
+        }}
+        onKeyDown={onKeyDown}
+      />
+      <ul className="quick-switch-list">
+        {ranked.map(({ entry, hit }, index) => (
+          <li key={entry.id}>
+            <button
+              type="button"
+              aria-current={index === chosen}
+              className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
+              onClick={() => open(entry.id)}
+            >
+              <span className="quick-switch-digit">{index + 1}</span>
+              <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
+              {entry.encoding && <span className="chip chip-name">{entry.encoding}</span>}
+              {entry.errors > 0 && (
+                <span className="quick-switch-error">
+                  <CircleAlert size={13} aria-hidden="true" />
+                  {entry.errors}
+                </span>
+              )}
+              <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {ranked.length === 0 && <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>}
+      <p className="quick-switch-hint">{t('session.quickSwitchHint')}</p>
+    </div>
+  )
+}

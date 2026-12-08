@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   formatArgv,
+  formatElapsed,
   formatBytes,
   formatModified,
   formatStartedAt,
@@ -75,4 +76,14 @@ it('progress_never_claims_a_download_finished_before_it_did', () => {
   expect(percentOf(5, 0)).toBe(0)
   expect(percentOf(0, 0)).toBe(0)
   expect(percentOf(Number.NaN, 100)).toBe(0)
+})
+
+it('a_running_time_is_reported_in_its_largest_filled_unit', () => {
+  const startedAt = 1_000_000
+  expect(formatElapsed(startedAt, startedAt + 45_000)).toBe('45s')
+  expect(formatElapsed(startedAt, startedAt + 90_000)).toBe('1m')
+  expect(formatElapsed(startedAt, startedAt + 3_700_000)).toBe('1h')
+  expect(formatElapsed(startedAt, startedAt + 90_000_000)).toBe('1d')
+  // A clock that went backwards must not print a negative age.
+  expect(formatElapsed(startedAt, startedAt - 5_000)).toBe('0s')
 })

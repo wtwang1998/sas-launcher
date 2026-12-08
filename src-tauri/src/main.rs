@@ -9,6 +9,7 @@ mod context_menu;
 mod diagnostics;
 mod discovery;
 mod focus;
+mod hotkey;
 mod issue;
 mod labels;
 mod language;
@@ -40,7 +41,8 @@ use std::{
 };
 use store::{ConfigBase, ConfigRef, ProfileOrigin, Project, ProjectProfile, Store};
 use tauri::{
-    AppHandle, Emitter, Manager, State, WindowEvent,
+    AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindowBuilder,
+    WindowEvent,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -1519,6 +1521,16 @@ async fn focus_session(state: State<'_, AppState>, id: Uuid) -> Result<(), Issue
     with_app(&state, |app| app.focus_session(id))
 }
 
+/// Close the quick switch panel. The panel asks for this rather than hiding its own
+/// window, so the decision stays behind one command instead of a webview permission.
+#[tauri::command]
+fn hide_overlay(app: tauri::AppHandle) -> Result<(), Issue> {
+    if let Some(window) = app.get_webview_window(OVERLAY_WINDOW) {
+        let _ = window.hide();
+    }
+    Ok(())
+}
+
 #[tauri::command]
 async fn open_archive(state: State<'_, AppState>) -> Result<(), Issue> {
     with_app(&state, |app| {
@@ -1675,6 +1687,70 @@ async fn discard_downloaded_update(app: AppHandle, version: String) -> Result<()
     Ok(())
 }
 
+/// The quick switch panel window, created hidden at start-up so the hotkey never
+/// waits for a webview to boot.
+const OVERLAY_WINDOW: &str = "overlay";
+/// The chord the panel answers to until the settings page says otherwise.
+const DEFAULT_HOTKEY: &str = "Ctrl+Alt+S";
+
+/// What one row of the panel needs; the frontend type is `OverlayEntry`.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OverlayRow {
+    id: Uuid,
+    name: String,
+    encoding: Option<String>,
+    started_at: i64,
+    errors: u32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OverlayPayload {
+    entries: Vec<OverlayRow>,
+}
+
+/// Keeps the hotkey's thread alive for as long as the app runs.
+struct HotkeyHandle(Mutex<Option<hotkey::Registration>>);
+
+/// The running sessions, newest first: exactly what the panel lists.
+fn overlay_rows(app: &mut App) -> Vec<OverlayRow> {
+    let view = app.view();
+    view.sessions
+        .iter()
+        .filter(|session| matches!(session.status, Status::Running))
+        .map(|session| OverlayRow {
+            id: session.id,
+            name: session.name.clone(),
+            encoding: session.chain.encoding.clone(),
+            started_at: session.started_at,
+            errors: session.errors,
+        })
+        .collect()
+}
+
+/// Show the panel on the display the pointer is on, with the list it must draw.
+fn show_quick_switch(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
+        return;
+    };
+    let entries =
+        with_app(&app.state::<AppState>(), |app| Ok(overlay_rows(app))).unwrap_or_default();
+    let _ = window.emit("overlay:open", OverlayPayload { entries });
+    if let Ok(position) = app.cursor_position()
+        && let Ok(Some(monitor)) = app.monitor_from_point(position.x, position.y)
+        && let Ok(size) = window.outer_size()
+    {
+        let at = monitor.position();
+        let area = monitor.size();
+        let x = at.x + (area.width as i32 - size.width as i32) / 2;
+        let y = at.y + (area.height as i32 - size.height as i32) / 3;
+        let _ = window.set_position(PhysicalPosition::new(x, y));
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 /// The one tray icon this app owns.
 const TRAY_ID: &str = "main";
 
@@ -1746,11 +1822,25 @@ fn close_intent(close_to_tray: bool, running: usize) -> CloseIntent {
     }
 }
 
+/// Release the process-wide hotkey before the process leaves.
+fn release_hotkey(app: &AppHandle) {
+    if let Some(handle) = app.try_state::<HotkeyHandle>()
+        && let Some(registration) = handle
+            .0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .take()
+    {
+        registration.stop();
+    }
+}
+
 /// Quitting with SAS still running would strand those sessions: ask first.
 fn request_quit(app: &AppHandle) {
     let running =
         with_app(&app.state::<AppState>(), |app| Ok(running_sessions(app))).unwrap_or_default();
     if running == 0 {
+        release_hotkey(app);
         app.exit(0);
         return;
     }
@@ -1776,6 +1866,30 @@ fn main() {
                 app.autostart = registered;
                 Ok(())
             });
+            let overlay = WebviewWindowBuilder::new(
+                app,
+                OVERLAY_WINDOW,
+                WebviewUrl::App("index.html#overlay".into()),
+            )
+            .title("SAS")
+            .inner_size(460.0, 320.0)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .visible(false)
+            .focused(false)
+            .build()?;
+            let hide_on_blur = overlay.clone();
+            overlay.on_window_event(move |event| {
+                if let WindowEvent::Focused(false) = event {
+                    let _ = hide_on_blur.hide();
+                }
+            });
+            let chord = hotkey::parse(DEFAULT_HOTKEY).expect("the default accelerator parses");
+            let pressed = app.handle().clone();
+            let registration = hotkey::spawn(chord, move || show_quick_switch(&pressed));
+            app.manage(HotkeyHandle(Mutex::new(Some(registration))));
             if let Some(window) = app.get_webview_window("main") {
                 let theme = with_app(&app.state::<AppState>(), |app| Ok(app.store.settings.theme))
                     .unwrap_or_default();
@@ -1881,6 +1995,7 @@ fn main() {
             open_log,
             session_log,
             focus_session,
+            hide_overlay,
             open_sasuser,
             open_archive,
             open_repository,

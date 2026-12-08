@@ -101,6 +101,15 @@ export type Chain = {
   profile: ProfileSeed | null
   log: string | null
 }
+/** contract: One row of the hotkey panel, pushed with the `overlay:open` event. */
+export type OverlayEntry = {
+  id: string
+  name: string
+  encoding: string | null
+  startedAt: number
+  errors: number
+}
+
 export type Session = {
   id: string
   name: string
@@ -249,6 +258,7 @@ export const api = {
   openLog: (id: string) => invoke<void>('open_log', { id }),
   sessionLog: (id: string) => invoke<SessionLog>('session_log', { id }),
   focusSession: (id: string) => invoke<void>('focus_session', { id }),
+  hideOverlay: () => invoke<void>('hide_overlay'),
   openSasuser: (id: string) => invoke<void>('open_sasuser', { id }),
   openArchive: () => invoke<void>('open_archive'),
   openRepository: () => invoke<void>('open_repository'),

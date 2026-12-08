@@ -2676,3 +2676,116 @@ details[open] .disclosure {
     border-color var(--motion-fast) var(--motion-ease),
     color var(--motion-fast) var(--motion-ease);
 }
+
+/* The quick switch panel: its own window, so it carries no page chrome and the
+   row height is tuned for a keyboard list rather than a reading surface. */
+body[data-view="overlay"] {
+  background: transparent;
+}
+
+body[data-view="overlay"] #root {
+  padding: 0;
+}
+
+.quick-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 24px 60px light-dark(rgb(0 0 0 / 22%), rgb(0 0 0 / 55%));
+}
+
+.quick-switch-search {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--paper-soft);
+  color: var(--text);
+  font-size: var(--fs-card);
+}
+
+.quick-switch-search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.quick-switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.quick-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: var(--fs-entry);
+  cursor: default;
+}
+
+.quick-switch-row.active {
+  background: var(--accent-pale);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.quick-switch-digit {
+  min-width: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-label);
+}
+
+.quick-switch-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-switch-hit {
+  border-radius: 3px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.quick-switch-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+.quick-switch-age {
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-switch-empty {
+  margin: 0;
+  padding: 10px 9px;
+  color: var(--muted);
+  font-size: var(--fs-entry);
+}
+
+.quick-switch-hint {
+  margin: 0;
+  padding-top: 2px;
+  border-top: 1px solid var(--line-faint);
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
