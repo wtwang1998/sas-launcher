@@ -1,11 +1,13 @@
 @charset "UTF-8";
 
 :root {
-  /* Inside a card, font sizes come from these four steps only: no stray pixel values. */
+  /* Inside a card, font sizes come from these four steps only: no stray pixel values.
+     The label step rose to 12px because 11px read cramped next to Chinese prose, and a
+     metadata line that is one pixel under the evidence step earns nothing. */
   --fs-card: 14px;
   --fs-entry: 13px;
   --fs-evidence: 12px;
-  --fs-label: 11px;
+  --fs-label: 12px;
   /* Motion uses these four tokens only. `src/lib/motion.ts` holds the same milliseconds
      for JS to wait on; motion.test.ts compares both sides, so one-sided edits go red. */
   --motion-fast: 120ms;
@@ -1931,7 +1933,7 @@ details[open] .disclosure {
   border-radius: 9px;
   background: var(--tip);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: var(--fs-evidence);
   font-weight: 500;
   line-height: 1.55;
   box-shadow: 0 20px 64px var(--shadow-dialog);
