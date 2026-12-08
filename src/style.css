@@ -2181,9 +2181,19 @@ details[open] .disclosure {
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+/* One state vocabulary: the tint and the ink are shared, so "running" reads the same in the
+   diagnostics list and on the project row. The sizes differ on purpose — the row's state is
+   scanned first and takes the evidence step on the title line, while the diagnostics chip
+   sits inside a dense metadata line and keeps the label step.
+   The ink rides the --ok-bg tint at full strength: the state is read at 5.9:1, never at the
+   0.55 opacity a disabled button's label is composited down to. */
 .session-status {
   border-radius: 5px;
-  padding: 1px 6px;
+  /* One line, equal padding: the diagnostics chip already sits on the neighbours' baseline
+     (measured 0.0px against the 11px stage text), so only the box may move. Without this
+     the inherited 1.55 line height left the label 4 above and 5 below its own pill. */
+  line-height: 1;
+  padding: 3px 6px;
   font-size: var(--fs-label);
   font-weight: 640;
   color: var(--muted);
@@ -2200,6 +2210,35 @@ details[open] .disclosure {
 .session-status.setup {
   color: var(--selected-text);
   background: var(--accent-pale);
+}
+.project-status.running {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 8px;
+  /* One line, equal padding: the inherited 1.55 line height hung the pill's weight below
+     the heading's glyphs, which reads as a sag on the title line. */
+  line-height: 1;
+  padding: 3px 7px;
+  /* why: A badge is centred on the heading's glyphs, not baseline-aligned to them. The
+     12px label shares the 15px heading's baseline, which puts its ink 1.5pt low and the
+     pill with it; 0.17em of the label's own size (2pt at 12px) lifts both onto the
+     heading's optical centre. Measured on the running row: pill centre 222.5 -> 220.5. */
+  vertical-align: 0.17em;
+  border-radius: 5px;
+  font-size: var(--fs-evidence);
+  font-weight: 640;
+  color: var(--ok-text);
+  background: var(--ok-bg);
+}
+/* The words carry the meaning; the dot only stops a 12px chip reading as one more
+   configuration fact beside the name. */
+.project-status.running::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .session-status.unknown,
 .session-status.cleanupPending {

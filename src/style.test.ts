@@ -38,6 +38,31 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+/** contract: An sRGB `color-mix` of `ink` at `percent` over `paper`, rounded per channel.
+ *  The sheet writes the semantic tints in sRGB on purpose, so this repeats the arithmetic
+ *  a screen actually paints instead of trusting the token name. */
+function srgbMix(ink: string, paper: string, percent: number): string {
+  const share = percent / 100
+  return `#${[1, 3, 5]
+    .map((offset) => {
+      const from = Number.parseInt(ink.slice(offset, offset + 2), 16)
+      const to = Number.parseInt(paper.slice(offset, offset + 2), 16)
+      return Math.round(share * from + (1 - share) * to)
+        .toString(16)
+        .padStart(2, '0')
+    })
+    .join('')}`
+}
+
+/** contract: The ink and share of a `color-mix(in srgb, var(--ink) p%, var(--paper))` tint. */
+function tintOf(token: string): { ink: string; percent: number } {
+  const match = declared(token, ':root')?.match(
+    /^color-mix\(in srgb, var\((--[a-z-]+)\) (\d{1,2})%, var\(--paper\)\)$/,
+  )
+  if (!match) throw new Error(`:root 缺少 ${token} 的 tint 式 color-mix`)
+  return { ink: match[1], percent: Number(match[2]) }
+}
+
 /** why: The value of one declaration in a rule block. Comments inside the block must not
  * swallow the declaration next to them, so it is found by token. */
 function declared(token: string, selector: string): string | undefined {
@@ -114,6 +139,25 @@ describe('the palette contract', () => {
       }
     }
   })
+
+  it('control_borders_clear_the_non_text_floor_on_the_surface_they_border', () => {
+    // A text field is the paper with a line drawn round it, so when that line is invisible
+    // the control has no edge left to find. Apple states no ratio for non-text; the floor
+    // held here is WCAG 1.4.11's 3:1, the one a field, a switch and a checkbox boundary
+    // are read through.
+    const rootPaper = lightDark('--paper', ':root')
+    for (const palette of PALETTES) {
+      const paper = palette.surfaces?.['--paper'] ?? rootPaper
+      for (const scheme of ['light', 'dark'] as const) {
+        const border = (palette.surfaces?.['--line-control'] ??
+          lightDark('--line-control', ':root'))[scheme]
+        expect(
+          ratio(border, paper[scheme]),
+          `${palette.id}/${scheme} control border`,
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
 })
 
 describe('accent derivation', () => {
@@ -146,23 +190,59 @@ describe('semantic surfaces', () => {
     }
   })
 
-  it('control_borders_clear_the_non_text_floor_on_the_surface_they_border', () => {
-    // A text field is the paper with a line drawn round it, so when that line is invisible
-    // the control has no edge left to find. Apple states no ratio for non-text; the floor
-    // held here is WCAG 1.4.11's 3:1, the one a field, a switch and a checkbox boundary
-    // are read through.
+  it('the_ink_on_each_tint_clears_aa_against_the_paper_that_tint_lands_on', () => {
+    // The tints let a surface follow the palette, which also moves the background under
+    // the ink: every palette's own paper has to be measured, not just the neutral one. A
+    // status chip is read as text, so it is held to the same 4.5:1 as body copy — that is
+    // where a running project states its state, instead of on a disabled button.
     const rootPaper = lightDark('--paper', ':root')
-    for (const palette of PALETTES) {
-      const paper = palette.surfaces?.['--paper'] ?? rootPaper
-      for (const scheme of ['light', 'dark'] as const) {
-        const border = (palette.surfaces?.['--line-control'] ??
-          lightDark('--line-control', ':root'))[scheme]
-        expect(
-          ratio(border, paper[scheme]),
-          `${palette.id}/${scheme} control border`,
-        ).toBeGreaterThanOrEqual(3)
+    for (const token of ['--ok-bg', '--warn-bg', '--warn-chip', '--danger-bg', '--info-bg']) {
+      const { ink, percent } = tintOf(token)
+      for (const palette of PALETTES) {
+        const paper = palette.surfaces?.['--paper'] ?? rootPaper
+        for (const scheme of ['light', 'dark'] as const) {
+          const inkHex = lightDark(ink, ':root')[scheme]
+          expect(
+            ratio(inkHex, srgbMix(inkHex, paper[scheme], percent)),
+            `${palette.id}/${scheme} ${token}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
       }
     }
+  })
+  it('the_project_row_states_its_state_one_step_above_the_metadata_it_sits_with', () => {
+    // 11px is the step the chip vocabulary uses inside a dense row; the project row's state
+    // is the first thing the list is scanned for, so it takes the 12px step and a dot that
+    // anchors it, while the diagnostics chip keeps the label step.
+    expect(declarations('.project-status.running')).toContain('font-size: var(--fs-evidence)')
+    expect(live).toContain('.project-status.running::before')
+  })
+
+  it('the_state_chip_is_a_box_symmetric_about_its_own_label', () => {
+    // Inline-flex aligns its baseline to the heading's, and the inherited 1.55 line height
+    // then hangs four fifths of the pill under the text: measured on the real window the
+    // fill ran 213–233 around a label at 217–227, six pixels below the glyphs and one
+    // above, which reads as a sag. A one-line box with equal vertical padding is symmetric
+    // about its label, so its centre lands on the heading's instead of under it.
+    // The diagnostics chip is held to the same box rule: there the label already sits on
+    // the neighbours' baseline (measured 0.0px), so only the box may move, never the text.
+    for (const selector of ['.project-status.running', '.session-status']) {
+      const chip = declarations(selector)
+      expect(chip, `${selector}: 药丸不应继承 1.55 的行高`).toContain('line-height: 1')
+      expect(
+        chip.match(/padding:\s*\d+px\s+\d+px/),
+        `${selector}: 上下内边距必须相等`,
+      ).not.toBeNull()
+    }
+    // A badge is centred on the heading's glyphs, not baseline-aligned to them: measured on
+    // the running row a 12px label shares the 15px heading's baseline, so its ink sits 1.5pt
+    // low and the pill follows. The raise has to stay positive or the badge sags again.
+    // Only the project row gets it: the diagnostics chip sits beside 11px text it must stay
+    // on the line of.
+    const raise = declarations('.project-status.running').match(/vertical-align:\s*([\d.]+)em/)
+    expect(raise, '徽章要抬起，不是基线对齐').not.toBeNull()
+    expect(Number(raise?.[1])).toBeGreaterThan(0)
+    expect(declarations('.session-status')).not.toContain('vertical-align')
   })
 })
 

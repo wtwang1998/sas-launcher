@@ -705,7 +705,12 @@ it('a_running_project_is_marked_and_cannot_be_launched_again', async () => {
   })
   const { backend } = renderApp(view)
 
-  const launch = await screen.findByRole('button', { name: '运行中' })
+  // The state rides the title line, so the row is scanned name then state before its
+  // configuration facts, and a screen reader announces both in one heading.
+  const heading = await screen.findByRole('heading', { name: /项目 A\s+运行中/ })
+  expect(within(heading).getByText('运行中')).toHaveClass('project-status')
+  expect(screen.queryByRole('button', { name: '运行中' })).not.toBeInTheDocument()
+  const launch = screen.getByRole('button', { name: '启动' })
   expect(launch).toBeDisabled()
   await user.click(launch)
   expect(backend.calls.filter((call) => call.cmd === 'launch_project')).toHaveLength(0)

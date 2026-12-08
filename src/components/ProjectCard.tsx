@@ -89,7 +89,13 @@ export function ProjectCard({
               onClick={onToggle}
             >
               {project.name}
-            </button>
+            </button>{' '}
+            {/* why: On the title line, not with the configuration facts: whether this project
+                is running is what the list is scanned for, and the heading carries it to the
+                screen reader in the same breath as the name. */}
+            {running && (
+              <span className="project-status running">{t('session.statusRunning')}</span>
+            )}
           </h2>
           <div className="card-meta">
             {config ? (
@@ -142,7 +148,7 @@ export function ProjectCard({
             onClick={onLaunch}
           >
             <Play size={14} aria-hidden="true" />
-            {t(running ? 'session.statusRunning' : 'common.launch')}
+            {t('common.launch')}
           </button>
         </div>
       </div>
