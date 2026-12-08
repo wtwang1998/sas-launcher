@@ -1,3 +1,13 @@
+# Storage follows the writer only where a writer exists. npm rebuilds
+# package.json from parsed data and emits LF, so declaring anything else here
+# turns its next install into a whole-file diff. `scripts/line-endings.test.mjs`
+# fails if the index ever stores one of these with CRLF.
+package.json text eol=lf
+
 # Cargo writes Cargo.lock with LF; without this every cargo run rewrites the
 # whole file on a CRLF checkout and buries the packages that really changed.
 src-tauri/Cargo.lock text eol=lf
+
+# husky hands this hook to sh, which would carry a trailing CR into the path
+# commitlint is given.
+.husky/** text eol=lf
