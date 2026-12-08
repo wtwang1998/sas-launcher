@@ -101,6 +101,15 @@ it('names_each_interface_language_in_its_own_words', () => {
   }
 })
 
+it('names the other desktop as a possible reason the window stayed behind', () => {
+  // The launcher cannot tell a refused foreground from a window on another
+  // virtual desktop, so the copy has to offer both causes or it diagnoses one
+  // wrongly. The two literals below are what the notice actually says.
+  const entry = (issues as Record<string, Record<string, string>>)['foregroundRefused']
+  expect(entry['zh-Hans']).toContain('虚拟桌面')
+  expect(entry.en.toLowerCase()).toContain('virtual desktop')
+})
+
 it('writes every issue code in every interface language', () => {
   for (const [code, entry] of Object.entries(issues)) {
     for (const language of ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko', 'de', 'es', 'fr'] as const) {

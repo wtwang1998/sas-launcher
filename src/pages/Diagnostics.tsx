@@ -18,6 +18,7 @@ export type DiagnosticsProps = {
   onClear: () => Promise<void>
   onOpenLog: (id: string) => void
   onOpenSasuser: (id: string) => void
+  onFocusSession: (id: string) => void
   onLoadLog: (id: string) => Promise<SessionLog>
 }
 
@@ -29,6 +30,7 @@ export function Diagnostics({
   onClear,
   onOpenLog,
   onOpenSasuser,
+  onFocusSession,
   onLoadLog,
 }: DiagnosticsProps) {
   const t = useT()
@@ -153,6 +155,7 @@ export function Diagnostics({
                       onToggle={() => toggle(session.id)}
                       onOpenLog={() => onOpenLog(session.id)}
                       onOpenSasuser={() => onOpenSasuser(session.id)}
+                      onFocus={() => onFocusSession(session.id)}
                       onShowLog={(severity) => void showLog(session.id, severity)}
                     />
                   </PresenceRow>

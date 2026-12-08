@@ -44,6 +44,7 @@ export function SessionRow({
   onOpenLog,
   onOpenSasuser,
   onShowLog,
+  onFocus,
 }: {
   session: Session
   expanded: boolean
@@ -53,6 +54,7 @@ export function SessionRow({
   onOpenLog: () => void
   onOpenSasuser: () => void
   onShowLog: (severity: LogSeverity) => void
+  onFocus: () => void
 }) {
   const { language, t } = useI18n()
   const detailId = useId()
@@ -191,6 +193,11 @@ export function SessionRow({
           {session.status === 'running' && (
             <button type="button" className="button small" onClick={onOpenSasuser}>
               {t('sessions.openSasuser')}
+            </button>
+          )}
+          {session.status === 'running' && (
+            <button type="button" className="button small" onClick={onFocus}>
+              {t('session.focusWindow')}
             </button>
           )}
         </div>

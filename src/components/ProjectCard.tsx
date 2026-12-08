@@ -1,4 +1,4 @@
-import { ChevronDown, Folders, Play, Trash2 } from 'lucide-react'
+import { AppWindow, ChevronDown, Folders, Play, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 import type { Config, Project } from '../api'
 import { configLabel } from '../lib/config'
@@ -19,6 +19,7 @@ export function ProjectCard({
   onToggle,
   onDelete,
   onLaunch,
+  onFocus,
   notice,
   children,
 }: {
@@ -27,6 +28,9 @@ export function ProjectCard({
   busy: boolean
   /** why: A session for this project is still running, so it cannot start again. */
   running: boolean
+
+  /** why: A running project cannot start again; its button opens the window instead. */
+  onFocus: () => void
   checked: boolean
   editing: boolean
   onCheck: () => void
@@ -136,11 +140,15 @@ export function ProjectCard({
           <button
             type="button"
             className="button small launch"
-            disabled={busy || running}
-            onClick={onLaunch}
+            disabled={busy}
+            onClick={running ? onFocus : onLaunch}
           >
-            <Play size={14} aria-hidden="true" />
-            {t('common.launch')}
+            {running ? (
+              <AppWindow size={14} aria-hidden="true" />
+            ) : (
+              <Play size={14} aria-hidden="true" />
+            )}
+            {t(running ? 'project.focusWindow' : 'common.launch')}
           </button>
         </div>
       </div>

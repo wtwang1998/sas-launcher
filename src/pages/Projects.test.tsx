@@ -686,7 +686,7 @@ it('batch_launch_sends_selected_ids', async () => {
   })
 })
 
-it('a_running_project_is_marked_and_cannot_be_launched_again', async () => {
+it('a_running_project_is_marked_and_offers_its_window_instead_of_a_launch', async () => {
   const user = userEvent.setup()
   const view = makeView({
     projects: [
@@ -705,16 +705,18 @@ it('a_running_project_is_marked_and_cannot_be_launched_again', async () => {
   })
   const { backend } = renderApp(view)
 
-  // The state rides the title line, so the row is scanned name then state before its
-  // configuration facts, and a screen reader announces both in one heading.
   const heading = await screen.findByRole('heading', { name: /项目 A\s+运行中/ })
   expect(within(heading).getByText('运行中')).toHaveClass('project-status')
   expect(screen.queryByRole('button', { name: '运行中' })).not.toBeInTheDocument()
-  const launch = screen.getByRole('button', { name: '启动' })
-  expect(launch).toBeDisabled()
-  await user.click(launch)
+
+  // A running project cannot be launched again, so the button it already has
+  // becomes the way to its window.
+  await user.click(screen.getByRole('button', { name: '切到窗口' }))
+
   expect(backend.calls.filter((call) => call.cmd === 'launch_project')).toHaveLength(0)
-  // Batch selection still includes it: the backend skips it and says why.
+  expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toEqual([
+    { cmd: 'focus_session', args: { id: 's1' } },
+  ])
   expect(screen.getByRole('checkbox', { name: '选择项目 项目 A' })).toBeEnabled()
 })
 

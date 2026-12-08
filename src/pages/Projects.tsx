@@ -31,6 +31,8 @@ export type ProjectsProps = {
   onMigrateStartup: (path: string) => Promise<boolean>
   onDeleteProject: (id: string) => Promise<void>
   onLaunchProject: (id: string) => Promise<void>
+  /** contract: Opens the window of the session a running project already owns. */
+  onFocusSession: (id: string) => void
   onLaunchBatch: (ids: string[]) => Promise<void>
   /** contract: Failures that belong to one project, rendered by that project's row. */
   projectNotices: Record<string, Notice>
@@ -55,6 +57,7 @@ export function Projects({
   onMigrateStartup,
   onDeleteProject,
   onLaunchProject,
+  onFocusSession,
   onLaunchBatch,
   projectNotices,
   onDismissProjectNotice,
@@ -71,11 +74,10 @@ export function Projects({
   // Mirrors the backend guard (`project_running`): a running session for this
   // project already owns its sasuser folder and its log, so a second launch is
   // refused. Saying so on the row beats an error banner after the click.
-  const running = new Set(
+  const running = new Map(
     view.sessions
-      .filter((session) => session.status === 'running')
-      .map((session) => session.projectId)
-      .filter((id): id is string => id !== null),
+      .filter((session) => session.status === 'running' && session.projectId !== null)
+      .map((session) => [session.projectId as string, session.id]),
   )
 
   function toggle(id: string) {
@@ -236,6 +238,10 @@ export function Projects({
               onToggle={() => toggleEditor(project)}
               onDelete={() => void onDeleteProject(project.id)}
               onLaunch={() => void onLaunchProject(project.id)}
+              onFocus={() => {
+                const session = running.get(project.id)
+                if (session) onFocusSession(session)
+              }}
               notice={
                 projectNotices[project.id] ? (
                   <NoticeBanner

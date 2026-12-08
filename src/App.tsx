@@ -723,6 +723,12 @@ export function App() {
     void api.openSasuser(id).catch(report)
   }
 
+  // focus_session answers with nothing, so it cannot ride `mutate`; the failure
+  // (windowGone / noWindow / foregroundRefused) becomes the page notice.
+  function focusSession(id: string) {
+    void api.focusSession(id).catch(report)
+  }
+
   function openArchive() {
     void api.openArchive().catch(report)
   }
@@ -836,6 +842,7 @@ export function App() {
                   onSaveProject={saveProject}
                   onDeleteProject={deleteProject}
                   onLaunchProject={launchProject}
+                  onFocusSession={focusSession}
                   onLaunchBatch={launchBatch}
                   projectNotices={projectNotices}
                   onDismissProjectNotice={(projectId) => clearProjectFailure(projectId)}
@@ -866,6 +873,7 @@ export function App() {
                   onClear={clearDiagnostics}
                   onOpenLog={openLog}
                   onOpenSasuser={openSasuser}
+                  onFocusSession={focusSession}
                   onLoadLog={api.sessionLog}
                 />
               )}
