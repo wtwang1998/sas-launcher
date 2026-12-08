@@ -248,6 +248,7 @@ export const api = {
   clearDiagnostics: () => invoke<View>('clear_diagnostics'),
   openLog: (id: string) => invoke<void>('open_log', { id }),
   sessionLog: (id: string) => invoke<SessionLog>('session_log', { id }),
+  focusSession: (id: string) => invoke<void>('focus_session', { id }),
   openSasuser: (id: string) => invoke<void>('open_sasuser', { id }),
   openArchive: () => invoke<void>('open_archive'),
   openRepository: () => invoke<void>('open_repository'),

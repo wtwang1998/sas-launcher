@@ -199,6 +199,12 @@ it('commands_match_the_rust_handler_names', async () => {
     { name: 'openLog', run: () => api.openLog('s1'), cmd: 'open_log', args: { id: 's1' } },
     { name: 'sessionLog', run: () => api.sessionLog('s1'), cmd: 'session_log', args: { id: 's1' } },
     {
+      name: 'focusSession',
+      run: () => api.focusSession('s1'),
+      cmd: 'focus_session',
+      args: { id: 's1' },
+    },
+    {
       name: 'openSasuser',
       run: () => api.openSasuser('s1'),
       cmd: 'open_sasuser',
@@ -318,6 +324,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'clearDiagnostics',
     'openLog',
     'sessionLog',
+    'focusSession',
     'openSasuser',
     'openArchive',
     'openRepository',

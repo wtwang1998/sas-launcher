@@ -482,6 +482,13 @@ impl Sessions {
         &self.cache
     }
 
+    /// The process this session started. It lives only in the manifest — the
+    /// cache holds records — and a window lookup needs exactly this: pid plus the
+    /// creation time that protects against pid reuse.
+    pub fn identity(&self, id: Uuid) -> Option<ProcessIdentity> {
+        self.read_manifest(id)?.identity
+    }
+
     pub fn record(&self, id: Uuid) -> Option<&Record> {
         self.cache.iter().find(|record| record.id == id)
     }
@@ -783,6 +790,32 @@ mod tests {
         };
         write_json(&directory.join("manifest.json"), &manifest).unwrap();
         manifest
+    }
+
+    #[test]
+    fn keeps_the_process_identity_reachable_for_a_window_lookup() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("v4/sessions");
+        fs::create_dir_all(&root).unwrap();
+        let id = Uuid::new_v4();
+        let mut manifest =
+            test_manifest(&root, id, Purpose::Project { id: None }, Status::Running, 1);
+        manifest.identity = Some(ProcessIdentity {
+            pid: 4242,
+            created: 7,
+        });
+        write_json(&root.join(id.to_string()).join("manifest.json"), &manifest).unwrap();
+        let sessions = Sessions::new(root);
+
+        // The identity lives only in the manifest, so a window lookup after a
+        // restart still knows which process to ask for.
+        assert_eq!(
+            sessions
+                .identity(id)
+                .map(|identity| (identity.pid, identity.created)),
+            Some((4242, 7))
+        );
+        assert!(sessions.identity(Uuid::new_v4()).is_none());
     }
 
     #[test]

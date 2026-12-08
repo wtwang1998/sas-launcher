@@ -838,5 +838,35 @@
     "de": "Der Update-Download wurde abgebrochen.",
     "es": "Se canceló la descarga de la actualización.",
     "fr": "Le téléchargement de la mise à jour a été annulé."
+  },
+  "windowGone": {
+    "zh-Hans": "这个 SAS 会话的进程已经结束。",
+    "en": "The process behind this SAS session has already ended.",
+    "zh-Hant": "這個 SAS 工作階段的處理序已經結束。",
+    "ja": "この SAS セッションのプロセスはすでに終了しています。",
+    "ko": "이 SAS 세션의 프로세스가 이미 종료되었습니다.",
+    "de": "Der Prozess dieser SAS-Sitzung wurde bereits beendet.",
+    "es": "El proceso de esta sesión de SAS ya ha terminado.",
+    "fr": "Le processus de cette session SAS est déjà terminé."
+  },
+  "noWindow": {
+    "zh-Hans": "进程还在运行，但找不到它的窗口，可能仍在启动。",
+    "en": "The process is still running, but its window cannot be found yet — it may still be starting.",
+    "zh-Hant": "處理序仍在執行，但找不到它的視窗，可能還在啟動中。",
+    "ja": "プロセスは動作中ですが、ウィンドウが見つかりません。まだ起動中かもしれません。",
+    "ko": "프로세스는 실행 중이지만 창을 찾을 수 없습니다. 아직 시작 중일 수 있습니다.",
+    "de": "Der Prozess läuft noch, aber sein Fenster ist nicht auffindbar — er startet möglicherweise noch.",
+    "es": "El proceso sigue en ejecución, pero no se encuentra su ventana; puede que aún esté iniciándose.",
+    "fr": "Le processus tourne encore, mais sa fenêtre est introuvable — il est peut-être encore en cours de démarrage."
+  },
+  "foregroundRefused": {
+    "zh-Hans": "窗口已恢复，但系统没有把它切到前台——它可能在另一个虚拟桌面，或前台正被其他程序占用。",
+    "en": "The window is back, but the system did not bring it to the front — it may be on another virtual desktop, or another program holds the foreground.",
+    "zh-Hant": "視窗已還原，但系統沒有將它切到前景——它可能在另一個虛擬桌面，或前景正被其他程式占用。",
+    "ja": "ウィンドウは復元されましたが、システムが前面に移動しませんでした。別の仮想デスクトップにあるか、他のプログラムが前面を占有しています。",
+    "ko": "창은 복원되었지만 시스템이 앞으로 가져오지 않았습니다. 다른 가상 데스크톱에 있거나 다른 프로그램이 전경을 차지하고 있을 수 있습니다.",
+    "de": "Das Fenster ist wieder da, aber das System hat es nicht in den Vordergrund geholt — es liegt möglicherweise auf einem anderen virtuellen Desktop, oder ein anderes Programm hält den Vordergrund.",
+    "es": "La ventana ha vuelto, pero el sistema no la ha traído al frente: puede estar en otro escritorio virtual o que otro programa tenga el primer plano.",
+    "fr": "La fenêtre est revenue, mais le système ne l'a pas mise au premier plan — elle se trouve peut-être sur un autre bureau virtuel, ou un autre programme occupe le premier plan."
   }
 }

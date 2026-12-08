@@ -8,6 +8,7 @@ mod configuration;
 mod context_menu;
 mod diagnostics;
 mod discovery;
+mod focus;
 mod issue;
 mod labels;
 mod language;
@@ -1138,6 +1139,18 @@ async fn save_project(
 }
 
 impl App {
+    /// Bring the window of a running session forward.
+    ///
+    /// The record alone cannot answer this: the pid lives in the session manifest,
+    /// so an unknown session and an exited one land on the same answer.
+    fn focus_session(&mut self, id: Uuid) -> Result<(), Issue> {
+        let identity = self
+            .sessions
+            .identity(id)
+            .ok_or_else(|| Issue::new("windowGone"))?;
+        focus::focus(identity)
+    }
+
     /// Save a project and materialise the preference snapshot it asked for.
     ///
     /// The row is written first because the capture commits its revision
@@ -1502,6 +1515,11 @@ async fn open_sasuser(state: State<'_, AppState>, id: Uuid) -> Result<(), Issue>
 }
 
 #[tauri::command]
+async fn focus_session(state: State<'_, AppState>, id: Uuid) -> Result<(), Issue> {
+    with_app(&state, |app| app.focus_session(id))
+}
+
+#[tauri::command]
 async fn open_archive(state: State<'_, AppState>) -> Result<(), Issue> {
     with_app(&state, |app| {
         let path = app
@@ -1862,6 +1880,7 @@ fn main() {
             clear_diagnostics,
             open_log,
             session_log,
+            focus_session,
             open_sasuser,
             open_archive,
             open_repository,
@@ -2739,6 +2758,14 @@ mod tests {
             results[0].reason.as_ref().map(|issue| issue.code),
             Some("startupFileMissing")
         );
+    }
+
+    #[test]
+    fn focusing_a_session_that_was_never_recorded_reports_window_gone() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut app = App::new(temp.path().join("data")).unwrap();
+        let error = app.focus_session(Uuid::new_v4()).unwrap_err();
+        assert_eq!(error.code, "windowGone");
     }
 
     #[test]
