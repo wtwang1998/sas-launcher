@@ -868,5 +868,25 @@
     "de": "Das Fenster ist wieder da, aber das System hat es nicht in den Vordergrund geholt — es liegt möglicherweise auf einem anderen virtuellen Desktop, oder ein anderes Programm hält den Vordergrund.",
     "es": "La ventana ha vuelto, pero el sistema no la ha traído al frente: puede estar en otro escritorio virtual o que otro programa tenga el primer plano.",
     "fr": "La fenêtre est revenue, mais le système ne l'a pas mise au premier plan — elle se trouve peut-être sur un autre bureau virtuel, ou un autre programme occupe le premier plan."
+  },
+  "hotkeyInvalid": {
+    "zh-Hans": "这个组合不能用作全局热键：至少要一个修饰键加一个字母、数字或 F1–F24，并且不能用 Esc、Enter、Tab、空格或 Windows 键。",
+    "en": "That combination cannot be a global shortcut: it needs a modifier plus a letter, a digit or F1–F24, and Escape, Enter, Tab, Space and the Windows key are refused.",
+    "zh-Hant": "這個組合不能當作全域快速鍵：至少要一個修飾鍵加一個字母、數字或 F1–F24，且不能用 Esc、Enter、Tab、空白鍵或 Windows 鍵。",
+    "ja": "この組み合わせはグローバルショートカットに使えません。修飾キーと英数字または F1–F24 が必要で、Esc・Enter・Tab・Space・Windows キーは使えません。",
+    "ko": "이 조합은 전역 바로 가기로 쓸 수 없습니다. 보조키와 문자, 숫자 또는 F1–F24가 필요하며 Esc, Enter, Tab, Space, Windows 키는 사용할 수 없습니다.",
+    "de": "Diese Kombination kann kein globales Tastenkürzel sein: nötig ist eine Zusatztaste plus Buchstabe, Ziffer oder F1–F24; Esc, Enter, Tab, Leertaste und die Windows-Taste sind ausgenommen.",
+    "es": "Esa combinación no puede ser un atajo global: necesita un modificador y una letra, un dígito o F1–F24; Escape, Intro, Tabulador, Espacio y la tecla Windows no valen.",
+    "fr": "Cette combinaison ne peut pas être un raccourci global : il faut une touche de modification et une lettre, un chiffre ou F1–F24 ; Échap, Entrée, Tabulation, Espace et la touche Windows sont exclus."
+  },
+  "hotkeyTaken": {
+    "zh-Hans": "这个组合已被其他程序占用，原来的热键仍然有效。",
+    "en": "Another program already owns that combination; the previous shortcut is still active.",
+    "zh-Hant": "這個組合已被其他程式占用，原本的快速鍵仍然有效。",
+    "ja": "この組み合わせは他のプログラムが使用中です。元のショートカットはそのまま有効です。",
+    "ko": "이 조합은 다른 프로그램이 사용 중입니다. 기존 바로 가기는 그대로 유효합니다.",
+    "de": "Diese Kombination gehört bereits einem anderen Programm; das bisherige Tastenkürzel gilt weiter.",
+    "es": "Otro programa ya usa esa combinación; el atajo anterior sigue activo.",
+    "fr": "Un autre programme utilise déjà cette combinaison ; le raccourci précédent reste actif."
   }
 }

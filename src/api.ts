@@ -183,6 +183,11 @@ export type View = {
   autostart: boolean
   /** contract: Whether a start asks the release manifest once, for the about page to show. */
   checkUpdatesOnStart: boolean
+  /** contract: The panel's chord in force, and what the OS said about it. */
+  hotkey: string
+  hotkeyEnabled: boolean
+  /** contract: `registered`, `taken` or `disabled`; the settings page shows it verbatim. */
+  hotkeyStatus: 'registered' | 'taken' | 'disabled'
 }
 
 /** contract: Reference equality for the three-state project configuration pointer. */
@@ -213,6 +218,8 @@ export const api = {
   setStartMinimized: (enabled: boolean) => invoke<View>('set_start_minimized', { enabled }),
   setCheckUpdatesOnStart: (enabled: boolean) =>
     invoke<View>('set_check_updates_on_start', { enabled }),
+  setHotkey: (accelerator: string) => invoke<View>('set_hotkey', { accelerator }),
+  setHotkeyEnabled: (enabled: boolean) => invoke<View>('set_hotkey_enabled', { enabled }),
   quit: () => invoke<void>('quit'),
   saveProject: (
     id: string | null,

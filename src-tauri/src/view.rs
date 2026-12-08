@@ -186,6 +186,11 @@ pub struct View {
     pub palette: Palette,
     pub zoom: Zoom,
     pub close_to_tray: bool,
+    /// The panel's chord in force, and whether the OS took it.
+    pub hotkey: String,
+    pub hotkey_enabled: bool,
+    /// `registered`, `taken` or `disabled`.
+    pub hotkey_status: &'static str,
     /// This launcher's own version, shown under the app name.
     pub version: String,
     /// The commit this build came from, `-dirty` when the tree was modified.
@@ -238,6 +243,9 @@ pub fn build_view(app: &App) -> View {
         palette: app.store.settings.palette,
         zoom: app.store.settings.zoom,
         close_to_tray: app.store.settings.close_to_tray,
+        hotkey: app.hotkey_chord(),
+        hotkey_enabled: app.store.settings.hotkey_enabled,
+        hotkey_status: app.hotkey_status(),
         version: env!("CARGO_PKG_VERSION").into(),
         commit: env!("SAS_LAUNCHER_COMMIT").into(),
         start_minimized: app.store.settings.start_minimized,
@@ -459,6 +467,7 @@ mod tests {
             scan_error: None,
             system_language: "en".into(),
             autostart: false,
+            hotkey_status: "registered",
         };
         let sasuser = temp.path().join("sasuser-file");
         std::fs::write(&sasuser, b"not a directory").unwrap();
@@ -505,6 +514,7 @@ mod tests {
             scan_error: None,
             system_language: "en".into(),
             autostart: false,
+            hotkey_status: "registered",
         };
         let project = temp.path().join("project");
         std::fs::create_dir(&project).unwrap();
@@ -572,6 +582,7 @@ mod tests {
             scan_error: None,
             system_language: "en".into(),
             autostart: false,
+            hotkey_status: "registered",
         };
         let record = Record {
             id: Uuid::new_v4(),
@@ -620,6 +631,7 @@ mod tests {
             scan_error: Some(Issue::new("sasMissing")),
             system_language: "en".into(),
             autostart: false,
+            hotkey_status: "registered",
         };
 
         let view = build_view(&app);

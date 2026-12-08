@@ -81,6 +81,9 @@ struct App {
     pub(crate) system_language: String,
     /// Registry truth for the login entry, refreshed whenever it changes.
     pub(crate) autostart: bool,
+    /// The last answer the OS gave for the panel's chord: `registered` or `taken`.
+    /// The settings page reads it so the user does not press a key that never fires.
+    pub(crate) hotkey_status: &'static str,
 }
 
 type AppState = Mutex<Result<App, Issue>>;
@@ -126,6 +129,7 @@ impl App {
             scan_error: None,
             system_language: language::system_language(),
             autostart: false,
+            hotkey_status: "registered",
         };
         app.refresh();
         Ok(app)
@@ -205,6 +209,37 @@ impl App {
     fn view(&mut self) -> View {
         self.maintenance();
         view::build_view(self)
+    }
+
+    /// The chord in force: what the user saved, or the default.
+    fn hotkey_chord(&self) -> String {
+        self.store
+            .settings
+            .hotkey
+            .clone()
+            .unwrap_or_else(|| hotkey::DEFAULT.to_owned())
+    }
+
+    /// What the settings page says about the panel's shortcut.
+    fn hotkey_status(&self) -> &'static str {
+        if self.store.settings.hotkey_enabled {
+            self.hotkey_status
+        } else {
+            "disabled"
+        }
+    }
+
+    fn set_hotkey(&mut self, accelerator: String) -> Result<(), Issue> {
+        self.store
+            .update(|settings| settings.hotkey = Some(accelerator))?;
+        self.hotkey_status = "registered";
+        Ok(())
+    }
+
+    fn set_hotkey_enabled(&mut self, enabled: bool) -> Result<(), Issue> {
+        self.store
+            .update(|settings| settings.hotkey_enabled = enabled)?;
+        Ok(())
     }
 
     fn session_view(&self, record: &Record) -> SessionView {
@@ -1523,6 +1558,59 @@ async fn focus_session(state: State<'_, AppState>, id: Uuid) -> Result<(), Issue
 
 /// Close the quick switch panel. The panel asks for this rather than hiding its own
 /// window, so the decision stays behind one command instead of a webview permission.
+/// Ask the hotkey thread to hold a chord, or to let it go when `chord` is `None`.
+fn apply_hotkey(app: &AppHandle, chord: Option<hotkey::Chord>) -> hotkey::State {
+    let Some(handle) = app.try_state::<HotkeyHandle>() else {
+        return hotkey::State::Failed;
+    };
+    let guard = handle.0.lock().unwrap_or_else(|error| error.into_inner());
+    let Some(registration) = guard.as_ref() else {
+        return hotkey::State::Failed;
+    };
+    match chord {
+        Some(chord) => registration.set(chord),
+        None => registration.suspend(),
+    }
+}
+
+/// Save a new chord, but only once the OS has taken it: a chord another program
+/// owns must leave both the registration and the saved text untouched.
+#[tauri::command]
+fn set_hotkey(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    accelerator: String,
+) -> Result<View, Issue> {
+    let chord = hotkey::parse(&accelerator).ok_or_else(|| Issue::new("hotkeyInvalid"))?;
+    if apply_hotkey(&app, Some(chord)) != hotkey::State::Registered {
+        with_app(&state, |app| {
+            app.hotkey_status = "taken";
+            Ok(())
+        })?;
+        return Err(Issue::new("hotkeyTaken"));
+    }
+    with_app(&state, |app| {
+        app.set_hotkey(accelerator)?;
+        Ok(app.view())
+    })
+}
+
+/// Pause or resume the panel without touching the saved chord.
+#[tauri::command]
+fn set_hotkey_enabled(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<View, Issue> {
+    let saved = with_app(&state, |app| {
+        app.set_hotkey_enabled(enabled)?;
+        Ok(app.hotkey_chord())
+    })?;
+    let chord = enabled.then(|| hotkey::parse(&saved)).flatten();
+    apply_hotkey(&app, chord);
+    with_app(&state, |app| Ok(app.view()))
+}
+
 #[tauri::command]
 fn hide_overlay(app: tauri::AppHandle) -> Result<(), Issue> {
     if let Some(window) = app.get_webview_window(OVERLAY_WINDOW) {
@@ -1889,7 +1977,13 @@ fn main() {
             let chord = hotkey::parse(DEFAULT_HOTKEY).expect("the default accelerator parses");
             let pressed = app.handle().clone();
             let registration = hotkey::spawn(chord, move || show_quick_switch(&pressed));
+            // The page has to know if another program already owns the chord.
+            let taken = registration.initial() != hotkey::State::Registered;
             app.manage(HotkeyHandle(Mutex::new(Some(registration))));
+            let _ = with_app(&app.state::<AppState>(), |app| {
+                app.hotkey_status = if taken { "taken" } else { "registered" };
+                Ok(())
+            });
             if let Some(window) = app.get_webview_window("main") {
                 let theme = with_app(&app.state::<AppState>(), |app| Ok(app.store.settings.theme))
                     .unwrap_or_default();
@@ -1996,6 +2090,8 @@ fn main() {
             session_log,
             focus_session,
             hide_overlay,
+            set_hotkey,
+            set_hotkey_enabled,
             open_sasuser,
             open_archive,
             open_repository,
@@ -2873,6 +2969,26 @@ mod tests {
             results[0].reason.as_ref().map(|issue| issue.code),
             Some("startupFileMissing")
         );
+    }
+
+    #[test]
+    fn the_hotkey_starts_on_its_default_and_can_be_turned_off_without_losing_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut app = App::new(temp.path().join("data")).unwrap();
+        assert_eq!(app.view().hotkey, hotkey::DEFAULT);
+        assert_eq!(app.view().hotkey_status, "registered");
+        assert!(app.view().hotkey_enabled);
+
+        app.set_hotkey("Ctrl+Alt+K".into()).unwrap();
+        app.set_hotkey_enabled(false).unwrap();
+
+        // Turning the panel off must not forget the chord: the switch is a pause,
+        // not a reset.
+        assert_eq!(app.store.settings.hotkey.as_deref(), Some("Ctrl+Alt+K"));
+        let view = app.view();
+        assert!(!view.hotkey_enabled);
+        assert_eq!(view.hotkey, "Ctrl+Alt+K");
+        assert_eq!(view.hotkey_status, "disabled");
     }
 
     #[test]

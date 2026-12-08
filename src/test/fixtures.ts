@@ -96,6 +96,9 @@ export function makeView(patch: Partial<View> = {}): View {
     startMinimized: false,
     autostart: false,
     checkUpdatesOnStart: true,
+    hotkey: 'Ctrl+Alt+S',
+    hotkeyEnabled: true,
+    hotkeyStatus: 'registered',
     ...patch,
   }
 }

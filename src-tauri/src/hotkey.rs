@@ -1,11 +1,15 @@
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, mpsc};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    MOD_ALT, MOD_CONTROL, MOD_SHIFT, RegisterHotKey, VK_0, VK_A, VK_ESCAPE, VK_F1, VK_RETURN,
-    VK_SPACE, VK_TAB,
+    MOD_ALT, MOD_CONTROL, MOD_SHIFT, RegisterHotKey, UnregisterHotKey, VK_0, VK_A, VK_ESCAPE,
+    VK_F1, VK_RETURN, VK_SPACE, VK_TAB,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetMessageW, MSG, PostThreadMessageW, TranslateMessage, WM_HOTKEY, WM_QUIT,
+    DispatchMessageW, GetMessageW, MSG, PostThreadMessageW, TranslateMessage, WM_APP, WM_HOTKEY,
+    WM_QUIT,
 };
+
+/// The chord the panel answers to until the settings page says otherwise.
+pub const DEFAULT: &str = "Ctrl+Alt+S";
 
 /// A registered combination: Windows modifiers plus one virtual key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,15 +85,65 @@ pub fn parse(accelerator: &str) -> Option<Chord> {
 }
 
 const HOTKEY_ID: i32 = 1;
+const SWITCH: u32 = WM_APP + 1;
+
+/// What the OS answered, or what is held after an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    Registered,
+    Taken,
+    Released,
+    Failed,
+}
 
 /// A hotkey owned by a thread of its own, because `RegisterHotKey` delivers
 /// `WM_HOTKEY` to the thread that registered it — and the UI thread is busy.
 pub struct Registration {
     thread: std::thread::JoinHandle<()>,
     thread_id: u32,
+    wanted: Arc<Mutex<Option<Chord>>>,
+    pending: Arc<Mutex<Option<mpsc::Sender<State>>>>,
+    initial: State,
 }
 
 impl Registration {
+    /// Ask the owner thread to hold `chord` instead, and wait for its answer.
+    ///
+    /// Answering matters: a chord another program owns must leave the previous
+    /// one in place, so the caller cannot persist the request before it knows.
+    pub fn set(&self, chord: Chord) -> State {
+        self.ask(Some(chord))
+    }
+
+    /// Let the chord go without forgetting it: only the registration is dropped.
+    pub fn suspend(&self) -> State {
+        self.ask(None)
+    }
+
+    fn ask(&self, chord: Option<Chord>) -> State {
+        let (sender, receiver) = mpsc::channel();
+        *self
+            .pending
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = Some(sender);
+        *self
+            .wanted
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = chord;
+        unsafe {
+            PostThreadMessageW(self.thread_id, SWITCH, 0, 0);
+        }
+        receiver
+            .recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap_or(State::Failed)
+    }
+
+    /// The answer to the first attempt, which is how a caller learns its chord was
+    /// already owned by someone else.
+    pub fn initial(&self) -> State {
+        self.initial
+    }
+
     /// Release the hotkey. Called on the way out, because an OS-wide hotkey must
     /// not outlive the window that owns it.
     pub fn stop(self) {
@@ -102,14 +156,61 @@ impl Registration {
 
 /// Register `chord` and run `on_press` on the owning thread every time it fires.
 pub fn spawn(chord: Chord, on_press: impl Fn() + Send + 'static) -> Registration {
-    let (ready_sender, ready) = mpsc::channel::<u32>();
+    let (ready_sender, ready) = mpsc::channel::<(u32, State)>();
+    let wanted = Arc::new(Mutex::new(Some(chord)));
+    let pending: Arc<Mutex<Option<mpsc::Sender<State>>>> = Arc::new(Mutex::new(None));
+    let wanted_for_thread = Arc::clone(&wanted);
+    let pending_for_thread = Arc::clone(&pending);
     let thread = std::thread::spawn(move || {
         let thread_id = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
-        let registered =
-            unsafe { RegisterHotKey(std::ptr::null_mut(), HOTKEY_ID, chord.modifiers, chord.key) }
-                != 0;
-        let _ = ready_sender.send(thread_id);
-        if !registered {
+        let mut held: Option<Chord> = None;
+        // Hold whatever is wanted now and report the answer to whoever asked. A
+        // refused chord puts the previous one back: the panel must never end up
+        // with no hotkey at all because a switch was refused.
+        let register = |held: &mut Option<Chord>| -> State {
+            let previous = *held;
+            if previous.is_some() {
+                unsafe {
+                    UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID);
+                }
+                *held = None;
+            }
+            let wanted = *wanted_for_thread
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            let take = |chord: Chord| -> bool {
+                let registered = unsafe {
+                    RegisterHotKey(std::ptr::null_mut(), HOTKEY_ID, chord.modifiers, chord.key)
+                };
+                registered != 0
+            };
+            let answer = match wanted {
+                None => State::Released,
+                Some(chord) if take(chord) => {
+                    *held = Some(chord);
+                    State::Registered
+                }
+                Some(_) => {
+                    if let Some(previous) = previous
+                        && take(previous)
+                    {
+                        *held = Some(previous);
+                    }
+                    State::Taken
+                }
+            };
+            if let Some(sender) = pending_for_thread
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .take()
+            {
+                let _ = sender.send(answer);
+            }
+            answer
+        };
+        let first = register(&mut held);
+        let _ = ready_sender.send((thread_id, first));
+        if first != State::Registered {
             return;
         }
         let mut message = MSG::default();
@@ -120,6 +221,8 @@ pub fn spawn(chord: Chord, on_press: impl Fn() + Send + 'static) -> Registration
             }
             if message.message == WM_HOTKEY {
                 on_press();
+            } else if message.message == SWITCH {
+                register(&mut held);
             } else {
                 unsafe {
                     TranslateMessage(&message);
@@ -128,14 +231,24 @@ pub fn spawn(chord: Chord, on_press: impl Fn() + Send + 'static) -> Registration
             }
         }
     });
-    let thread_id = ready.recv().unwrap_or(0);
-    Registration { thread, thread_id }
+    let (thread_id, initial) = ready.recv().unwrap_or((0, State::Failed));
+    Registration {
+        thread,
+        thread_id,
+        wanted,
+        pending,
+        initial,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_F5, VK_S};
+
+    fn chord_of(accelerator: &str) -> Chord {
+        parse(accelerator).expect("a valid accelerator")
+    }
 
     #[test]
     fn parses_the_default_accelerator() {
@@ -191,5 +304,48 @@ mod tests {
             parse("Ctrl+0").map(|chord| chord.key),
             Some(u32::from(VK_0))
         );
+    }
+
+    #[test]
+    fn a_second_registration_of_the_same_chord_reports_taken() {
+        // F24 is obscure on purpose: the test takes a real, process-wide hotkey.
+        let first = spawn(chord_of("Ctrl+Alt+F24"), || {});
+        assert_eq!(first.initial(), State::Registered);
+        let second = spawn(chord_of("Ctrl+Alt+F24"), || {});
+        assert_eq!(second.initial(), State::Taken);
+        first.stop();
+        second.stop();
+    }
+
+    #[test]
+    fn switching_to_a_held_chord_keeps_the_previous_one() {
+        // The hotkey tests run in parallel, so each owns its own chords.
+        let held = spawn(chord_of("Ctrl+Alt+F23"), || {});
+        let mine = spawn(chord_of("Ctrl+Alt+F22"), || {});
+        assert_eq!(mine.initial(), State::Registered);
+
+        assert_eq!(mine.set(chord_of("Ctrl+Alt+F23")), State::Taken);
+        // The old chord must survive a refused switch, or the panel goes silent.
+        let thief = spawn(chord_of("Ctrl+Alt+F22"), || {});
+        assert_eq!(thief.initial(), State::Taken);
+        assert_eq!(mine.set(chord_of("Ctrl+Alt+F21")), State::Registered);
+
+        held.stop();
+        thief.stop();
+        mine.stop();
+    }
+
+    #[test]
+    fn suspending_releases_the_chord_for_someone_else() {
+        let mine = spawn(chord_of("Ctrl+Alt+F19"), || {});
+        assert_eq!(mine.initial(), State::Registered);
+
+        assert_eq!(mine.suspend(), State::Released);
+
+        // Released means the OS no longer holds it: another registration can take it.
+        let other = spawn(chord_of("Ctrl+Alt+F19"), || {});
+        assert_eq!(other.initial(), State::Registered);
+        other.stop();
+        mine.stop();
     }
 }

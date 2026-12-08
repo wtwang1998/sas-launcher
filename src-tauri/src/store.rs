@@ -120,6 +120,11 @@ pub struct Preset {
 /// written by a newer build (or hand-edited) falls back to that field's default
 /// instead of surfacing `settingsRead` and blanking every other setting.
 /// The enum types themselves stay strict; only this container is lenient.
+/// A settings file written before the panel existed must still answer "on".
+fn enabled_by_default() -> bool {
+    true
+}
+
 fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
@@ -145,6 +150,12 @@ pub struct Settings {
     pub start_minimized: bool,
     /// Ask the release manifest once after a start, so the about page has an answer ready.
     pub check_updates_on_start: bool,
+    /// The panel's chord; absent means the default one.
+    #[serde(default)]
+    pub hotkey: Option<String>,
+    /// Turning the panel off pauses the registration without forgetting the chord.
+    #[serde(default = "enabled_by_default")]
+    pub hotkey_enabled: bool,
     pub presets: Vec<Preset>,
 }
 
@@ -159,6 +170,8 @@ impl Default for Settings {
             close_to_tray: true,
             start_minimized: false,
             check_updates_on_start: true,
+            hotkey: None,
+            hotkey_enabled: true,
             presets: Vec::new(),
         }
     }
