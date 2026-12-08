@@ -1778,9 +1778,6 @@ async fn discard_downloaded_update(app: AppHandle, version: String) -> Result<()
 /// The quick switch panel window, created hidden at start-up so the hotkey never
 /// waits for a webview to boot.
 const OVERLAY_WINDOW: &str = "overlay";
-/// The chord the panel answers to until the settings page says otherwise.
-const DEFAULT_HOTKEY: &str = "Ctrl+Alt+S";
-
 /// What one row of the panel needs; the frontend type is `OverlayEntry`.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1974,11 +1971,21 @@ fn main() {
                     let _ = hide_on_blur.hide();
                 }
             });
-            let chord = hotkey::parse(DEFAULT_HOTKEY).expect("the default accelerator parses");
+            // A start registers what the user saved, not the default: turning the
+            // panel off must survive a restart.
+            let (saved, enabled) = with_app(&app.state::<AppState>(), |app| {
+                Ok((app.hotkey_chord(), app.store.settings.hotkey_enabled))
+            })
+            .unwrap_or_else(|_| (hotkey::DEFAULT.to_owned(), true));
+            let chord = hotkey::parse(&saved)
+                .or_else(|| hotkey::parse(hotkey::DEFAULT))
+                .expect("the default accelerator parses");
             let pressed = app.handle().clone();
             let registration = hotkey::spawn(chord, move || show_quick_switch(&pressed));
-            // The page has to know if another program already owns the chord.
-            let taken = registration.initial() != hotkey::State::Registered;
+            let taken = enabled && registration.initial() != hotkey::State::Registered;
+            if !enabled {
+                registration.suspend();
+            }
             app.manage(HotkeyHandle(Mutex::new(Some(registration))));
             let _ = with_app(&app.state::<AppState>(), |app| {
                 app.hotkey_status = if taken { "taken" } else { "registered" };

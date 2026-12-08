@@ -2,7 +2,8 @@ import { CircleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import type { OverlayEntry } from './api'
-import { useT } from './i18n/provider'
+import { issueText } from './i18n'
+import { useI18n } from './i18n/provider'
 import { formatElapsed } from './lib/format'
 import { type Hit, type SearchKey, rankSessions } from './lib/search'
 
@@ -47,7 +48,8 @@ export function QuickSwitch({
   entries: readonly OverlayEntry[]
   now?: number
 }) {
-  const t = useT()
+  const { language, t } = useI18n()
+  const [failure, setFailure] = useState<unknown>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [build, setBuild] = useState<Builder | null>(null)
@@ -89,8 +91,14 @@ export function QuickSwitch({
   const chosen = Math.max(0, Math.min(active, ranked.length - 1))
 
   function open(id: string) {
-    void api.focusSession(id).catch(() => {})
-    void api.hideOverlay()
+    // A refused foreground must be said here: the panel is what the user is
+    // looking at when the window does not come forward.
+    void api.focusSession(id).then(
+      () => {
+        void api.hideOverlay()
+      },
+      (issue: unknown) => setFailure(issue),
+    )
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -163,6 +171,11 @@ export function QuickSwitch({
         ))}
       </ul>
       {ranked.length === 0 && <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>}
+      {failure !== null && (
+        <p className="quick-switch-failure" role="status">
+          {issueText(language, failure)}
+        </p>
+      )}
       <p className="quick-switch-hint">{t('session.quickSwitchHint')}</p>
     </div>
   )

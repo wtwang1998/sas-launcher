@@ -29,7 +29,11 @@ fn modifier(name: &str) -> Option<u32> {
 }
 
 fn virtual_key(name: &str) -> Option<u32> {
-    if let Some(rest) = name.strip_prefix('f') {
+    // A bare `f` is the letter F, not a malformed F-key: only digits count here.
+    if let Some(rest) = name.strip_prefix('f')
+        && !rest.is_empty()
+        && rest.chars().all(|digit| digit.is_ascii_digit())
+    {
         let number: u32 = rest.parse().ok()?;
         return (1..=24)
             .contains(&number)
@@ -210,9 +214,8 @@ pub fn spawn(chord: Chord, on_press: impl Fn() + Send + 'static) -> Registration
         };
         let first = register(&mut held);
         let _ = ready_sender.send((thread_id, first));
-        if first != State::Registered {
-            return;
-        }
+        // Even a taken first chord keeps the thread alive: a later switch must be
+        // able to register, or the chord could never be changed on this machine.
         let mut message = MSG::default();
         loop {
             let result = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
@@ -332,6 +335,26 @@ mod tests {
 
         held.stop();
         thief.stop();
+        mine.stop();
+    }
+
+    #[test]
+    fn a_bare_f_is_the_letter_f() {
+        assert_eq!(
+            parse("Ctrl+F").map(|chord| chord.key),
+            Some(u32::from(VK_A) + 5)
+        );
+    }
+
+    #[test]
+    fn a_chord_taken_at_startup_can_still_be_changed() {
+        // F20 is held by someone else, so the first attempt fails; a later switch
+        // must still work even though the very first registration was refused.
+        let held = spawn(chord_of("Ctrl+Alt+F20"), || {});
+        let mine = spawn(chord_of("Ctrl+Alt+F20"), || {});
+        assert_eq!(mine.initial(), State::Taken);
+        assert_eq!(mine.set(chord_of("Ctrl+Alt+F18")), State::Registered);
+        held.stop();
         mine.stop();
     }
 

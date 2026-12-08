@@ -2836,3 +2836,9 @@ body[data-view="overlay"] #root {
   color: var(--muted);
   font-size: var(--fs-label);
 }
+
+.quick-switch-failure {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--fs-label);
+}
