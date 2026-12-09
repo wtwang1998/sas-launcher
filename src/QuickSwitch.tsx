@@ -123,46 +123,57 @@ export function QuickSwitch({
 
   return (
     <div
-      className="quick-switch"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('session.quickSwitchTitle')}
+      className="quick-switch-backdrop"
+      onClick={(event) => {
+        // The band around the card carries the shadow; a click there is a click
+        // outside the panel, so it closes instead of doing nothing.
+        if (event.target === event.currentTarget) void api.hideOverlay()
+      }}
     >
-      <input
-        ref={field}
-        type="text"
-        aria-label={t('session.quickSwitchSearch')}
-        className="quick-switch-search"
-        placeholder={t('session.quickSwitchSearch')}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value)
-          setActive(0)
-        }}
-        onKeyDown={onKeyDown}
-      />
-      <ul className="quick-switch-list">
-        {ranked.map(({ entry, hit }, index) => (
-          <li key={entry.id}>
-            <button
-              type="button"
-              aria-current={index === chosen}
-              className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
-              onClick={() => open(entry.id)}
-            >
-              <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
-              <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {ranked.length === 0 && <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>}
-      {failure !== null && (
-        <p className="quick-switch-failure" role="status">
-          {issueText(language, failure)}
-        </p>
-      )}
-      <p className="quick-switch-hint">{t('session.quickSwitchHint')}</p>
+      <div
+        className="quick-switch"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('session.quickSwitchTitle')}
+      >
+        <input
+          ref={field}
+          type="text"
+          aria-label={t('session.quickSwitchSearch')}
+          className="quick-switch-search"
+          placeholder={t('session.quickSwitchSearch')}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setActive(0)
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <ul className="quick-switch-list">
+          {ranked.map(({ entry, hit }, index) => (
+            <li key={entry.id}>
+              <button
+                type="button"
+                aria-current={index === chosen}
+                className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
+                onClick={() => open(entry.id)}
+              >
+                <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
+                <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {ranked.length === 0 && (
+          <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>
+        )}
+        {failure !== null && (
+          <p className="quick-switch-failure" role="status">
+            {issueText(language, failure)}
+          </p>
+        )}
+        <p className="quick-switch-hint">{t('session.quickSwitchHint')}</p>
+      </div>
     </div>
   )
 }

@@ -1777,6 +1777,8 @@ async fn discard_downloaded_update(app: AppHandle, version: String) -> Result<()
 /// The quick switch panel window, created hidden at start-up so the hotkey never
 /// waits for a webview to boot.
 const OVERLAY_WINDOW: &str = "overlay";
+/// The card is 460 wide; the window adds the shadow band on both sides.
+const PANEL_WIDTH: f64 = 460.0 + 56.0 * 2.0;
 /// What one row of the panel needs; the frontend type is `OverlayEntry`.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1840,6 +1842,63 @@ fn overlay_payload(app: &mut App) -> OverlayPayload {
     }
 }
 
+/// Strip the frame Windows draws around every top-level window.
+///
+/// The overlay is a transparent, undecorated window, so what DWM adds — a rounded
+/// corner mask and a one-pixel border — is all that stays visible: the card is
+/// smaller than the window, and the frame looked like a second container around it.
+fn strip_window_frame(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::Graphics::Dwm::{
+        DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
+        DwmSetWindowAttribute,
+    };
+    // Tauri hands back the `windows` crate's newtype; DWM here comes from
+    // `windows-sys`, whose handle is the raw pointer.
+    let Ok(handle) = window.hwnd() else {
+        return;
+    };
+    let window_handle = handle.0 as windows_sys::Win32::Foundation::HWND;
+    let corner: i32 = DWMWCP_DONOTROUND;
+    let none: u32 = DWMWA_COLOR_NONE;
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            window_handle,
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            (&raw const corner).cast(),
+            std::mem::size_of_val(&corner) as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            window_handle,
+            DWMWA_BORDER_COLOR as u32,
+            (&raw const none).cast(),
+            std::mem::size_of_val(&none) as u32,
+        );
+    }
+}
+
+/// The panel's height for `rows` sessions.
+///
+/// The window hugs the card: one row each, capped where the list starts to scroll,
+/// and never less than the empty state. Sizes are logical pixels, the same unit the
+/// configured window uses, so a scaled display keeps the proportions.
+fn overlay_height(rows: usize) -> f64 {
+    const CHROME: f64 = 104.0;
+    const ROW: f64 = 34.0;
+    const LIST_MAX: f64 = 264.0;
+    const EMPTY: f64 = 96.0;
+    /// The card's shadow needs room, and it falls downwards: the band is 36 above
+    /// and 76 below in the stylesheet's margins, 56 beside. A shadow wider than its
+    /// band is clipped by the window edge and draws a hard edge.
+    const BAND_TOP: f64 = 36.0;
+    const BAND_BOTTOM: f64 = 76.0;
+    let list = if rows == 0 {
+        EMPTY
+    } else {
+        (rows as f64 * ROW).min(LIST_MAX)
+    };
+    CHROME + list + BAND_TOP + BAND_BOTTOM
+}
+
 /// Show the panel on the display the pointer is on, with the list it must draw.
 fn show_quick_switch(app: &AppHandle) {
     let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
@@ -1848,6 +1907,8 @@ fn show_quick_switch(app: &AppHandle) {
     let Ok(payload) = with_app(&app.state::<AppState>(), |app| Ok(overlay_payload(app))) else {
         return;
     };
+    let rows = payload.entries.len();
+    let _ = window.set_size(tauri::LogicalSize::new(PANEL_WIDTH, overlay_height(rows)));
     let _ = window.emit("overlay:open", payload);
     if let Ok(position) = app.cursor_position()
         && let Ok(Some(monitor)) = app.monitor_from_point(position.x, position.y)
@@ -1982,6 +2043,7 @@ fn main() {
             // one: a webview built at runtime fails on WebView2 with 0x8007139F
             // whenever its browser parameters differ from the window already open.
             if let Some(overlay) = app.get_webview_window(OVERLAY_WINDOW) {
+                strip_window_frame(&overlay);
                 let gate = Arc::new(Mutex::new(BlurGate::default()));
                 let hide_on_blur = overlay.clone();
                 overlay.clone().on_window_event(move |event| {
@@ -3023,6 +3085,22 @@ mod tests {
         assert!(!view.hotkey_enabled);
         assert_eq!(view.hotkey, "Ctrl+Alt+K");
         assert_eq!(view.hotkey_status, "disabled");
+    }
+
+    #[test]
+    fn the_panel_is_exactly_as_tall_as_its_rows() {
+        // The band around the card is the shadow's room: 36 above, 76 below, and
+        // 56 beside, which is what the widest layer needs to fade out fully.
+        assert_eq!(
+            overlay_height(0),
+            312.0,
+            "the empty state still has a height"
+        );
+        assert_eq!(overlay_height(4), 352.0);
+        assert!(overlay_height(5) > overlay_height(4));
+        // The list scrolls at 264, so the window stops growing there.
+        assert_eq!(overlay_height(8), overlay_height(9));
+        assert_eq!(overlay_height(9), 480.0);
     }
 
     #[test]

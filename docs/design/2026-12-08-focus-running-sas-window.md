@@ -66,6 +66,10 @@
 - 热键按下时 Rust 先 `emit` 一份精简列表（`id`、`name`、`encoding`、`startedAt`、`errors`），再 `show` + 定位。浮层首帧就有数据，不多一次 `invoke('view')` 往返。
 - 位置：光标所在显示器的中央。你把 SAS 放在第二块屏时，浮层不该跑到主屏。
 - 失焦即隐藏；`Esc` 永远关闭（不做「先清空搜索」这种第二语义）。
+- **面板是不透明的**。第一版用了半透明 + `backdrop-filter`，真机上项目名和背后的文档互相干扰；根本原因是 `backdrop-filter` 只模糊页面内容，永远看不到透明窗口后面的桌面，CSS 里无解。要真正模糊桌面只能用 DWM 的 Mica/亚克力（Win11 22H2+，Win10 回退），留作以后单独的开关，不做默认。
+- 浮起来的语言因此全部落在「不透明卡片」上：重投影 + 面板四周 8px 透明安全边（否则投影被窗口边缘裁断）+ 1px 描边。
+- **窗口自己的框也要抹掉**。Windows 11 会给每个顶层窗口加圆角和一个 1px 边框色；我们的窗口是透明、无装饰的，于是只剩这两样可见，看上去就是"卡片外面又套了一层容器"。`main.rs` 的 `strip_window_frame` 通过 `DwmSetWindowAttribute` 把 `DWMWA_WINDOW_CORNER_PREFERENCE` 设为 `DWMWCP_DONOTROUND`、`DWMWA_BORDER_COLOR` 设为 `DWMWA_COLOR_NONE`，屏幕上的边只剩卡片自己那条 1px 描边。
+- 选中行借鉴 QcClip：**整行一圈 1.5px 内描边 + 淡底色**，不用 `border`（会让行高跳变），也不再加左侧竖条（同一件事双标）。搜索框同时去掉整圈焦点环、改成底部品牌色细线，屏幕上始终只有一个「被框住」的东西。
 
 ### 5 热键用裸 `RegisterHotKey`
 

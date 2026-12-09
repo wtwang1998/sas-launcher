@@ -68,6 +68,20 @@ it('opens the selected session and closes the panel', async () => {
   expect(backend.calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1)
 })
 
+it('closes_when_the_click_lands_outside_the_card', async () => {
+  const user = userEvent.setup()
+  const { backend, container } = panel()
+
+  // The shadow needs a transparent band around the card; a click there must close
+  // the panel like a click anywhere outside a floating panel would.
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+  expect(backdrop).not.toBeNull()
+  await user.click(backdrop as Element)
+
+  expect(backend.calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1)
+  expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toHaveLength(0)
+})
+
 it('closes_on_escape', async () => {
   const user = userEvent.setup()
   const { backend } = panel()
