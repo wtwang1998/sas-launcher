@@ -3,7 +3,7 @@
 > Summary: one hotkey opens a syllable-prefix switcher; activation restores the window, then verifies the foreground and flashes the taskbar instead of fighting for it. The launcher window never comes forward.
 
 **日期**：2026-12-08
-**状态**：已实现，真机验收未完成
+**状态**：已实现，真机验收进行中
 
 ## 目标
 
@@ -165,6 +165,18 @@
 5. **契约**：`focus_session` 的命令名与参数键。
 
 真实窗口的恢复、浮层的真人操作、以及「按一次热键真的落在那个窗口」——**绿灯命令不等于做完**，要按下面的清单在真机上走一遍，并在 PR 里报告跑了什么。
+
+## 真机验收记录（2026-12-09）
+
+在开发机构建上跑过一遍，`Ctrl+Alt+S` 之后面板按预期出现，内容是真实数据：
+
+- 面板列出了四个运行中的会话，行内是项目名 + 编码 chip + 已运行时长 + 序号，底部是「↑↓ 选择 · Enter 切换 · Esc 关闭」；
+- 面板用中文渲染（跟随主窗口的语言），圆角外是透出的桌面，没有白角；
+- 面板出现在光标所在的显示器上，主启动器窗口没有被带到前台。
+
+**还没验到的三条**（需要人手按键，agent 的输入注入被桌面上限拒绝）：输入拼音过滤、`Enter` 切换并关面板、`Esc` 关闭；以及第 5、6 条（焦点不被抢 / 会话退出后的 `windowGone`）。
+
+第一次跑还暴露出两个只有真机才会显形的问题，都已修复：`Overlay` 没有挂 `I18nProvider`（面板整块空白，测试因为自带 Provider 而全绿），以及在 `setup` 里用 `WebviewWindowBuilder` 建第二个 webview 会把整个应用拖垮。
 
 ## 真机走查清单
 
