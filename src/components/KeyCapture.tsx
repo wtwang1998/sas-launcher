@@ -1,12 +1,14 @@
-import { RotateCcw } from 'lucide-react'
+import { Pencil, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n/provider'
 import { acceleratorFrom } from '../lib/hotkey'
 
-/** contract: One shortcut's chord control. The chord itself is the button: a
- * press there starts recording, the next combination is saved at once, Escape
- * leaves it alone. Type-it-in stays available for a keyboard a capture cannot
- * serve, and the reset arrow goes back to the built-in default. */
+type Mode = 'idle' | 'recording' | 'typing'
+
+/** contract: One shortcut's chord control, shaped like a keycap. Pressing it
+ * records the next combination: the chord is saved at once and Escape leaves it
+ * alone. The pencil turns the same slot into a field for a chord a key capture
+ * cannot serve, and the arrow goes back to the built-in default. */
 export function KeyCapture({
   accelerator,
   busy,
@@ -19,46 +21,75 @@ export function KeyCapture({
   onReset: () => void
 }) {
   const t = useT()
-  const [recording, setRecording] = useState(false)
-  const [typing, setTyping] = useState(false)
+  const [mode, setMode] = useState<Mode>('idle')
   const [draft, setDraft] = useState(accelerator)
   const chord = useRef<HTMLButtonElement>(null)
+  const field = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     setDraft(accelerator)
   }, [accelerator])
 
   useEffect(() => {
-    if (recording) chord.current?.focus()
-  }, [recording])
+    if (mode === 'recording') chord.current?.focus()
+    if (mode === 'typing') field.current?.focus()
+  }, [mode])
 
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    if (!recording) return
+    if (mode !== 'recording') return
     event.preventDefault()
     if (event.key === 'Escape') {
-      setRecording(false)
+      setMode('idle')
       return
     }
     const captured = acceleratorFrom(event.nativeEvent)
     if (!captured) return
-    setRecording(false)
+    setMode('idle')
     onRecord(captured)
   }
 
   return (
     <div className="hotkey-capture">
       <div className="hotkey-line">
-        <button
-          ref={chord}
-          type="button"
-          className="hotkey-chord"
-          aria-pressed={recording}
-          disabled={busy}
-          onClick={() => setRecording(true)}
-          onKeyDown={onKeyDown}
-        >
-          {recording ? t('settings.hotkeyPress') : accelerator}
-        </button>
+        {mode === 'typing' ? (
+          <input
+            ref={field}
+            type="text"
+            className="hotkey-text"
+            aria-label={t('settings.hotkey')}
+            value={draft}
+            disabled={busy}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setDraft(accelerator)
+                setMode('idle')
+              }
+              if (event.key === 'Enter' && draft.trim()) {
+                // The backend validates: one place decides what a chord may be.
+                onRecord(draft.trim())
+                setMode('idle')
+              }
+            }}
+            onBlur={() => {
+              // A refused chord must never be saved by simply clicking away.
+              setDraft(accelerator)
+              setMode('idle')
+            }}
+          />
+        ) : (
+          <button
+            ref={chord}
+            type="button"
+            className="hotkey-chord"
+            aria-pressed={mode === 'recording'}
+            disabled={busy}
+            onClick={() => setMode('recording')}
+            onKeyDown={onKeyDown}
+          >
+            {mode === 'recording' ? t('settings.hotkeyPress') : accelerator}
+          </button>
+        )}
         <button
           type="button"
           className="icon-button"
@@ -71,35 +102,18 @@ export function KeyCapture({
         </button>
         <button
           type="button"
-          className="button small"
-          aria-expanded={typing}
-          disabled={busy}
-          onClick={() => setTyping((open) => !open)}
+          className="icon-button"
+          aria-label={t('settings.hotkeyManual')}
+          title={t('settings.hotkeyManual')}
+          disabled={busy || mode === 'recording'}
+          onClick={() => {
+            setDraft(accelerator)
+            setMode('typing')
+          }}
         >
-          {t('settings.hotkeyManual')}
+          <Pencil size={15} aria-hidden="true" />
         </button>
       </div>
-      {typing && (
-        <input
-          type="text"
-          className="hotkey-text"
-          aria-label={t('settings.hotkey')}
-          placeholder={t('settings.hotkeyManual')}
-          value={draft}
-          disabled={busy}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              setTyping(false)
-              setDraft(accelerator)
-            }
-            if (event.key === 'Enter' && draft.trim()) {
-              // The backend validates: one place decides what a chord may be.
-              onRecord(draft.trim())
-            }
-          }}
-        />
-      )}
     </div>
   )
 }

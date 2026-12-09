@@ -2843,30 +2843,60 @@ body[data-view="overlay"] #root {
   gap: 8px;
 }
 
-.hotkey-record {
-  padding: 6px 10px;
-  border: 1px solid light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%));
+.hotkey-chord {
+  /* It is a key, not a menu item: an app-styled keycap instead of the browser's
+     default button, which is what made the chord look foreign next to the rows. */
+  appearance: none;
+  flex: 1 1 260px;
+  max-width: 320px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
-  background: var(--paper-soft);
+  background: var(--paper);
   color: var(--text);
+  font: inherit;
   font-size: var(--fs-entry);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-align: center;
+  box-shadow: 0 1px 0 light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 6%)) inset;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
 }
 
-.hotkey-record[aria-pressed="true"] {
-  border-color: var(--accent-border);
+.hotkey-chord:hover:not(:disabled) {
+  background: var(--accent-wash);
+}
+
+.hotkey-chord[aria-pressed="true"] {
+  border-color: var(--accent-line);
   background: var(--accent-pale);
   color: var(--accent);
 }
 
+.hotkey-chord:disabled,
+.hotkey-text:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .hotkey-text {
-  flex: 1;
-  min-width: 120px;
-  padding: 6px 9px;
-  border: 1px solid light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%));
+  /* Same slot as the keycap, so switching between them never moves the row. */
+  flex: 1 1 260px;
+  max-width: 320px;
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid var(--accent-line);
   border-radius: 8px;
   background: var(--paper);
   color: var(--text);
+  font: inherit;
   font-size: var(--fs-entry);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .hotkey-state {
