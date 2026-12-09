@@ -209,8 +209,6 @@ export const messages = {
 
   'project.collapseNamed': 'Collapse {name}',
 
-  'project.editNamed': 'Edit {name}',
-
   'project.focusWindow': 'Focus window',
 
   'project.selectNamed': 'Select project {name}',

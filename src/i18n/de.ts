@@ -216,8 +216,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.collapseNamed': '{name} zuklappen',
 
-  'project.editNamed': '{name} bearbeiten',
-
   'project.focusWindow': 'Fenster holen',
 
   'project.selectNamed': 'Projekt {name} auswählen',

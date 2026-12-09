@@ -210,8 +210,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.collapseNamed': '{name} 접기',
 
-  'project.editNamed': '{name} 편집',
-
   'project.focusWindow': '창으로 이동',
 
   'project.selectNamed': '프로젝트 {name} 선택',
