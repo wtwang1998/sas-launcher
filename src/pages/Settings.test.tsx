@@ -434,6 +434,22 @@ it('a_shortcut_has_its_own_switch_and_chord_row', async () => {
   ])
 })
 
+it('keeps_each_shortcut_on_a_single_row', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView())
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+
+  // A growing list stays readable only if a shortcut never takes two rows: the
+  // chord group and its switch share the row the label sits on.
+  const rows = document.querySelectorAll('.shortcut-row')
+  expect(rows).toHaveLength(1)
+  const row = rows[0]
+  expect(row.querySelector('.setting-control .hotkey-capture')).not.toBeNull()
+  expect(row.querySelector('.setting-control .switch')).not.toBeNull()
+  expect(row.querySelector('.setting-label')).not.toBeNull()
+})
+
 it('a_chord_another_program_owns_becomes_a_toast_and_is_not_saved', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView(), {

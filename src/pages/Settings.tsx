@@ -283,31 +283,27 @@ export function Settings({
       <section className="settings-group panel" aria-labelledby={`${id}-shortcuts`}>
         <h2 id={`${id}-shortcuts`}>{t('settings.hotkeyGroup')}</h2>
         {view.shortcuts.map((shortcut) => (
-          <div key={shortcut.id}>
-            <div className="setting-row">
-              <span className="setting-label">
-                <span id={`${id}-${shortcut.id}`}>{t('settings.hotkey')}</span>
-                <span className="setting-state">{t('settings.hotkeyHint')}</span>
-              </span>
-              <div className="setting-control">
-                <Switch
-                  labelledBy={`${id}-${shortcut.id}`}
-                  checked={shortcut.enabled}
-                  disabled={busy}
-                  onChange={(enabled) => onShortcutEnabled(shortcut.id, enabled)}
-                />
-              </div>
-            </div>
-            {shortcut.enabled && (
-              <div className="setting-row hotkey-setting">
+          <div className="setting-row shortcut-row" key={shortcut.id}>
+            <span className="setting-label">
+              <span id={`${id}-${shortcut.id}`}>{t('settings.hotkey')}</span>
+              <span className="setting-state">{t('settings.hotkeyHint')}</span>
+            </span>
+            <div className="setting-control shortcut-control">
+              {shortcut.enabled && (
                 <KeyCapture
                   accelerator={shortcut.accelerator}
                   busy={busy}
                   onRecord={(chord) => onShortcut(shortcut.id, chord)}
                   onReset={() => onShortcut(shortcut.id, null)}
                 />
-              </div>
-            )}
+              )}
+              <Switch
+                labelledBy={`${id}-${shortcut.id}`}
+                checked={shortcut.enabled}
+                disabled={busy}
+                onChange={(enabled) => onShortcutEnabled(shortcut.id, enabled)}
+              />
+            </div>
           </div>
         ))}
       </section>

@@ -2832,9 +2832,18 @@ body[data-view="overlay"] #root {
    keyboard-only user and a screen reader both have a way in. */
 .hotkey-capture {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
+  align-items: center;
+  min-width: 0;
+}
+
+/* One row per shortcut: the chord group sits left of the switch, so a growing
+   list keeps its switches in one column. */
+.shortcut-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
 }
 
 .hotkey-line {
@@ -2847,8 +2856,9 @@ body[data-view="overlay"] #root {
   /* It is a key, not a menu item: an app-styled keycap instead of the browser's
      default button, which is what made the chord look foreign next to the rows. */
   appearance: none;
-  flex: 1 1 260px;
-  max-width: 320px;
+  flex: 0 1 auto;
+  min-width: 132px;
+  max-width: 240px;
   min-height: 32px;
   padding: 5px 11px;
   border: 1px solid var(--line-strong);
@@ -2885,8 +2895,9 @@ body[data-view="overlay"] #root {
 
 .hotkey-text {
   /* Same slot as the keycap, so switching between them never moves the row. */
-  flex: 1 1 260px;
-  max-width: 320px;
+  flex: 0 1 auto;
+  min-width: 132px;
+  max-width: 240px;
   min-height: 32px;
   padding: 5px 11px;
   border: 1px solid var(--accent-line);
