@@ -969,6 +969,14 @@ details[open] .disclosure {
   pointer-events: auto;
   animation: toast-in var(--motion-base) var(--motion-ease);
 }
+.toast.error {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.toast.error .toast-icon {
+  color: var(--danger-text);
+}
 .toast-icon {
   color: var(--ok-text);
   flex-shrink: 0;

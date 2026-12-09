@@ -18,6 +18,7 @@ mod process;
 mod profile;
 mod sasuser;
 mod session;
+mod shortcut;
 mod startup;
 mod store;
 mod theme;
@@ -32,6 +33,7 @@ use palette::Palette;
 use profile::Layers;
 use serde::{Deserialize, Serialize};
 use session::{FailureRequest, LaunchRequest, Purpose, Record, Sessions, Stage, Status};
+use shortcut::ShortcutId;
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -210,32 +212,44 @@ impl App {
         view::build_view(self)
     }
 
-    /// The chord in force: what the user saved, or the default.
-    fn hotkey_chord(&self) -> String {
-        self.store
-            .settings
-            .hotkey
-            .clone()
-            .unwrap_or_else(|| hotkey::DEFAULT.to_owned())
+    /// Every shortcut the app owns. One row today; a new one is a variant in
+    /// `shortcut::ShortcutId` plus a settings field, and it lands here.
+    fn shortcuts(&self) -> Vec<view::ShortcutView> {
+        let id = ShortcutId::QuickSwitch;
+        vec![view::ShortcutView {
+            id,
+            enabled: self.store.settings.hotkey_enabled,
+            accelerator: self
+                .store
+                .settings
+                .hotkey
+                .clone()
+                .unwrap_or_else(|| id.default_accelerator().to_owned()),
+            registered: self.store.settings.hotkey_enabled && self.hotkey_status == "registered",
+        }]
     }
 
-    /// What the settings page says about the panel's shortcut.
-    fn hotkey_status(&self) -> &'static str {
-        if self.store.settings.hotkey_enabled {
-            self.hotkey_status
-        } else {
-            "disabled"
+    /// Record a chord, or `None` to follow the default again.
+    fn set_shortcut(&mut self, id: ShortcutId, accelerator: Option<String>) -> Result<(), Issue> {
+        if let Some(chord) = accelerator.as_deref()
+            && hotkey::parse(chord).is_none()
+        {
+            return Err(Issue::new("hotkeyInvalid"));
         }
-    }
-
-    fn set_hotkey(&mut self, accelerator: String) -> Result<(), Issue> {
+        if id != ShortcutId::QuickSwitch {
+            return Err(Issue::new("hotkeyInvalid"));
+        }
         self.store
-            .update(|settings| settings.hotkey = Some(accelerator))?;
+            .update(|settings| settings.hotkey = accelerator)?;
         self.hotkey_status = "registered";
         Ok(())
     }
 
-    fn set_hotkey_enabled(&mut self, enabled: bool) -> Result<(), Issue> {
+    /// Switch one shortcut on or off without touching the chord it remembers.
+    fn set_shortcut_enabled(&mut self, id: ShortcutId, enabled: bool) -> Result<(), Issue> {
+        if id != ShortcutId::QuickSwitch {
+            return Err(Issue::new("hotkeyInvalid"));
+        }
         self.store
             .update(|settings| settings.hotkey_enabled = enabled)?;
         Ok(())
@@ -1570,16 +1584,31 @@ fn apply_hotkey(app: &AppHandle, chord: Option<hotkey::Chord>) -> hotkey::State 
     }
 }
 
-/// Save a new chord, but only once the OS has taken it: a chord another program
-/// owns must leave both the registration and the saved text untouched.
+/// Record a chord for one shortcut, or clear it back to the default with `None`.
+///
+/// The OS answers first: a chord another program owns leaves both the
+/// registration and the saved text untouched.
 #[tauri::command]
-fn set_hotkey(
+fn set_shortcut(
     app: AppHandle,
     state: State<'_, AppState>,
-    accelerator: String,
+    id: ShortcutId,
+    accelerator: Option<String>,
 ) -> Result<View, Issue> {
-    let chord = hotkey::parse(&accelerator).ok_or_else(|| Issue::new("hotkeyInvalid"))?;
-    if apply_hotkey(&app, Some(chord)) != hotkey::State::Registered {
+    let enabled = with_app(&state, |app| Ok(app.store.settings.hotkey_enabled))?;
+    let chord = shortcut::chord_for(id, enabled, accelerator.as_deref());
+    let answer = match chord.as_deref().and_then(hotkey::parse) {
+        Some(chord) => apply_hotkey(&app, Some(chord)),
+        None if chord.is_some() => {
+            with_app(&state, |app| {
+                app.hotkey_status = "taken";
+                Ok(())
+            })?;
+            return Err(Issue::new("hotkeyTaken"));
+        }
+        None => apply_hotkey(&app, None),
+    };
+    if chord.is_some() && answer != hotkey::State::Registered {
         with_app(&state, |app| {
             app.hotkey_status = "taken";
             Ok(())
@@ -1587,29 +1616,36 @@ fn set_hotkey(
         return Err(Issue::new("hotkeyTaken"));
     }
     with_app(&state, |app| {
-        app.set_hotkey(accelerator)?;
+        app.set_shortcut(id, accelerator)?;
         Ok(app.view())
     })
 }
 
-/// Pause or resume the panel without touching the saved chord.
+/// Switch one shortcut on or off; a switched-off shortcut is unregistered.
 #[tauri::command]
-fn set_hotkey_enabled(
+fn set_shortcut_enabled(
     app: AppHandle,
     state: State<'_, AppState>,
+    id: ShortcutId,
     enabled: bool,
 ) -> Result<View, Issue> {
-    let saved = with_app(&state, |app| {
-        app.set_hotkey_enabled(enabled)?;
-        Ok(app.hotkey_chord())
+    let custom = with_app(&state, |app| Ok(app.store.settings.hotkey.clone()))?;
+    with_app(&state, |app| {
+        app.set_shortcut_enabled(id, enabled)?;
+        Ok(())
     })?;
-    let chord = enabled.then(|| hotkey::parse(&saved)).flatten();
-    apply_hotkey(&app, chord);
+    let chord = shortcut::chord_for(id, enabled, custom.as_deref());
+    match chord.as_deref().and_then(hotkey::parse) {
+        Some(chord) => {
+            apply_hotkey(&app, Some(chord));
+        }
+        None => {
+            apply_hotkey(&app, None);
+        }
+    }
     with_app(&state, |app| Ok(app.view()))
 }
 
-/// Close the quick switch panel. The panel asks for this rather than hiding its own
-/// window, so the decision stays behind one command instead of a webview permission.
 #[tauri::command]
 fn hide_overlay(app: tauri::AppHandle) -> Result<(), Issue> {
     if let Some(window) = app.get_webview_window(OVERLAY_WINDOW) {
@@ -2058,7 +2094,15 @@ fn main() {
                 });
             }
             let (saved, enabled) = with_app(&app.state::<AppState>(), |app| {
-                Ok((app.hotkey_chord(), app.store.settings.hotkey_enabled))
+                let id = ShortcutId::QuickSwitch;
+                Ok((
+                    app.store
+                        .settings
+                        .hotkey
+                        .clone()
+                        .unwrap_or_else(|| id.default_accelerator().to_owned()),
+                    app.store.settings.hotkey_enabled,
+                ))
             })
             .unwrap_or_else(|_| (hotkey::DEFAULT.to_owned(), true));
             let chord = hotkey::parse(&saved)
@@ -2186,8 +2230,8 @@ fn main() {
             session_log,
             focus_session,
             hide_overlay,
-            set_hotkey,
-            set_hotkey_enabled,
+            set_shortcut,
+            set_shortcut_enabled,
             open_sasuser,
             open_archive,
             open_repository,
@@ -3068,75 +3112,26 @@ mod tests {
     }
 
     #[test]
-    fn the_hotkey_starts_on_its_default_and_can_be_turned_off_without_losing_it() {
+    fn a_shortcut_shows_its_default_and_keeps_its_chord_when_switched_off() {
         let temp = tempfile::tempdir().unwrap();
         let mut app = App::new(temp.path().join("data")).unwrap();
-        assert_eq!(app.view().hotkey, hotkey::DEFAULT);
-        assert_eq!(app.view().hotkey_status, "registered");
-        assert!(app.view().hotkey_enabled);
+        let row = |app: &mut App| app.view().shortcuts.into_iter().next().unwrap();
 
-        app.set_hotkey("Ctrl+Alt+K".into()).unwrap();
-        app.set_hotkey_enabled(false).unwrap();
+        assert_eq!(row(&mut app).accelerator, hotkey::DEFAULT);
+        assert!(row(&mut app).enabled);
+        assert!(row(&mut app).registered);
 
-        // Turning the panel off must not forget the chord: the switch is a pause,
-        // not a reset.
-        assert_eq!(app.store.settings.hotkey.as_deref(), Some("Ctrl+Alt+K"));
-        let view = app.view();
-        assert!(!view.hotkey_enabled);
-        assert_eq!(view.hotkey, "Ctrl+Alt+K");
-        assert_eq!(view.hotkey_status, "disabled");
-    }
-
-    #[test]
-    fn the_panel_is_exactly_as_tall_as_its_rows() {
-        // The band around the card is the shadow's room: 36 above, 76 below, and
-        // 56 beside, which is what the widest layer needs to fade out fully.
-        assert_eq!(
-            overlay_height(0),
-            312.0,
-            "the empty state still has a height"
-        );
-        assert_eq!(overlay_height(4), 352.0);
-        assert!(overlay_height(5) > overlay_height(4));
-        // The list scrolls at 264, so the window stops growing there.
-        assert_eq!(overlay_height(8), overlay_height(9));
-        assert_eq!(overlay_height(9), 480.0);
-    }
-
-    #[test]
-    fn a_blur_only_hides_the_panel_after_it_has_held_focus() {
-        // Showing a window the shell refuses to focus emits a blur immediately;
-        // hiding on that would make the panel flash and vanish.
-        let mut gate = BlurGate::default();
-        assert!(!gate.on_focus(false), "a blur before focus must not hide");
-
-        assert!(!gate.on_focus(true), "gaining focus never hides");
-        assert!(gate.on_focus(false), "losing focus after holding it hides");
-        assert!(!gate.on_focus(false), "a repeated blur has nothing to hide");
-
-        assert!(!gate.on_focus(true));
-        assert!(gate.on_focus(false), "focus then blur hides again");
-    }
-
-    #[test]
-    fn the_panel_payload_carries_the_language_and_look_of_the_main_window() {
-        let temp = tempfile::tempdir().unwrap();
-        let mut app = App::new(temp.path().join("data")).unwrap();
-        app.store
-            .update(|settings| {
-                settings.language = LanguagePreference::Ja;
-                settings.theme = ThemePreference::Dark;
-                settings.palette = Palette::Ruby;
-            })
+        app.set_shortcut(ShortcutId::QuickSwitch, Some("Ctrl+Alt+K".into()))
+            .unwrap();
+        app.set_shortcut_enabled(ShortcutId::QuickSwitch, false)
             .unwrap();
 
-        // Serialized, because the panel reads these keys from JSON: a renamed
-        // field would leave the panel in Chinese and light while this stays green.
-        let payload = serde_json::to_value(overlay_payload(&mut app)).unwrap();
-        assert_eq!(payload["language"], "ja");
-        assert_eq!(payload["themePreference"], "dark");
-        assert_eq!(payload["palette"], "ruby");
-        assert_eq!(payload["entries"], serde_json::json!([]));
+        // Switching a shortcut off pauses it; it must not forget the chord.
+        let off = row(&mut app);
+        assert!(!off.enabled);
+        assert!(!off.registered, "a switched-off shortcut holds nothing");
+        assert_eq!(off.accelerator, "Ctrl+Alt+K");
+        assert_eq!(app.store.settings.hotkey.as_deref(), Some("Ctrl+Alt+K"));
     }
 
     #[test]

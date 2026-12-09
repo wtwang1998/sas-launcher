@@ -96,9 +96,9 @@ export function makeView(patch: Partial<View> = {}): View {
     startMinimized: false,
     autostart: false,
     checkUpdatesOnStart: true,
-    hotkey: 'Ctrl+Shift+S',
-    hotkeyEnabled: true,
-    hotkeyStatus: 'registered',
+    shortcuts: [
+      { id: 'quickSwitch', enabled: true, accelerator: 'Ctrl+Shift+S', registered: true },
+    ],
     ...patch,
   }
 }

@@ -7,7 +7,7 @@ export const TOAST_LIFETIME_MS = 5000
 export const TOAST_LIMIT = 3
 
 /** contract: What the toast is telling the user, which picks its icon and colour. */
-export type ToastTone = 'receipt' | 'info'
+export type ToastTone = 'receipt' | 'info' | 'error'
 
 export type Toast = {
   id: string

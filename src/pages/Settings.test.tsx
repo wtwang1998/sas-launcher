@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { builtIn, makeView } from '../test/fixtures'
@@ -417,16 +417,41 @@ it('names_each_language_in_its_own_words', async () => {
   }
 })
 
-it('turning_the_quick_switch_off_keeps_the_recorded_chord_on_screen', async () => {
+it('a_shortcut_has_its_own_switch_and_chord_row', async () => {
   const user = userEvent.setup()
-  const { backend } = renderApp(makeView({ hotkey: 'Ctrl+Alt+K' }))
+  const { backend } = renderApp(makeView())
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
-  expect(screen.getByRole('textbox', { name: '快捷切换热键' })).toHaveValue('Ctrl+Alt+K')
+
+  // The shortcut lives in its own block, with the switch on the row it belongs to.
+  expect(screen.getByRole('heading', { name: '快捷键' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
 
   await user.click(screen.getByRole('switch', { name: '快捷切换热键' }))
 
-  expect(backend.calls.filter((call) => call.cmd === 'set_hotkey_enabled')).toEqual([
-    { cmd: 'set_hotkey_enabled', args: { enabled: false } },
+  expect(backend.calls.filter((call) => call.cmd === 'set_shortcut_enabled')).toEqual([
+    { cmd: 'set_shortcut_enabled', args: { id: 'quickSwitch', enabled: false } },
   ])
+})
+
+it('a_chord_another_program_owns_becomes_a_toast_and_is_not_saved', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView(), {
+    set_shortcut: () => {
+      throw { code: 'hotkeyTaken' }
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ctrl+Shift+S' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: /请按下快捷键/ }), {
+    key: 'k',
+    ctrlKey: true,
+    altKey: true,
+  })
+
+  expect(await screen.findByText(/已被其他程序占用/)).toBeInTheDocument()
+  // The row keeps the chord it had: a refused chord is not saved.
+  expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
+  expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toHaveLength(1)
 })

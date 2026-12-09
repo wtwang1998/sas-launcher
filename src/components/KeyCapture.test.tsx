@@ -4,72 +4,67 @@ import { expect, it, vi } from 'vitest'
 import { I18nProvider } from '../i18n/provider'
 import { KeyCapture } from './KeyCapture'
 
-function capture(status: 'registered' | 'taken' | 'disabled' = 'registered') {
-  const onCommit = vi.fn()
+function capture() {
+  const onRecord = vi.fn()
+  const onReset = vi.fn()
   render(
     <I18nProvider language="zh-Hans">
-      <KeyCapture value="Ctrl+Alt+S" status={status} busy={false} onCommit={onCommit} />
+      <KeyCapture accelerator="Ctrl+Shift+S" busy={false} onRecord={onRecord} onReset={onReset} />
     </I18nProvider>,
   )
-  return onCommit
+  return { onRecord, onReset }
 }
 
-it('records_a_chord_by_pressing_it', () => {
-  const onCommit = capture()
+it('records_a_chord_by_pressing_it_on_the_chord_itself', () => {
+  const { onRecord } = capture()
 
-  fireEvent.click(screen.getByRole('button', { name: '录制' }))
-  fireEvent.keyDown(screen.getByRole('button', { name: /按下新的组合键/ }), {
+  fireEvent.click(screen.getByRole('button', { name: 'Ctrl+Shift+S' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: /请按下快捷键/ }), {
     key: 'k',
     ctrlKey: true,
     altKey: true,
   })
 
-  expect(onCommit).toHaveBeenCalledWith('Ctrl+Alt+K')
+  expect(onRecord).toHaveBeenCalledWith('Ctrl+Alt+K')
 })
 
-it('cancels_with_escape_without_committing', () => {
-  const onCommit = capture()
+it('cancels_with_escape_without_saving', () => {
+  const { onRecord } = capture()
 
-  fireEvent.click(screen.getByRole('button', { name: '录制' }))
-  fireEvent.keyDown(screen.getByRole('button', { name: /按下新的组合键/ }), { key: 'Escape' })
+  fireEvent.click(screen.getByRole('button', { name: 'Ctrl+Shift+S' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: /请按下快捷键/ }), { key: 'Escape' })
 
-  expect(onCommit).not.toHaveBeenCalled()
-  expect(screen.getByRole('button', { name: '录制' })).toBeInTheDocument()
+  expect(onRecord).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
 })
 
-it('ignores_a_bare_key_and_stays_in_recording', () => {
-  const onCommit = capture()
+it('ignores_a_press_that_could_not_be_a_shortcut_and_keeps_recording', () => {
+  const { onRecord } = capture()
 
-  fireEvent.click(screen.getByRole('button', { name: '录制' }))
-  fireEvent.keyDown(screen.getByRole('button', { name: /按下新的组合键/ }), { key: 'k' })
+  fireEvent.click(screen.getByRole('button', { name: 'Ctrl+Shift+S' }))
+  fireEvent.keyDown(screen.getByRole('button', { name: /请按下快捷键/ }), { key: 'k' })
 
-  expect(onCommit).not.toHaveBeenCalled()
-  expect(screen.getByRole('button', { name: /按下新的组合键/ })).toBeInTheDocument()
+  expect(onRecord).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: /请按下快捷键/ })).toBeInTheDocument()
 })
 
-it('accepts_a_typed_accelerator_and_refuses_an_impossible_one', async () => {
+it('resets_to_the_default_shortcut', async () => {
   const user = userEvent.setup()
-  const onCommit = capture()
-  const field = screen.getByLabelText('快捷切换热键')
+  const { onReset } = capture()
 
-  await user.clear(field)
-  await user.type(field, 'K')
-  await user.click(screen.getByRole('button', { name: '保存' }))
-  expect(onCommit).not.toHaveBeenCalled()
-  expect(screen.getByRole('status')).toHaveTextContent('组合无效')
+  await user.click(screen.getByRole('button', { name: '恢复默认快捷键' }))
 
-  await user.clear(field)
-  await user.type(field, 'Ctrl+Alt+F2')
-  await user.click(screen.getByRole('button', { name: '保存' }))
-  expect(onCommit).toHaveBeenCalledWith('Ctrl+Alt+F2')
+  expect(onReset).toHaveBeenCalledTimes(1)
 })
 
-it('says_when_the_chord_is_taken_or_the_panel_is_off', () => {
-  capture('taken')
-  expect(screen.getByRole('status')).toHaveTextContent('已被其他程序占用')
-})
+it('accepts_a_typed_chord_through_the_manual_entry', async () => {
+  const user = userEvent.setup()
+  const { onRecord } = capture()
 
-it('says_when_the_panel_is_off', () => {
-  capture('disabled')
-  expect(screen.getByText(/已关闭/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '手动输入' }))
+  const field = screen.getByRole('textbox', { name: '快捷切换热键' })
+  await user.clear(field)
+  await user.type(field, 'Ctrl+Alt+F2{Enter}')
+
+  expect(onRecord).toHaveBeenCalledWith('Ctrl+Alt+F2')
 })

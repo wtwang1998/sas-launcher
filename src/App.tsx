@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
+  type ShortcutId,
   type ConfigBase,
   type Issue,
   type Language,
@@ -729,6 +730,26 @@ export function App() {
     void api.focusSession(id).catch(report)
   }
 
+  // A refused chord reports where the control is: a toast, because a page banner
+  // would shift the settings page for something the row already explains.
+  function shortcutFailure(failure: unknown) {
+    const code =
+      failure && typeof failure === 'object' && 'code' in failure ? String(failure.code) : ''
+    showToast(
+      code === 'hotkeyTaken' ? 'settings.hotkeyTaken' : 'settings.hotkeyInvalid',
+      undefined,
+      'error',
+    )
+  }
+
+  function setShortcut(id: ShortcutId, accelerator: string | null) {
+    void api.setShortcut(id, accelerator).then(setView, shortcutFailure)
+  }
+
+  function setShortcutEnabled(id: ShortcutId, enabled: boolean) {
+    void api.setShortcutEnabled(id, enabled).then(setView, shortcutFailure)
+  }
+
   function openArchive() {
     void api.openArchive().catch(report)
   }
@@ -909,12 +930,8 @@ export function App() {
                   onCheckUpdatesOnStart={(enabled) =>
                     void mutate(() => api.setCheckUpdatesOnStart(enabled), undefined, 'updates')
                   }
-                  onHotkey={(accelerator) =>
-                    void mutate(() => api.setHotkey(accelerator), undefined, 'interface')
-                  }
-                  onHotkeyEnabled={(enabled) =>
-                    void mutate(() => api.setHotkeyEnabled(enabled), undefined, 'interface')
-                  }
+                  onShortcut={setShortcut}
+                  onShortcutEnabled={setShortcutEnabled}
                 />
               )}
 

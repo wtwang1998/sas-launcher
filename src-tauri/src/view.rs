@@ -8,6 +8,7 @@ use crate::{
     palette::Palette,
     profile::Layers,
     session::{Purpose, Record, Stage, Status},
+    shortcut::ShortcutId,
     store::{ConfigBase, ConfigRef, ProfileOrigin, Project, UserConfig},
     theme::ThemePreference,
     zoom::Zoom,
@@ -168,6 +169,18 @@ pub struct SessionView {
     pub failure: Option<FailureNote>,
 }
 
+/// One row of the shortcut block: its own switch, the chord it shows, and whether
+/// the OS actually holds it right now.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutView {
+    pub id: ShortcutId,
+    pub enabled: bool,
+    /// The chord the field shows: the recorded one, or the default.
+    pub accelerator: String,
+    pub registered: bool,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct View {
@@ -186,11 +199,8 @@ pub struct View {
     pub palette: Palette,
     pub zoom: Zoom,
     pub close_to_tray: bool,
-    /// The panel's chord in force, and whether the OS took it.
-    pub hotkey: String,
-    pub hotkey_enabled: bool,
-    /// `registered`, `taken` or `disabled`.
-    pub hotkey_status: &'static str,
+    /// Every shortcut the app owns; each carries its own switch.
+    pub shortcuts: Vec<ShortcutView>,
     /// This launcher's own version, shown under the app name.
     pub version: String,
     /// The commit this build came from, `-dirty` when the tree was modified.
@@ -243,9 +253,7 @@ pub fn build_view(app: &App) -> View {
         palette: app.store.settings.palette,
         zoom: app.store.settings.zoom,
         close_to_tray: app.store.settings.close_to_tray,
-        hotkey: app.hotkey_chord(),
-        hotkey_enabled: app.store.settings.hotkey_enabled,
-        hotkey_status: app.hotkey_status(),
+        shortcuts: app.shortcuts(),
         version: env!("CARGO_PKG_VERSION").into(),
         commit: env!("SAS_LAUNCHER_COMMIT").into(),
         start_minimized: app.store.settings.start_minimized,

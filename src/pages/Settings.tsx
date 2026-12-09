@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import type { PaletteId, Preference, ThemePreference, View, Zoom } from '../api'
+import type { PaletteId, Preference, ShortcutId, ThemePreference, View, Zoom } from '../api'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
 import { PalettePicker } from '../components/PalettePicker'
@@ -27,8 +27,8 @@ export type SettingsProps = {
   onStartMinimized: (enabled: boolean) => void
   onCloseToTray: (enabled: boolean) => void
   onCheckUpdatesOnStart: (enabled: boolean) => void
-  onHotkey: (accelerator: string) => void
-  onHotkeyEnabled: (enabled: boolean) => void
+  onShortcut: (id: ShortcutId, accelerator: string | null) => void
+  onShortcutEnabled: (id: ShortcutId, enabled: boolean) => void
 }
 
 export function Settings({
@@ -47,8 +47,8 @@ export function Settings({
   onStartMinimized,
   onCloseToTray,
   onCheckUpdatesOnStart,
-  onHotkey,
-  onHotkeyEnabled,
+  onShortcut,
+  onShortcutEnabled,
 }: SettingsProps) {
   const { language, t } = useI18n()
   const id = useId()
@@ -261,30 +261,6 @@ export function Settings({
         )}
         <div className="setting-row">
           <span className="setting-label">
-            <span id={`${id}-hotkey`}>{t('settings.hotkey')}</span>
-            <span className="setting-state">{t('settings.hotkeyHint')}</span>
-          </span>
-          <div className="setting-control">
-            <Switch
-              labelledBy={`${id}-hotkey`}
-              checked={view.hotkeyEnabled}
-              disabled={busy}
-              onChange={onHotkeyEnabled}
-            />
-          </div>
-        </div>
-        {view.hotkeyEnabled && (
-          <div className="setting-row hotkey-setting">
-            <KeyCapture
-              value={view.hotkey}
-              status={view.hotkeyStatus}
-              busy={busy}
-              onCommit={onHotkey}
-            />
-          </div>
-        )}
-        <div className="setting-row">
-          <span className="setting-label">
             <span id={`${id}-close-to-tray`}>{t('settings.closeToTray')}</span>
             <span className="setting-state">{t('settings.closeToTrayHint')}</span>
           </span>
@@ -302,6 +278,38 @@ export function Settings({
             <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
           ) : null}
         </NoticeArea>
+      </section>
+
+      <section className="settings-group panel" aria-labelledby={`${id}-shortcuts`}>
+        <h2 id={`${id}-shortcuts`}>{t('settings.hotkeyGroup')}</h2>
+        {view.shortcuts.map((shortcut) => (
+          <div key={shortcut.id}>
+            <div className="setting-row">
+              <span className="setting-label">
+                <span id={`${id}-${shortcut.id}`}>{t('settings.hotkey')}</span>
+                <span className="setting-state">{t('settings.hotkeyHint')}</span>
+              </span>
+              <div className="setting-control">
+                <Switch
+                  labelledBy={`${id}-${shortcut.id}`}
+                  checked={shortcut.enabled}
+                  disabled={busy}
+                  onChange={(enabled) => onShortcutEnabled(shortcut.id, enabled)}
+                />
+              </div>
+            </div>
+            {shortcut.enabled && (
+              <div className="setting-row hotkey-setting">
+                <KeyCapture
+                  accelerator={shortcut.accelerator}
+                  busy={busy}
+                  onRecord={(chord) => onShortcut(shortcut.id, chord)}
+                  onReset={() => onShortcut(shortcut.id, null)}
+                />
+              </div>
+            )}
+          </div>
+        ))}
       </section>
 
       <section className="settings-group panel" aria-labelledby={`${id}-updates`}>
