@@ -2679,9 +2679,11 @@ details[open] .disclosure {
 
 /* The quick switch panel: its own window, so it carries no page chrome and the
    row height is tuned for a keyboard list rather than a reading surface. */
+html[data-view="overlay"],
 body[data-view="overlay"] {
   background: transparent;
 }
+
 
 body[data-view="overlay"] #root {
   padding: 0;
@@ -2708,7 +2710,7 @@ body[data-view="overlay"] #root {
   font-size: var(--fs-card);
 }
 
-.quick-switch-search:focus-visible {
+.quick-switch-search:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -2725,13 +2727,23 @@ body[data-view="overlay"] #root {
 }
 
 .quick-switch-row {
+  /* A reset, not a style: an unstyled button keeps the browser's border, inset
+     padding and content-sized width, which turned every row into a small card
+     of its own and pushed the long names past the window edge. */
+  appearance: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   color: var(--text);
+  font: inherit;
   font-size: var(--fs-entry);
+  text-align: left;
   cursor: default;
 }
 
@@ -2740,15 +2752,9 @@ body[data-view="overlay"] #root {
   box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
-.quick-switch-digit {
-  min-width: 14px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-label);
-}
-
 .quick-switch-name {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2759,14 +2765,6 @@ body[data-view="overlay"] #root {
   background: var(--accent-wash);
   color: var(--accent);
   font-weight: 650;
-}
-
-.quick-switch-error {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--muted);
-  font-size: var(--fs-label);
 }
 
 .quick-switch-age {

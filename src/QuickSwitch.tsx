@@ -1,4 +1,3 @@
-import { CircleAlert } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import type { OverlayEntry } from './api'
@@ -119,11 +118,6 @@ export function QuickSwitch({
     }
     if (event.key === 'Escape') {
       void api.hideOverlay()
-      return
-    }
-    if (query === '' && /^[1-9]$/.test(event.key)) {
-      const target = ranked[Number(event.key) - 1]
-      if (target) open(target.entry.id)
     }
   }
 
@@ -156,15 +150,7 @@ export function QuickSwitch({
               className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
               onClick={() => open(entry.id)}
             >
-              <span className="quick-switch-digit">{index + 1}</span>
               <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
-              {entry.encoding && <span className="chip chip-name">{entry.encoding}</span>}
-              {entry.errors > 0 && (
-                <span className="quick-switch-error">
-                  <CircleAlert size={13} aria-hidden="true" />
-                  {entry.errors}
-                </span>
-              )}
               <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
             </button>
           </li>

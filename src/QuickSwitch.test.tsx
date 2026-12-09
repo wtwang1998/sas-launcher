@@ -7,8 +7,8 @@ import { makeView } from './test/fixtures'
 import { installBackend } from './test/harness'
 
 const entries: OverlayEntry[] = [
-  { id: 'b', name: '临床数据清洗', encoding: 'UTF-8', startedAt: 2_000, errors: 0 },
-  { id: 'a', name: '心血管分析', encoding: 'GBK', startedAt: 1_000, errors: 2 },
+  { id: 'b', name: '临床数据清洗', startedAt: 2_000 },
+  { id: 'a', name: '心血管分析', startedAt: 1_000 },
 ]
 
 const NOW = 92_000
@@ -32,6 +32,18 @@ it('lists_the_running_sessions_newest_first', () => {
   expect(options[1]).toHaveTextContent('心血管分析')
   // The panel says how long each one has run, compact enough to fit the row.
   expect(options[0]).toHaveTextContent('1m')
+})
+
+it('shows_only_the_project_and_its_age', () => {
+  const { container } = panel()
+  const row = container.querySelector('.quick-switch-row')
+
+  // The encoding is in the SAS window title and the error count is the diagnostics
+  // page's job: repeating them here competes with the one thing this list is for.
+  expect(row).toHaveTextContent('临床数据清洗')
+  expect(row).toHaveTextContent('1m')
+  expect(row).not.toHaveTextContent('UTF-8')
+  expect(row?.querySelector('.quick-switch-error')).toBeNull()
 })
 
 it('filters_by_a_syllable_query', async () => {
@@ -77,24 +89,23 @@ it('moves_the_selection_with_the_arrow_keys', async () => {
   ])
 })
 
-it('selects_the_nth_session_with_its_digit', async () => {
+it('treats_a_digit_as_part_of_the_query', async () => {
   const user = userEvent.setup()
-  const { backend } = panel()
+  // Seven rows, so `7` addresses one of them; one name contains a 7. Project
+  // names carry digits (`05 磐升瑞祥`, `V7`, `CD20`), so a digit has to filter:
+  // a press that jumps instead lands on the wrong window, not on no window.
+  const many: OverlayEntry[] = Array.from({ length: 7 }, (_, index) => ({
+    id: `s${index}`,
+    name: index === 5 ? 'V7 项目' : index === 0 ? 'CD20 检测试剂盒' : `项目 ${index}`,
+    startedAt: 1_000 + index,
+  }))
+  const { backend } = panel(many)
 
-  await user.type(screen.getByRole('textbox'), '2')
-
-  expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toEqual([
-    { cmd: 'focus_session', args: { id: 'a' } },
-  ])
-})
-
-it('ignores_a_digit_beyond_the_list', async () => {
-  const user = userEvent.setup()
-  const { backend } = panel()
-
-  await user.type(screen.getByRole('textbox'), '5')
+  await user.type(screen.getByRole('textbox'), '7')
 
   expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toHaveLength(0)
+  await waitFor(() => expect(screen.getAllByRole('button')).toHaveLength(1))
+  expect(screen.getByRole('button')).toHaveTextContent('V7 项目')
 })
 
 it('says_so_when_nothing_is_running', () => {

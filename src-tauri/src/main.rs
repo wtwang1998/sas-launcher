@@ -1783,9 +1783,7 @@ const OVERLAY_WINDOW: &str = "overlay";
 struct OverlayRow {
     id: Uuid,
     name: String,
-    encoding: Option<String>,
     started_at: i64,
-    errors: u32,
 }
 
 /// The panel boots no shell, so it learns the language and look the main window
@@ -1831,9 +1829,7 @@ fn overlay_payload(app: &mut App) -> OverlayPayload {
         .map(|session| OverlayRow {
             id: session.id,
             name: session.name.clone(),
-            encoding: session.chain.encoding.clone(),
             started_at: session.started_at,
-            errors: session.errors,
         })
         .collect();
     OverlayPayload {

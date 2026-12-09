@@ -105,9 +105,7 @@ export type Chain = {
 export type OverlayEntry = {
   id: string
   name: string
-  encoding: string | null
   startedAt: number
-  errors: number
 }
 
 /** contract: One hotkey press: the rows plus the language and look the main window uses. */

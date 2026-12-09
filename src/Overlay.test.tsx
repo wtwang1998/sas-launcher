@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 const payload: OverlayPayload = {
-  entries: [{ id: 'a', name: 'Cardio study', encoding: 'UTF-8', startedAt: 1_000, errors: 0 }],
+  entries: [{ id: 'a', name: 'Cardio study', startedAt: 1_000 }],
   language: 'en',
   themePreference: 'dark',
   palette: 'ruby',
