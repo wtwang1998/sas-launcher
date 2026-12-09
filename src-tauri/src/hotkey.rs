@@ -9,7 +9,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 /// The chord the panel answers to until the settings page says otherwise.
-pub const DEFAULT: &str = "Ctrl+Alt+S";
+pub const DEFAULT: &str = "Ctrl+Shift+S";
 
 /// A registered combination: Windows modifiers plus one virtual key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,7 +53,7 @@ fn virtual_key(name: &str) -> Option<u32> {
     None
 }
 
-/// Parse an accelerator such as `Ctrl+Alt+S`.
+/// Parse an accelerator such as `Ctrl+Shift+S`.
 ///
 /// The refusals are the point: no modifier (a bare key would swallow ordinary
 /// typing), modifiers only, the keys the panel already uses (Escape, Enter, Tab,
@@ -256,9 +256,20 @@ mod tests {
     #[test]
     fn parses_the_default_accelerator() {
         assert_eq!(
-            parse("Ctrl+Alt+S"),
+            parse("Ctrl+Shift+S"),
             Some(Chord {
-                modifiers: MOD_CONTROL | MOD_ALT,
+                modifiers: MOD_CONTROL | MOD_SHIFT,
+                key: u32::from(VK_S),
+            })
+        );
+    }
+
+    #[test]
+    fn the_default_chord_is_the_one_the_panel_registers() {
+        assert_eq!(
+            parse(DEFAULT),
+            Some(Chord {
+                modifiers: MOD_CONTROL | MOD_SHIFT,
                 key: u32::from(VK_S),
             })
         );

@@ -47,6 +47,21 @@ export function QuickSwitch({
   entries: readonly OverlayEntry[]
   now?: number
 }) {
+  const card = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // A press outside the card closes the panel, the way a click anywhere outside a
+    // floating panel does. Listening on the document keeps the band decorative:
+    // a click handler on a plain element is both an a11y finding and the wrong
+    // model, because the band is not a control.
+    const onPress = (event: MouseEvent) => {
+      if (card.current && !card.current.contains(event.target as Node)) {
+        void api.hideOverlay()
+      }
+    }
+    document.addEventListener('mousedown', onPress)
+    return () => document.removeEventListener('mousedown', onPress)
+  }, [])
   const { language, t } = useI18n()
   const [failure, setFailure] = useState<unknown>(null)
   const [query, setQuery] = useState('')
@@ -122,15 +137,9 @@ export function QuickSwitch({
   }
 
   return (
-    <div
-      className="quick-switch-backdrop"
-      onClick={(event) => {
-        // The band around the card carries the shadow; a click there is a click
-        // outside the panel, so it closes instead of doing nothing.
-        if (event.target === event.currentTarget) void api.hideOverlay()
-      }}
-    >
+    <div className="quick-switch-backdrop">
       <div
+        ref={card}
         className="quick-switch"
         role="dialog"
         aria-modal="true"
