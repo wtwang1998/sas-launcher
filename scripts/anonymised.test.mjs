@@ -13,6 +13,15 @@ it('a_name_is_caught_inside_a_longer_phrase', () => {
   expect(windows('甲乙丙丁')).toContain('乙丙')
 })
 
+it('a_name_that_mixes_scripts_stays_one_token', () => {
+  // "IBA" and the Chinese that follows it are one name, not two runs: splitting them would
+  // leave the half that carries the client out of reach of the list.
+  expect(runs('见 XY质子系统 一节')).toEqual(['XY质子系统', '一节'])
+  expect(runs('project 05 setup')).toEqual([])
+  expect(windows('XY质子系统')).toContain('Y质')
+  expect(windows('XY质子系统')).toContain('XY质子系统')
+})
+
 it('the_list_holds_hashes_and_nothing_else', () => {
   const hashes = loadHashes()
   expect(hashes.size).toBeGreaterThan(0)

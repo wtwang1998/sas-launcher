@@ -408,8 +408,8 @@ mod tests {
         }
     }
 
-    /// The GBK bytes of `统计部`, lifted from the EUC-CN session's log.
-    const GBK_TONGJIBU: &[u8] = &[0xcd, 0xb3, 0xbc, 0xc6, 0xb2, 0xbf];
+    /// The GBK bytes of `共享区`, shaped like the directory segment of a real log path.
+    const GBK_DIRECTORY: &[u8] = &[0xb9, 0xb2, 0xcf, 0xed, 0xc7, 0xf8];
     /// `项目`. The second pair, `C4 BF`, is also the valid UTF-8 character
     /// `Ŀ`, which is what broke the first cut of the run detection.
     const GBK_XIANGMU: &[u8] = &[0xcf, 0xee, 0xc4, 0xbf];
@@ -467,12 +467,12 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let log = temp.path().join("sas.log");
         let mut bytes = b"ERROR: ".to_vec();
-        bytes.extend(GBK_TONGJIBU);
+        bytes.extend(GBK_DIRECTORY);
         bytes.extend(b"\r\n");
         fs::write(&log, bytes).unwrap();
 
         let report = read_log(&log, Some("EUC-CN"));
-        assert_eq!(report.entries[0].text, "ERROR: 统计部");
+        assert_eq!(report.entries[0].text, "ERROR: 共享区");
     }
 
     #[test]
@@ -483,13 +483,13 @@ mod tests {
         // CJK path it took from argv in the ANSI code page, not the session
         // encoding.
         let mut bytes = "ERROR: 路径 ".as_bytes().to_vec();
-        bytes.extend(GBK_TONGJIBU);
+        bytes.extend(GBK_DIRECTORY);
         bytes.extend("。".as_bytes());
         bytes.extend(b"\r\n");
         fs::write(&log, bytes).unwrap();
 
         let report = read_log(&log, Some("UTF-8"));
-        assert_eq!(report.entries[0].text, "ERROR: 路径 统计部。");
+        assert_eq!(report.entries[0].text, "ERROR: 路径 共享区。");
     }
 
     #[test]
@@ -499,7 +499,7 @@ mod tests {
         // Real shape, sas.log L27: a UTF-8 session still echoes a path whose
         // CJK part SAS wrote in the ANSI code page.
         let mut bytes = "ERROR: 路径 ".as_bytes().to_vec();
-        bytes.extend(GBK_TONGJIBU);
+        bytes.extend(GBK_DIRECTORY);
         bytes.extend(b"\\");
         bytes.extend(GBK_XIANGMU);
         bytes.extend("。".as_bytes());
@@ -507,7 +507,7 @@ mod tests {
         fs::write(&log, bytes).unwrap();
 
         let report = read_log(&log, Some("UTF-8"));
-        assert_eq!(report.entries[0].text, "ERROR: 路径 统计部\\项目。");
+        assert_eq!(report.entries[0].text, "ERROR: 路径 共享区\\项目。");
     }
 
     #[test]

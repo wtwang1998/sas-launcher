@@ -145,7 +145,7 @@ const errorLog: SessionLog = {
     {
       line: 6643,
       severity: 'error',
-      text: 'ERROR: 文件正在使用中，E:\\统计部\\项目\\MD\\2024\\05\\setup.sas',
+      text: 'ERROR: 文件正在使用中，E:\\共享区\\项目\\MD\\2024\\05\\setup.sas',
     },
     {
       line: 6648,
@@ -292,7 +292,7 @@ it('copying_a_line_says_so_on_that_button', async () => {
   await user.click(await screen.findByRole('button', { name: '复制第 6643 行' }))
 
   expect(await navigator.clipboard.readText()).toBe(
-    'sas.log:6643 ERROR: 文件正在使用中，E:\\统计部\\项目\\MD\\2024\\05\\setup.sas',
+    'sas.log:6643 ERROR: 文件正在使用中，E:\\共享区\\项目\\MD\\2024\\05\\setup.sas',
   )
   expect(await screen.findByRole('button', { name: '已复制第 6643 行' })).toBeInTheDocument()
 })

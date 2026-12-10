@@ -23,9 +23,13 @@ export function hashName(name) {
     .digest('hex')
 }
 
-/** contract: Every run of CJK characters, the only shape a name can take here. */
+/** contract: Every run that mixes letters, digits and CJK. A name can start in one script
+ *  and end in another ("IBA 质子…"), so the token has to keep both halves together; a run
+ *  with no CJK in it is not a name and would only cost hashing. */
 export function runs(text) {
-  return text.match(/[\u3400-\u4dbf\u4e00-\u9fff]{2,}/gu) ?? []
+  return (text.match(/[A-Za-z0-9\u3400-\u4dbf\u4e00-\u9fff]+/gu) ?? []).filter(
+    (run) => run.length >= 2 && /[\u3400-\u4dbf\u4e00-\u9fff]/u.test(run),
+  )
 }
 
 /** contract: Every window of a run, because a name is caught inside a longer phrase too:
