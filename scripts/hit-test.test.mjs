@@ -18,10 +18,10 @@ const ROOT = resolve(import.meta.dirname, '..')
 const SHEET = readFileSync(join(ROOT, 'src/style.css'), 'utf8')
 const BROKEN = readFileSync(join(ROOT, 'scripts/fixtures/hit-test-broken.css'), 'utf8')
 
-// One run takes ~0.7 s alone but ~4.8 s on a CI runner running the rest of the suite
-// beside it, so 12 s still means "stuck" (a native dialog, a locked profile) and not
-// "slow". The failure names the browser and the elapsed time either way.
-const TIMEOUT_MS = 12_000
+// One run takes ~0.7 s alone but 10 s beside the rest of the suite on this machine, so the
+// cap has to clear that by enough to still mean "stuck" (a native dialog, a locked profile)
+// rather than "slow". The failure names the browser and the elapsed time either way.
+const TIMEOUT_MS = 20_000
 
 const CANDIDATES = [
   process.env.CHROME_PATH,
