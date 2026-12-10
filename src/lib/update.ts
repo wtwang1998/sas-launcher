@@ -140,6 +140,9 @@ function comparePre(left: string, right: string) {
   return 0
 }
 
+/** contract: The version shape the release workflow writes, tag prefix aside. */
+const VERSION_TEXT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+
 /** contract: `v0.3.10` sorts above `v0.3.9`, and a pre-release below its own release. */
 export function compareVersions(left: string, right: string) {
   const a = splitVersion(left)
@@ -151,6 +154,31 @@ export function compareVersions(left: string, right: string) {
   if (!a.pre) return 1
   if (!b.pre) return -1
   return comparePre(a.pre, b.pre)
+}
+
+/**
+ * contract: Whether the text names a release at all. The seen-version record is
+ * user-editable settings JSON, so anything that is not a version is not evidence
+ * the user skipped releases; it is read as never recorded.
+ */
+export function isReleaseVersion(text: string): boolean {
+  return VERSION_TEXT.test(text.trim().replace(/^v/i, ''))
+}
+
+/** contract: What the seen version says about this launch, against the running build. */
+export type SeenClassification = 'fresh' | 'same' | 'show' | 'future'
+
+/**
+ * contract: `fresh` silently adopts the running build, `show` owes the user the
+ * releases in between, `same` has nothing to say, and `future` (a newer build
+ * already recorded this seen version) is left untouched rather than rewritten.
+ */
+export function classifySeenVersion(lastSeen: string, current: string): SeenClassification {
+  if (!isReleaseVersion(lastSeen)) return 'fresh'
+  const order = compareVersions(lastSeen, current)
+  if (order < 0) return 'show'
+  if (order > 0) return 'future'
+  return 'same'
 }
 
 /**
@@ -170,7 +198,7 @@ export function parseManifest(text: string): Manifest | null {
   const { tag, version, asset, sha256, size } = record
   if (!isText(tag) || !isText(version) || !isText(asset) || !isText(sha256)) return null
   if (tag !== `v${version}`) return null
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) return null
+  if (!VERSION_TEXT.test(version)) return null
   if (!asset.endsWith(SETUP_SUFFIX)) return null
   if (!/^[0-9a-f]{64}$/i.test(sha256)) return null
   if (!isCount(size) || size <= 0) return null

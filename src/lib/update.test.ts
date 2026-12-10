@@ -4,8 +4,10 @@ import {
   asDownloaded,
   asUpdateTask,
   checkManifest,
+  classifySeenVersion,
   compareVersions,
   downloadRequest,
+  isReleaseVersion,
   isUpdateBusy,
   packageCheck,
   parseManifest,
@@ -330,5 +332,44 @@ it('the_update_row_never_offers_an_older_package_than_the_release_it_knows', () 
     const offer = updateOffer(task, check)
     expect(offer.kind, name).toBe(kind)
     if (offer.kind === 'download') expect(offer.manifest.version, name).toBe(version)
+  }
+})
+
+it('only_a_bare_version_with_an_optional_v_is_a_version', () => {
+  const cases: { name: string; text: string; valid: boolean }[] = [
+    { name: 'plain', text: '0.10.0', valid: true },
+    { name: 'with a tag prefix', text: 'v0.10.0', valid: true },
+    { name: 'padded', text: ' 0.10.0 ', valid: true },
+    { name: 'pre-release', text: '0.10.0-rc.1', valid: true },
+    { name: 'two parts', text: '0.9', valid: false },
+    { name: 'empty', text: '', valid: false },
+    { name: 'words', text: 'garbage', valid: false },
+    { name: 'prefixed words', text: 'x0.10.0', valid: false },
+  ]
+
+  for (const { name, text, valid } of cases) {
+    expect(isReleaseVersion(text), name).toBe(valid)
+  }
+})
+
+it('the_seen_version_classifies_against_the_running_build', () => {
+  const cases: { name: string; lastSeen: string; current: string; kind: string }[] = [
+    { name: 'never recorded', lastSeen: '', current: '0.10.0', kind: 'fresh' },
+    { name: 'hand-edited garbage', lastSeen: 'garbage', current: '0.10.0', kind: 'fresh' },
+    { name: 'two parts is not a version', lastSeen: '0.9', current: '0.10.0', kind: 'fresh' },
+    { name: 'an older release', lastSeen: '0.9.0', current: '0.10.0', kind: 'show' },
+    {
+      name: 'a pre-release of the running build',
+      lastSeen: '0.10.0-rc.1',
+      current: '0.10.0',
+      kind: 'show',
+    },
+    { name: 'the running build', lastSeen: '0.10.0', current: '0.10.0', kind: 'same' },
+    { name: 'the running tag', lastSeen: 'v0.10.0', current: '0.10.0', kind: 'same' },
+    { name: 'a newer build than this one', lastSeen: '0.11.0', current: '0.10.0', kind: 'future' },
+  ]
+
+  for (const { name, lastSeen, current, kind } of cases) {
+    expect(classifySeenVersion(lastSeen, current), name).toBe(kind)
   }
 })
