@@ -233,6 +233,10 @@ export const messages = {
 
   'project.checkAll': 'Select all',
 
+  'project.search': 'Search projects',
+
+  'project.searchEmpty': 'No project matches {query}.',
+
   'project.launchSelected': 'Launch selected ({count})',
 
   'project.missingConfig':

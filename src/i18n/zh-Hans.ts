@@ -232,6 +232,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.checkAll': '全选',
 
+  'project.search': '搜索项目',
+
+  'project.searchEmpty': '没有匹配「{query}」的项目。',
+
   'project.launchSelected': '启动所选（{count}）',
 
   'project.missingConfig': '配置不可用，请编辑项目重新选择',

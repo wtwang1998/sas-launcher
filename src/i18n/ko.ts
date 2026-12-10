@@ -234,6 +234,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.checkAll': '모두 선택',
 
+  'project.search': '프로젝트 검색',
+
+  'project.searchEmpty': '"{query}"에 일치하는 프로젝트가 없습니다.',
+
   'project.launchSelected': '선택 항목 시작 ({count})',
 
   'project.missingConfig':

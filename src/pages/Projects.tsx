@@ -1,4 +1,4 @@
-import { FolderPlus, Play, Plus } from 'lucide-react'
+import { FolderPlus, Play, Plus, Search, X } from 'lucide-react'
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
@@ -17,6 +17,7 @@ import { ProjectCard } from '../components/ProjectCard'
 import { projectDraft, type ProjectDraft, ProjectForm } from '../components/ProjectForm'
 import { configsByRef } from '../lib/config'
 import { MOTION, prefersReducedMotion } from '../lib/motion'
+import { type SearchKey, rankSessions } from '../lib/search'
 import type { Notice } from '../lib/notice'
 import { moveItem } from '../lib/order'
 import { usePresenceRows } from '../lib/presence'
@@ -105,11 +106,43 @@ export function Projects({
   const t = useT()
   const projectRows = usePresenceRows(view.projects)
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set())
+  const [query, setQuery] = useState('')
+  // The syllable dictionary is a chunk of its own, so the page paints without it and a
+  // query typed before it lands still matches the raw name.
+  const [build, setBuild] = useState<((name: string) => SearchKey) | null>(null)
   const newProjectButton = useRef<HTMLButtonElement>(null)
   const selected = view.projects
     .filter((project) => checked.has(project.id))
     .map((project) => project.id)
-  const allSelected = view.projects.length > 0 && selected.length === view.projects.length
+  // Search narrows the list; it never reorders it, because the rendered order is the
+  // stored order and a drag would then mean two different things.
+  const searchKeys = projectRows.map(({ item }) => ({
+    id: item.id,
+    startedAt: 0,
+    key: build ? build(item.name) : { raw: item.name.toLowerCase(), units: [] },
+  }))
+  const filtering = query.trim() !== ''
+  const matched = filtering ? new Set(rankSessions(searchKeys, query).map((hit) => hit.id)) : null
+  const shownRows =
+    matched === null ? projectRows : projectRows.filter(({ item }) => matched.has(item.id))
+  const shownIds = shownRows.map(({ item }) => item.id)
+  const allSelected = shownIds.length > 0 && shownIds.every((id) => checked.has(id))
+  useEffect(() => {
+    let alive = true
+    const load = () => {
+      void import('../lib/syllables').then((module) => {
+        if (alive) setBuild(() => module.buildKey)
+      })
+    }
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void) => number })
+      .requestIdleCallback
+    if (typeof idle === 'function') idle(load)
+    else load()
+    return () => {
+      alive = false
+    }
+  }, [])
+
   const editing = (project: Project) => draft?.id === project.id
   // Mirrors the backend guard (`project_running`): a running session for this
   // project already owns its sasuser folder and its log, so a second launch is
@@ -288,8 +321,15 @@ export function Projects({
     })
   }
 
+  // Select all means the rows on screen: with a filter up, checking projects the reader
+  // cannot see would make the launch count argue with the list.
   function toggleAll() {
-    setChecked(allSelected ? new Set() : new Set(view.projects.map((project) => project.id)))
+    const next = new Set(checked)
+    for (const id of shownIds) {
+      if (allSelected) next.delete(id)
+      else next.add(id)
+    }
+    setChecked(next)
   }
 
   async function launchSelected() {
@@ -343,6 +383,30 @@ export function Projects({
           <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="page-notice" />
         ) : null}
       </NoticeArea>
+
+      {view.projects.length > 0 && (
+        <div className="project-search">
+          <Search className="project-search-icon" size={15} aria-hidden="true" />
+          <input
+            type="search"
+            className="project-search-field"
+            aria-label={t('project.search')}
+            placeholder={t('project.search')}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query !== '' && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('common.clear')}
+              onClick={() => setQuery('')}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
       <Collapsible open={newProjectOpen} className="new-project-slot">
         {draft && draft.id === null ? (
@@ -419,6 +483,10 @@ export function Projects({
         </div>
       )}
 
+      {filtering && shownRows.length === 0 && (
+        <p className="project-search-empty">{t('project.searchEmpty', { query })}</p>
+      )}
+
       <div
         className="cards"
         ref={cardsRef}
@@ -426,7 +494,7 @@ export function Projects({
         onPointerUp={gripPointerUp}
         onPointerCancel={cancelDrag}
       >
-        {projectRows.map(({ item: project, state }, index) => {
+        {shownRows.map(({ item: project, state }, index) => {
           const shift = rowShift(index, dragging)
           return (
             <PresenceRow
@@ -445,16 +513,20 @@ export function Projects({
                 }
                 busy={busy}
                 running={running.has(project.id)}
-                drag={{
-                  label: t('project.dragHandle', {
-                    name: project.name,
-                    index: index + 1,
-                    total: projectRows.length,
-                  }),
-                  dragging: dragging?.from === index,
-                  onPointerDown: (event) => gripPointerDown(event, index),
-                  onKeyDown: (event) => gripKeyDown(event, index),
-                }}
+                drag={
+                  filtering
+                    ? undefined
+                    : {
+                        label: t('project.dragHandle', {
+                          name: project.name,
+                          index: index + 1,
+                          total: projectRows.length,
+                        }),
+                        dragging: dragging?.from === index,
+                        onPointerDown: (event) => gripPointerDown(event, index),
+                        onKeyDown: (event) => gripKeyDown(event, index),
+                      }
+                }
                 checked={checked.has(project.id)}
                 editing={editing(project)}
                 onCheck={() => toggle(project.id)}

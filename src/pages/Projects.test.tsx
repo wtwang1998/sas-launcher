@@ -1437,3 +1437,45 @@ it('a move shows the new order while the store is still answering', async () => 
   await waitFor(() => expect(backend.view.projects[0].id).toBe('p2'))
   expect(gripNames()[0]).toContain('项目 B')
 })
+it('narrows_the_list_with_a_search_and_says_so_when_nothing_matches', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A'), projectRow('p2', '项目 B')],
+    }),
+  )
+
+  expect(await screen.findByText('项目 A')).toBeInTheDocument()
+  const search = screen.getByRole('searchbox', { name: '搜索项目' })
+
+  await user.type(search, '项目 B')
+
+  await waitFor(() => expect(screen.queryByText('项目 A')).not.toBeInTheDocument())
+  expect(screen.getByText('项目 B')).toBeInTheDocument()
+
+  await user.clear(search)
+  await user.type(search, 'zzz')
+
+  expect(await screen.findByText('没有匹配「zzz」的项目。')).toBeInTheDocument()
+})
+
+it('selects_only_the_rows_the_filter_leaves_on_screen', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A'), projectRow('p2', '项目 B')],
+    }),
+  )
+
+  const search = await screen.findByRole('searchbox', { name: '搜索项目' })
+  await user.type(search, '项目 B')
+  await waitFor(() => expect(screen.queryByText('项目 A')).not.toBeInTheDocument())
+
+  await user.click(screen.getByRole('checkbox', { name: '全选' }))
+
+  // Checking everything must not reach past the filter: the launch count would then
+  // argue with the list the reader is looking at.
+  expect(screen.getByRole('button', { name: /启动所选（1）/ })).toBeEnabled()
+})
