@@ -566,22 +566,24 @@ h2 {
 
 /* Reorder handle. The column is reserved whether or not the handle shows, so revealing it
    on hover never shifts the row; focus reveals it too, because a keyboard user has to see
-   the control they have landed on. */
+   the control they have landed on. It rests at partial opacity rather than at zero: it
+   is the only mouse path to reordering, and a target that only exists under the pointer
+   is how a press next to the row checkbox turns into a drag. */
 .drag-handle {
   position: relative;
   /* The summary's ::after covers the row, so the handle has to sit above it to be grabbed. */
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 24px;
+  width: 24px;
+  height: 28px;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  opacity: 0;
+  opacity: 0.55;
   cursor: grab;
   /* A drag on the handle must not scroll the page or start a text selection. */
   touch-action: none;

@@ -407,6 +407,14 @@ describe('the style contract', () => {
     expect(declarations('.project-chevron')).toContain('pointer-events: none')
   })
 
+  it('the_reorder_handle_is_a_target_at_the_floor_and_is_never_invisible', () => {
+    // It is the only mouse path to reordering and it sits next to the row checkbox, so a
+    // 16 px wide target that only exists under the pointer turns a click into a drag.
+    expect(declared('width', '.drag-handle')).toBe('24px')
+    expect(declared('height', '.drag-handle')).toBe('28px')
+    expect(Number(declared('opacity', '.drag-handle'))).toBeGreaterThanOrEqual(0.5)
+  })
+
   it('a_narrow_viewport_wraps_the_row_actions_instead_of_pushing_them_out', () => {
     // At the interface scale's 200 percent step the content column is roughly 306 CSS px.
     // The fixed parts of a row then leave the title no width at all, so it breaks one glyph
