@@ -28,8 +28,8 @@ describe('default configuration names', () => {
       '用户配置（衍生自 u8）#2',
     )
     // Numbering is per source and other sources do not influence it.
-    expect(defaultConfigName('磐升瑞祥配置', ['用户配置（衍生自 u8）#1'])).toBe(
-      '用户配置（衍生自 磐升瑞祥配置）#1',
+    expect(defaultConfigName('配置 A', ['用户配置（衍生自 u8）#1'])).toBe(
+      '用户配置（衍生自 配置 A）#1',
     )
   })
 
@@ -110,9 +110,7 @@ describe('encoding/locale combination state', () => {
 describe('labels', () => {
   it('config_label_prefers_the_name_and_falls_back_to_the_code', () => {
     expect(configLabel(zh, builtIn('u8', 'UTF-8', 'zh_CN'))).toBe('u8')
-    expect(configLabel(zh, userConfig('cfg-1', '磐升瑞祥配置', 'EUC-CN', 'zh_CN'))).toBe(
-      '磐升瑞祥配置',
-    )
+    expect(configLabel(zh, userConfig('cfg-1', '配置 A', 'EUC-CN', 'zh_CN'))).toBe('配置 A')
     expect(configLabel(zh, userConfig('cfg-2', '   ', 'EUC-CN', 'zh_CN'))).toBe('未命名配置')
   })
 

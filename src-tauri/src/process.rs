@@ -322,11 +322,11 @@ mod tests {
 
     #[test]
     fn the_path_file_carries_a_chinese_path_for_utf8_reading() {
-        let startup = Path::new("E:/统计部/项目/05 磐升瑞祥/setup.sas");
+        let startup = Path::new("E:/项目/05 项目 A/setup.sas");
         let text = startup_path_file(startup);
         assert!(text.contains(STARTUP_PATH_VAR), "{text}");
         assert!(
-            text.contains("%nrstr(E:/统计部/项目/05 磐升瑞祥/setup.sas)"),
+            text.contains("%nrstr(E:/项目/05 项目 A/setup.sas)"),
             "{text}"
         );
     }

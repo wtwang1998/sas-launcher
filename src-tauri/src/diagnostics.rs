@@ -538,8 +538,8 @@ mod tests {
         // pieces it meant to separate with a trailing space.
         let lines = [
             "NOTE: ok",
-            "ERROR: 文件正在使用中，E:\\统计部\\项目\\MD\\2024\\05 ",
-            "       磐升瑞祥-头皮填充剂\\04 统计分析\\06 TFL\\01 ",
+            "ERROR: 文件正在使用中，E:\\项目\\MD\\2024\\05 ",
+            "       项目 A\\04 统计分析\\06 TFL\\01 ",
             "       table\\表 6.3.4 不良事件汇总 安全性集.rtf。",
             "NOTE: next",
             "       (not an entry)",
@@ -559,7 +559,7 @@ mod tests {
                 (
                     2,
                     Severity::Error,
-                    "ERROR: 文件正在使用中，E:\\统计部\\项目\\MD\\2024\\05 磐升瑞祥-头皮填充剂\\04 统计分析\\06 TFL\\01 table\\表 6.3.4 不良事件汇总 安全性集.rtf。"
+                    "ERROR: 文件正在使用中，E:\\项目\\MD\\2024\\05 项目 A\\04 统计分析\\06 TFL\\01 table\\表 6.3.4 不良事件汇总 安全性集.rtf。"
                 ),
                 (
                     7,

@@ -106,7 +106,7 @@ it('moves_the_selection_with_the_arrow_keys', async () => {
 it('treats_a_digit_as_part_of_the_query', async () => {
   const user = userEvent.setup()
   // Seven rows, so `7` addresses one of them; one name contains a 7. Project
-  // names carry digits (`05 磐升瑞祥`, `V7`, `CD20`), so a digit has to filter:
+  // names carry digits (`05 项目 A`, `V7`, `CD20`), so a digit has to filter:
   // a press that jumps instead lands on the wrong window, not on no window.
   const many: OverlayEntry[] = Array.from({ length: 7 }, (_, index) => ({
     id: `s${index}`,

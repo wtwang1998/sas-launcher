@@ -19,9 +19,9 @@ it('keeps the other readings of a polyphonic character', () => {
 })
 
 it('gives latin and digits their own unit and drops spaces', () => {
-  const key = buildKey('05 磐升')
+  const key = buildKey('05 项目')
 
-  expect(key.units.map((unit) => unit.char)).toEqual(['0', '5', '磐', '升'])
+  expect(key.units.map((unit) => unit.char)).toEqual(['0', '5', '项', '目'])
   expect(key.units[0].readings).toEqual(['0'])
 })
 

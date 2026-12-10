@@ -16,15 +16,12 @@ it('rows_show_name_left_and_chips_right', async () => {
   const user = userEvent.setup()
   renderApp(
     makeView({
-      configs: [
-        userConfig('cfg-1', '磐升瑞祥配置', 'EUC-CN', 'zh_CN'),
-        builtIn('u8', 'UTF-8', 'zh_CN'),
-      ],
+      configs: [userConfig('cfg-1', '配置 A', 'EUC-CN', 'zh_CN'), builtIn('u8', 'UTF-8', 'zh_CN')],
     }),
   )
   await openConfigurations(user)
 
-  const userRow = (await screen.findByText('磐升瑞祥配置')).closest('li')
+  const userRow = (await screen.findByText('配置 A')).closest('li')
   expect(userRow).not.toBeNull()
   expect(within(userRow as HTMLElement).getByText('简体中文')).toBeInTheDocument()
   expect(within(userRow as HTMLElement).getByText('EUC-CN')).toBeInTheDocument()
