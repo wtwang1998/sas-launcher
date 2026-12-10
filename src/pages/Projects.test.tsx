@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import type { BatchResult } from '../api'
 import { builtIn, makeSession, makeView } from '../test/fixtures'
-import { renderApp } from '../test/harness'
+import { type Backend, renderApp } from '../test/harness'
 
 it('an empty user folder says so instead of promising files', async () => {
   const user = userEvent.setup()
@@ -1315,4 +1315,94 @@ it('the_row_checkbox_selects_without_opening_the_form', async () => {
     'aria-expanded',
     'false',
   )
+})
+
+/** contract: A backend that applies the order it was handed, the way the real command does. */
+function applyingReorder(args: Record<string, unknown> | undefined, backend: Backend) {
+  const ids = (args?.ids ?? []) as string[]
+  const byId = new Map(backend.view.projects.map((project) => [project.id, project]))
+  const next = { ...backend.view, projects: ids.map((id) => byId.get(id)!) }
+  backend.setView(next)
+  return next
+}
+
+function gripNames() {
+  return screen
+    .getAllByRole('button', { name: /调整顺序/ })
+    .map((grip) => grip.getAttribute('aria-label'))
+}
+
+it('the grip moves its project one row at a time and names where it now sits', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(
+    makeView({
+      projects: [
+        projectRow('p1', '项目 A'),
+        projectRow('p2', '项目 B'),
+        projectRow('p3', '项目 C'),
+      ],
+    }),
+    { reorder_projects: applyingReorder },
+  )
+
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  expect(grips).toHaveLength(3)
+  // The position lives in the name, so a screen reader hears where the row sits without
+  // a live region announcing every keypress.
+  expect(grips[0]).toHaveAccessibleName('拖动 项目 A 调整顺序，当前第 1 项，共 3 项')
+
+  grips[0].focus()
+  await user.keyboard('{ArrowDown}')
+
+  await waitFor(() =>
+    expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(1),
+  )
+  expect(backend.calls.at(-1)?.args).toEqual({ ids: ['p2', 'p1', 'p3'] })
+  await waitFor(() =>
+    expect(gripNames()).toEqual([
+      '拖动 项目 B 调整顺序，当前第 1 项，共 3 项',
+      '拖动 项目 A 调整顺序，当前第 2 项，共 3 项',
+      '拖动 项目 C 调整顺序，当前第 3 项，共 3 项',
+    ]),
+  )
+  // Focus rides along with the row it moved, or the next arrow press would hit nothing.
+  expect(screen.getAllByRole('button', { name: /调整顺序/ })[1]).toHaveFocus()
+})
+
+it('home and end take a project to the ends of the list', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(
+    makeView({
+      projects: [
+        projectRow('p1', '项目 A'),
+        projectRow('p2', '项目 B'),
+        projectRow('p3', '项目 C'),
+      ],
+    }),
+    { reorder_projects: applyingReorder },
+  )
+
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  grips[2].focus()
+  await user.keyboard('{Home}')
+  await waitFor(() => expect(backend.calls.at(-1)?.args).toEqual({ ids: ['p3', 'p1', 'p2'] }))
+  await waitFor(() => expect(gripNames()[0]).toContain('项目 C'))
+
+  await user.keyboard('{End}')
+  await waitFor(() => expect(backend.calls.at(-1)?.args).toEqual({ ids: ['p1', 'p2', 'p3'] }))
+  await waitFor(() => expect(gripNames()[2]).toContain('项目 C'))
+})
+
+it('an arrow press at the edge asks the backend for nothing', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(
+    makeView({ projects: [projectRow('p1', '项目 A'), projectRow('p2', '项目 B')] }),
+    { reorder_projects: applyingReorder },
+  )
+
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  grips[0].focus()
+  await user.keyboard('{ArrowUp}')
+  await user.keyboard('{Home}')
+  expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(0)
 })

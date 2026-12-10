@@ -1,5 +1,12 @@
 import { FolderPlus, Play, Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { Issue, Project, SasuserCandidate, View } from '../api'
 import { Collapsible } from '../components/Collapsible'
 import { NoticeBanner } from '../components/Notice'
@@ -9,8 +16,25 @@ import { ProjectCard } from '../components/ProjectCard'
 import { projectDraft, type ProjectDraft, ProjectForm } from '../components/ProjectForm'
 import { configsByRef } from '../lib/config'
 import type { Notice } from '../lib/notice'
+import { moveItem } from '../lib/order'
 import { usePresenceRows } from '../lib/presence'
 import { useT } from '../i18n/provider'
+
+type DragSession = {
+  pointerId: number
+  from: number
+  startY: number
+  top: number
+  rects: DOMRect[]
+  target: number
+}
+
+/** contract: Which way a row moves aside to open the slot the dragged row will land in. */
+function rowShift(index: number, drag: { from: number; target: number } | null) {
+  if (!drag || drag.target === drag.from) return null
+  if (drag.target > drag.from) return index > drag.from && index <= drag.target ? 'up' : null
+  return index >= drag.target && index < drag.from ? 'down' : null
+}
 
 export type ProjectsProps = {
   view: View
@@ -31,6 +55,8 @@ export type ProjectsProps = {
   onMigrateStartup: (path: string) => Promise<boolean>
   onDeleteProject: (id: string) => Promise<void>
   onLaunchProject: (id: string) => Promise<void>
+  /** contract: The list's order, as the ids the page just rendered. */
+  onReorderProjects: (ids: string[]) => void
   /** contract: Opens the window of the session a running project already owns. */
   onFocusSession: (id: string) => void
   onLaunchBatch: (ids: string[]) => Promise<void>
@@ -57,6 +83,7 @@ export function Projects({
   onMigrateStartup,
   onDeleteProject,
   onLaunchProject,
+  onReorderProjects,
   onFocusSession,
   onLaunchBatch,
   projectNotices,
@@ -79,6 +106,121 @@ export function Projects({
       .filter((session) => session.status === 'running' && session.projectId !== null)
       .map((session) => [session.projectId as string, session.id]),
   )
+
+  // The rendered order is the stored order, so a move is index maths on this list alone:
+  // the page never reorders itself, it asks the store and re-renders the answer.
+  const rowIds = projectRows.map(({ item }) => item.id)
+
+  function moveTo(from: number, to: number) {
+    if (to < 0 || to >= rowIds.length || to === from) return
+    onReorderProjects(moveItem(rowIds, from, to))
+  }
+
+  /** contract: The handle's arrow keys; a key that is not a move is left to the page. */
+  function gripKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = rowIds.length - 1
+    const target =
+      event.key === 'ArrowUp'
+        ? index - 1
+        : event.key === 'ArrowDown'
+          ? index + 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null
+    if (target === null) return
+    event.preventDefault()
+    moveTo(index, target)
+  }
+
+  const cardsRef = useRef<HTMLDivElement>(null)
+  /**
+   * why: A pointer move arrives far faster than React re-renders, so the session lives in
+   * a ref and only what the stylesheet has to know (which row is lifted, which slot is
+   * open) is state. The rects are measured once at pointerdown: while the drag runs the
+   * rows only translate, so the slot pitch the press found stays the true one.
+   */
+  const dragSession = useRef<DragSession | null>(null)
+  const [dragging, setDragging] = useState<{ from: number; target: number } | null>(null)
+
+  const endDrag = useCallback(() => {
+    const session = dragSession.current
+    const container = cardsRef.current
+    dragSession.current = null
+    setDragging(null)
+    if (!container) return
+    container.removeAttribute('data-dragging')
+    container.style.removeProperty('--drag-step')
+    container.style.removeProperty('--drop-y')
+    const row = session ? container.children[session.from] : null
+    if (row instanceof HTMLElement) row.style.removeProperty('--drag-y')
+  }, [])
+
+  /** contract: Escape cancels the drag; nothing is written and the row springs back. */
+  useEffect(() => {
+    if (!dragging) return
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      endDrag()
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [dragging, endDrag])
+
+  function gripPointerDown(event: PointerEvent<HTMLButtonElement>, index: number) {
+    const container = cardsRef.current
+    if (event.button !== 0 || !container) return
+    const rects = Array.from(container.children, (row) => row.getBoundingClientRect())
+    if (rects.length !== rowIds.length) return
+    // One slot is a row plus the gap under it, which the last row does not have.
+    const step =
+      index + 1 < rects.length ? rects[index + 1].top - rects[index].top : rects[index].height + 10
+    container.style.setProperty('--drag-step', `${step}px`)
+    container.dataset.dragging = 'true'
+    dragSession.current = {
+      pointerId: event.pointerId,
+      from: index,
+      startY: event.clientY,
+      top: container.getBoundingClientRect().top,
+      rects,
+      target: index,
+    }
+    // The capture sits on the list, which owns the move and release handlers: a drag that
+    // leaves the handle still belongs to this list.
+    container.setPointerCapture(event.pointerId)
+    setDragging({ from: index, target: index })
+  }
+
+  function gripPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const session = dragSession.current
+    const container = cardsRef.current
+    if (!session || !container || event.pointerId !== session.pointerId) return
+    // The target is the last row whose middle the pointer has passed, so rows swap as soon
+    // as the pointer clears a neighbour's centre rather than at its edge.
+    let target = 0
+    for (let i = 0; i < session.rects.length; i += 1) {
+      if (event.clientY > session.rects[i].top + session.rects[i].height / 2) target = i
+    }
+    session.target = target
+    const row = container.children[session.from]
+    if (row instanceof HTMLElement) {
+      row.style.setProperty('--drag-y', `${event.clientY - session.startY}px`)
+    }
+    container.style.setProperty('--drop-y', `${session.rects[target].top - session.top}px`)
+    setDragging((current) =>
+      current && current.target === target ? current : { from: session.from, target },
+    )
+  }
+
+  function gripPointerUp(event: PointerEvent<HTMLDivElement>) {
+    const session = dragSession.current
+    if (!session || event.pointerId !== session.pointerId) return
+    const { from, target } = session
+    endDrag()
+    moveTo(from, target)
+  }
 
   function toggle(id: string) {
     setChecked((current) => {
@@ -220,72 +362,100 @@ export function Projects({
         </div>
       )}
 
-      <div className="cards">
-        {projectRows.map(({ item: project, state }) => (
-          <PresenceRow key={project.id} state={state}>
-            <ProjectCard
-              project={project}
-              config={
-                project.config
-                  ? (configsByRef(view.configs, project.config) ?? null)
-                  : view.defaultConfig
-              }
-              busy={busy}
-              running={running.has(project.id)}
-              checked={checked.has(project.id)}
-              editing={editing(project)}
-              onCheck={() => toggle(project.id)}
-              onToggle={() => toggleEditor(project)}
-              onDelete={() => void onDeleteProject(project.id)}
-              onLaunch={() => void onLaunchProject(project.id)}
-              onFocus={() => {
-                const session = running.get(project.id)
-                if (session) onFocusSession(session)
-              }}
-              notice={
-                projectNotices[project.id] ? (
-                  <NoticeBanner
-                    notice={projectNotices[project.id]}
-                    compact
-                    onDismiss={() => onDismissProjectNotice(project.id)}
-                    className="card-notice"
-                  />
-                ) : null
+      <div
+        className="cards"
+        ref={cardsRef}
+        onPointerMove={gripPointerMove}
+        onPointerUp={gripPointerUp}
+        onPointerCancel={endDrag}
+      >
+        {projectRows.map(({ item: project, state }, index) => {
+          const shift = rowShift(index, dragging)
+          return (
+            <PresenceRow
+              key={project.id}
+              state={state}
+              className={
+                dragging?.from === index ? 'is-dragging' : shift ? `is-shifted-${shift}` : ''
               }
             >
-              {editing(project) && draft && (
-                <ProjectForm
-                  draft={draft}
-                  configs={view.configs}
-                  defaultConfig={view.defaultConfig}
-                  profileCandidates={profileCandidates}
-                  busy={busy}
-                  running={running.has(project.id)}
-                  submitLabel={t('project.saveProject')}
-                  onChange={onDraft}
-                  onCancel={() => onDraft(null)}
-                  onCreateConfiguration={() => onCreateConfiguration(draft)}
-                  onBrowseProfile={onBrowseProfile}
-                  onBrowseFolder={onBrowseFolder}
-                  onBrowseStartupFile={onBrowseStartupFile}
-                  onCheckStartupFile={onCheckStartupFile}
-                  onMigrateStartup={() => onMigrateStartup(draft.startupFile)}
-                  onSubmit={(next) => void onSaveProject(next)}
-                  notice={
-                    notice?.target === 'form' ? (
-                      <NoticeBanner
-                        notice={notice}
-                        onDismiss={onDismissNotice}
-                        onRetry={() => void onSaveProject(draft)}
-                        className="form-notice"
-                      />
-                    ) : null
-                  }
-                />
-              )}
-            </ProjectCard>
-          </PresenceRow>
-        ))}
+              <ProjectCard
+                project={project}
+                config={
+                  project.config
+                    ? (configsByRef(view.configs, project.config) ?? null)
+                    : view.defaultConfig
+                }
+                busy={busy}
+                running={running.has(project.id)}
+                drag={{
+                  label: t('project.dragHandle', {
+                    name: project.name,
+                    index: index + 1,
+                    total: projectRows.length,
+                  }),
+                  dragging: dragging?.from === index,
+                  onPointerDown: (event) => gripPointerDown(event, index),
+                  onKeyDown: (event) => gripKeyDown(event, index),
+                }}
+                checked={checked.has(project.id)}
+                editing={editing(project)}
+                onCheck={() => toggle(project.id)}
+                onToggle={() => toggleEditor(project)}
+                onDelete={() => void onDeleteProject(project.id)}
+                onLaunch={() => void onLaunchProject(project.id)}
+                onFocus={() => {
+                  const session = running.get(project.id)
+                  if (session) onFocusSession(session)
+                }}
+                notice={
+                  projectNotices[project.id] ? (
+                    <NoticeBanner
+                      notice={projectNotices[project.id]}
+                      compact
+                      onDismiss={() => onDismissProjectNotice(project.id)}
+                      className="card-notice"
+                    />
+                  ) : null
+                }
+              >
+                {editing(project) && draft && (
+                  <ProjectForm
+                    draft={draft}
+                    configs={view.configs}
+                    defaultConfig={view.defaultConfig}
+                    profileCandidates={profileCandidates}
+                    busy={busy}
+                    running={running.has(project.id)}
+                    submitLabel={t('project.saveProject')}
+                    onChange={onDraft}
+                    onCancel={() => onDraft(null)}
+                    onCreateConfiguration={() => onCreateConfiguration(draft)}
+                    onBrowseProfile={onBrowseProfile}
+                    onBrowseFolder={onBrowseFolder}
+                    onBrowseStartupFile={onBrowseStartupFile}
+                    onCheckStartupFile={onCheckStartupFile}
+                    onMigrateStartup={() => onMigrateStartup(draft.startupFile)}
+                    onSubmit={(next) => void onSaveProject(next)}
+                    notice={
+                      notice?.target === 'form' ? (
+                        <NoticeBanner
+                          notice={notice}
+                          onDismiss={onDismissNotice}
+                          onRetry={() => void onSaveProject(draft)}
+                          className="form-notice"
+                        />
+                      ) : null
+                    }
+                  />
+                )}
+              </ProjectCard>
+            </PresenceRow>
+          )
+        })}
+        {dragging && dragging.target !== dragging.from && (
+          <span className="drop-line" aria-hidden="true" />
+        )}
       </div>
     </>
   )

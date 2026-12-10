@@ -458,6 +458,19 @@ export function App() {
   }
 
   /**
+   * why: The list's own order, which an arrow press rewrites once per key. It stays out of
+   * `mutate` on purpose: that raises the page's busy flag, and a disabled handle would drop
+   * the focus the next press needs.
+   */
+  async function reorderProjects(ids: string[]) {
+    try {
+      setView(await api.reorderProjects(ids))
+    } catch (failure) {
+      setNotice({ tone: 'error', target: 'page', error: failure })
+    }
+  }
+
+  /**
    * why: Rewrite the script the form points at. The command renders nothing — the
    * form re-checks the file itself — so this never refreshes the view; it only
    * says `true` when the script was rewritten, which turns the switch on.
@@ -863,6 +876,7 @@ export function App() {
                   onSaveProject={saveProject}
                   onDeleteProject={deleteProject}
                   onLaunchProject={launchProject}
+                  onReorderProjects={reorderProjects}
                   onFocusSession={focusSession}
                   onLaunchBatch={launchBatch}
                   projectNotices={projectNotices}

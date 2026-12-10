@@ -137,6 +137,12 @@ it('commands_match_the_rust_handler_names', async () => {
       args: { id: 'p1' },
     },
     {
+      name: 'reorderProjects',
+      run: () => api.reorderProjects(['p2', 'p1']),
+      cmd: 'reorder_projects',
+      args: { ids: ['p2', 'p1'] },
+    },
+    {
       name: 'migrateStartupFile',
       run: () => api.migrateStartupFile('D:/项目/setup.sas'),
       cmd: 'migrate_startup_file',
@@ -312,6 +318,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'quit',
     'saveProject',
     'deleteProject',
+    'reorderProjects',
     'migrateStartupFile',
     'checkStartupFile',
     'createConfiguration',

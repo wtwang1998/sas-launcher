@@ -555,6 +555,96 @@ h2 {
 .cards > .row-slot:last-child {
   margin-bottom: 0;
 }
+
+/* Reorder handle. The column is reserved whether or not the handle shows, so revealing it
+   on hover never shifts the row; focus reveals it too, because a keyboard user has to see
+   the control they have landed on. */
+.drag-handle {
+  position: relative;
+  /* The summary's ::after covers the row, so the handle has to sit above it to be grabbed. */
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  cursor: grab;
+  /* A drag on the handle must not scroll the page or start a text selection. */
+  touch-action: none;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+.project-summary:hover .drag-handle,
+.drag-handle:focus-visible,
+.cards[data-dragging] .drag-handle {
+  opacity: 1;
+}
+.drag-handle:hover {
+  color: var(--text);
+}
+.cards[data-dragging] .drag-handle {
+  cursor: grabbing;
+}
+.drag-handle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The list owns the drag: the lifted row follows the pointer through one custom property,
+   and the rows it passes move aside by exactly one slot. */
+.cards {
+  position: relative;
+}
+.cards[data-dragging] {
+  user-select: none;
+}
+.cards > .row-slot.is-shifted-up,
+.cards > .row-slot.is-shifted-down {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+.cards > .row-slot.is-shifted-up {
+  transform: translateY(calc(-1 * var(--drag-step, 0px)));
+}
+.cards > .row-slot.is-shifted-down {
+  transform: translateY(var(--drag-step, 0px));
+}
+.cards > .row-slot.is-dragging {
+  position: relative;
+  z-index: 2;
+  transform: translateY(var(--drag-y, 0px));
+}
+.cards > .row-slot.is-dragging .project-card {
+  transform: scale(1.01);
+  box-shadow: 0 12px 28px var(--shadow-menu);
+}
+/* The slot the row will land in, drawn on the boundary the rows opened. */
+.drop-line {
+  position: absolute;
+  top: var(--drop-y, 0);
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The line is information, so it stays; following the pointer and the lift are decoration. */
+  .cards > .row-slot.is-shifted-up,
+  .cards > .row-slot.is-shifted-down {
+    transition: none;
+  }
+  .cards > .row-slot.is-dragging,
+  .cards > .row-slot.is-dragging .project-card {
+    transform: none;
+    box-shadow: none;
+  }
+}
 .project-summary,
 .install {
   display: flex;

@@ -212,6 +212,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.selectNamed': '选择项目 {name}',
 
+  'project.dragHandle': '拖动 {name} 调整顺序，当前第 {index} 项，共 {total} 项',
+
   'notice.projectSaved': '项目已保存。',
 
   'notice.projectDeleted': '项目已删除。',

@@ -220,6 +220,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.selectNamed': 'Projekt {name} auswählen',
 
+  'project.dragHandle': 'Ziehen, um {name} umzusortieren: Position {index} von {total}',
+
   'notice.projectSaved': 'Projekt gespeichert.',
 
   'notice.projectDeleted': 'Projekt gelöscht.',

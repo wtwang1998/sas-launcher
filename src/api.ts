@@ -260,6 +260,11 @@ export const api = {
     }),
   deleteProject: (id: string) => invoke<View>('delete_project', { id }),
   /**
+   * contract: The project order, sent as the page rendered it. A list that is no longer
+   * the store's set changes nothing, so a stale window cannot drop a project.
+   */
+  reorderProjects: (ids: string[]) => invoke<View>('reorder_projects', { ids }),
+  /**
    * contract: What saving or launching would say about this startup file, asked while the
    * form is still open: a path that cannot be saved, or a script that reads a
    * variable this project does not provide. `null` means nothing to report.

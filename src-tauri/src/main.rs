@@ -1411,6 +1411,16 @@ async fn delete_project(state: State<'_, AppState>, id: Uuid) -> Result<View, Is
     })
 }
 
+/// Rewrites the project order. The page sends the list it rendered; when that is no longer
+/// the stored set the store writes nothing and the page re-renders what is really there.
+#[tauri::command]
+async fn reorder_projects(state: State<'_, AppState>, ids: Vec<Uuid>) -> Result<View, Issue> {
+    with_app(&state, |app| {
+        app.store.reorder_projects(&ids)?;
+        Ok(app.view())
+    })
+}
+
 /// What the open form asks about a startup file it has not saved yet: would
 /// this path be refused on save, and does the script read a variable this
 /// project does not provide? `None` means there is nothing to report.
@@ -2216,6 +2226,7 @@ fn main() {
             clear_installation,
             save_project,
             delete_project,
+            reorder_projects,
             check_startup_file,
             migrate_startup_file,
             create_configuration,

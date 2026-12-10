@@ -1,5 +1,12 @@
-import { AppWindow, ChevronDown, Folders, Play, Trash2 } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { AppWindow, ChevronDown, Folders, GripVertical, Play, Trash2 } from 'lucide-react'
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+} from 'react'
 import type { Config, Project } from '../api'
 import { configLabel } from '../lib/config'
 import { Chips } from './Chips'
@@ -13,6 +20,7 @@ export function ProjectCard({
   config,
   busy,
   running,
+  drag,
   checked,
   editing,
   onCheck,
@@ -28,6 +36,17 @@ export function ProjectCard({
   busy: boolean
   /** why: A session for this project is still running, so it cannot start again. */
   running: boolean
+  /**
+   * contract: The reorder handle. Absent when the page has nothing to reorder, and its
+   * name carries the row's position, so the handle alone tells a screen reader where the
+   * row sits after a move.
+   */
+  drag?: {
+    label: string
+    dragging?: boolean
+    onPointerDown?: (event: PointerEvent<HTMLButtonElement>) => void
+    onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void
+  }
 
   /** why: A running project cannot start again; its button opens the window instead. */
   onFocus: () => void
@@ -68,6 +87,18 @@ export function ProjectCard({
       data-editing={editing}
     >
       <div className="project-summary">
+        {drag && (
+          <button
+            type="button"
+            className="drag-handle"
+            aria-label={drag.label}
+            data-dragging={drag.dragging ? 'true' : undefined}
+            onPointerDown={drag.onPointerDown}
+            onKeyDown={drag.onKeyDown}
+          >
+            <GripVertical size={16} aria-hidden="true" />
+          </button>
+        )}
         <input
           type="checkbox"
           className="project-checkbox"

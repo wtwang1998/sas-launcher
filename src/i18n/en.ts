@@ -213,6 +213,8 @@ export const messages = {
 
   'project.selectNamed': 'Select project {name}',
 
+  'project.dragHandle': 'Drag {name} to reorder, position {index} of {total}',
+
   'notice.projectSaved': 'Project saved.',
 
   'notice.projectDeleted': 'Project deleted.',

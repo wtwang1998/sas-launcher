@@ -214,6 +214,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'project.selectNamed': 'プロジェクト {name} を選択',
 
+  'project.dragHandle': '{name} をドラッグして並べ替え、現在 {index} 番目、全 {total} 件',
+
   'notice.projectSaved': 'プロジェクトを保存しました。',
 
   'notice.projectDeleted': 'プロジェクトを削除しました。',

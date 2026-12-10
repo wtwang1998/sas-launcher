@@ -454,6 +454,34 @@ impl Store {
         Ok(())
     }
 
+    /// contract: Rewrite the stored order. Returns `false` and writes nothing unless `ids`
+    /// is exactly the current set: the frontend sends the list it rendered, so a stale one
+    /// must never drop or invent a project.
+    pub fn reorder_projects(&mut self, ids: &[Uuid]) -> Result<bool, Issue> {
+        let same_set = ids.len() == self.projects.len()
+            && self
+                .projects
+                .iter()
+                .all(|project| ids.contains(&project.id));
+        if !same_set {
+            return Ok(false);
+        }
+        // The set matched, so each id names a project; only the order is left to settle.
+        let ordered: Vec<Project> = ids
+            .iter()
+            .filter_map(|id| {
+                self.projects
+                    .iter()
+                    .find(|project| project.id == *id)
+                    .cloned()
+            })
+            .collect();
+        write_json(&self.projects_path(), &ordered)
+            .map_err(|error| Issue::with_detail("settingsWrite", error))?;
+        self.projects = ordered;
+        Ok(true)
+    }
+
     fn write_configurations(&self, next: &[UserConfig]) -> Result<(), Issue> {
         write_json(&self.configurations_path(), next)
             .map_err(|error| Issue::with_detail("settingsWrite", error))
@@ -1089,5 +1117,68 @@ mod tests {
         let data = temp.path().join("v4");
         fs::create_dir_all(&data).unwrap();
         assert_eq!(project_layers(&data, Uuid::new_v4()), None);
+    }
+    fn save_named(store: &mut Store, name: &str) -> Uuid {
+        let id = Uuid::new_v4();
+        store
+            .save_project(Project {
+                id,
+                name: name.to_owned(),
+                note: None,
+                config: None,
+                profile: None,
+                startup_file: None,
+                startup_exposes_path: false,
+                folder: None,
+            })
+            .unwrap();
+        id
+    }
+
+    fn names(store: &Store) -> Vec<&str> {
+        store
+            .projects()
+            .iter()
+            .map(|project| project.name.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn reordering_projects_writes_the_new_order_and_keeps_every_entry() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(temp.path().join("data")).unwrap();
+        let first = save_named(&mut store, "First");
+        let second = save_named(&mut store, "Second");
+        let third = save_named(&mut store, "Third");
+
+        assert!(store.reorder_projects(&[third, first, second]).unwrap());
+        assert_eq!(names(&store), ["Third", "First", "Second"]);
+
+        // The file, not the in-memory vector, is what the next launch reads.
+        store.reload().unwrap();
+        assert_eq!(names(&store), ["Third", "First", "Second"]);
+    }
+
+    #[test]
+    fn a_reorder_that_is_not_the_same_set_changes_nothing() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Store::open(temp.path().join("data")).unwrap();
+        let first = save_named(&mut store, "First");
+        let second = save_named(&mut store, "Second");
+        let third = save_named(&mut store, "Third");
+
+        // A stale frontend can offer a shorter list, an unknown id or a repeat; none of
+        // them may drop or invent a project.
+        assert!(!store.reorder_projects(&[third, first]).unwrap());
+        assert!(
+            !store
+                .reorder_projects(&[third, first, second, Uuid::new_v4()])
+                .unwrap()
+        );
+        assert!(!store.reorder_projects(&[third, first, first]).unwrap());
+        assert_eq!(names(&store), ["First", "Second", "Third"]);
+
+        store.reload().unwrap();
+        assert_eq!(names(&store), ["First", "Second", "Third"]);
     }
 }
