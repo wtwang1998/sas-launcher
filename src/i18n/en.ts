@@ -31,7 +31,7 @@ export const messages = {
 
   'settings.hotkeyReset': 'Reset to the default shortcut',
 
-  'settings.hotkeyResetArmed': 'Press again to restore the default',
+  'settings.hotkeyUndoReset': 'Undo the restore',
 
   'settings.hotkeyManual': 'Type it instead',
 

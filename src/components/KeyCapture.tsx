@@ -23,9 +23,10 @@ export function KeyCapture({
   const t = useT()
   const [mode, setMode] = useState<Mode>('idle')
   const [draft, setDraft] = useState(accelerator)
-  // The arrow sits between the chord and the pencil, so one press arms it and a second
-  // within the window restores the default: a mis-click costs nothing.
-  const [armed, setArmed] = useState(false)
+  // One press restores the default, because an arrow has to answer when it is pressed.
+  // The chord it replaced is kept for a few seconds and the same button offers it back:
+  // a custom chord is not something to lose to a mis-click either.
+  const [undo, setUndo] = useState<string | null>(null)
   const chord = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLInputElement>(null)
 
@@ -39,10 +40,10 @@ export function KeyCapture({
   }, [mode])
 
   useEffect(() => {
-    if (!armed) return
-    const timer = setTimeout(() => setArmed(false), 2000)
+    if (undo === null) return
+    const timer = setTimeout(() => setUndo(null), 5000)
     return () => clearTimeout(timer)
-  }, [armed])
+  }, [undo])
 
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (mode !== 'recording') return
@@ -101,18 +102,20 @@ export function KeyCapture({
         )}
         <button
           type="button"
-          className={`icon-button${armed ? ' is-armed' : ''}`}
-          aria-label={armed ? t('settings.hotkeyResetArmed') : t('settings.hotkeyReset')}
-          title={armed ? t('settings.hotkeyResetArmed') : t('settings.hotkeyReset')}
-          aria-pressed={armed}
+          className={`icon-button${undo === null ? '' : ' is-armed'}`}
+          aria-label={undo === null ? t('settings.hotkeyReset') : t('settings.hotkeyUndoReset')}
+          title={undo === null ? t('settings.hotkeyReset') : t('settings.hotkeyUndoReset')}
+          aria-pressed={undo !== null}
           disabled={busy}
           onClick={() => {
-            if (armed) {
-              setArmed(false)
+            if (undo === null) {
+              setUndo(accelerator)
               onReset()
               return
             }
-            setArmed(true)
+            const previous = undo
+            setUndo(null)
+            onRecord(previous)
           }}
         >
           <RotateCcw size={15} aria-hidden="true" />

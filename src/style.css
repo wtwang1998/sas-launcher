@@ -3010,7 +3010,7 @@ body[data-view="overlay"] #root {
 
 /* The hotkey row: a record button, the chord as text, and one save button, so a
    keyboard-only user and a screen reader both have a way in. */
-/* An armed reset has to be visible without hovering for the tooltip. */
+/* A pending undo has to be visible without hovering for the tooltip to say so. */
 .icon-button.is-armed {
   background: var(--accent-pale);
   color: var(--accent);

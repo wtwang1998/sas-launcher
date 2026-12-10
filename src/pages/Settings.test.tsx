@@ -446,6 +446,24 @@ function shortcut(id: string, accelerator: string, enabled = true) {
   }
 }
 
+it('restores_the_default_in_one_press_and_undoes_it_from_the_same_button', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView())
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+
+  await user.click(screen.getByRole('button', { name: '恢复默认快捷键' }))
+  expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toEqual([
+    { cmd: 'set_shortcut', args: { id: 'quickSwitch', accelerator: null } },
+  ])
+
+  await user.click(screen.getByRole('button', { name: '撤销恢复默认' }))
+  expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toEqual([
+    { cmd: 'set_shortcut', args: { id: 'quickSwitch', accelerator: null } },
+    { cmd: 'set_shortcut', args: { id: 'quickSwitch', accelerator: 'Ctrl+Shift+S' } },
+  ])
+})
+
 it('keeps_one_row_per_shortcut_however_many_there_are', async () => {
   const user = userEvent.setup()
   // Three shortcuts now, more later: the count of rows has to follow the count of

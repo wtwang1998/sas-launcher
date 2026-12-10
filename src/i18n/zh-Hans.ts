@@ -31,7 +31,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': '恢复默认快捷键',
 
-  'settings.hotkeyResetArmed': '再按一次恢复默认',
+  'settings.hotkeyUndoReset': '撤销恢复默认',
 
   'settings.hotkeyManual': '手动输入',
 

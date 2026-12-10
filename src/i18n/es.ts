@@ -33,7 +33,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': 'Restablecer el atajo predeterminado',
 
-  'settings.hotkeyResetArmed': 'Pulse otra vez para restaurar el valor predeterminado',
+  'settings.hotkeyUndoReset': 'Deshacer la restauración',
 
   'settings.hotkeyManual': 'Escribirlo',
 

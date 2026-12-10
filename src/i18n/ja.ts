@@ -32,7 +32,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': '既定のショートカットに戻す',
 
-  'settings.hotkeyResetArmed': 'もう一度押すと既定に戻ります',
+  'settings.hotkeyUndoReset': '既定に戻した操作を取り消す',
 
   'settings.hotkeyManual': '手入力',
 

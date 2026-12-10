@@ -53,7 +53,7 @@ Already locked by tests, so not repeated here: the thin-shell cfg is exactly 3 l
 ## Tests
 
 - Six seams — pure functions, pages, the IPC contract, Rust, release guards, browser hit contract. What each catches and misses, and where a change belongs: `docs/design/testing-seams.md`.
-- Test data carries no real client, project or configuration name: fixtures use `项目 A` / `配置 A`, and a name that must stay out is registered as a hash with `npm run anonymise:add -- <name>` (`scripts/anonymised.test.mjs` scans every tracked text file).
+- Test data carries no real client, project or configuration name: fixtures use the placeholder names already in `src/test/fixtures.ts`, and a name that must stay out is registered as a hash with `npm run anonymise:add -- <name>` (`scripts/anonymised.test.mjs` scans every tracked text file).
 - New behaviour starts as a failing test. **Never** add a trait or a mock filesystem: tests build a real `tempfile::tempdir()` and spawn a real `powershell.exe`.
 - A test that can reach `launch` must pin the exe with `app_with_install(temp, &exe)`, or `App::new` falls back to `discovery::find_installed()` and starts the real SAS; the helper asserts the path stays inside the temp directory.
 - A real SAS launch, the installer, visuals: **green commands are not done**. Walk it on a real machine and report what you ran and what happened. Do not assume a clippy warning or a failing test is pre-existing; confirm before concluding.

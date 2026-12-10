@@ -33,7 +33,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': 'Revenir au raccourci par défaut',
 
-  'settings.hotkeyResetArmed': 'Appuyez à nouveau pour rétablir le raccourci par défaut',
+  'settings.hotkeyUndoReset': 'Annuler la restauration',
 
   'settings.hotkeyManual': 'Le saisir',
 

@@ -31,7 +31,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': '기본 바로 가기로 되돌리기',
 
-  'settings.hotkeyResetArmed': '다시 누르면 기본값으로 돌아갑니다',
+  'settings.hotkeyUndoReset': '기본값 복원 취소',
 
   'settings.hotkeyManual': '직접 입력',
 
