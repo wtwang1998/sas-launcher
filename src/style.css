@@ -3010,6 +3010,12 @@ body[data-view="overlay"] #root {
 
 /* The hotkey row: a record button, the chord as text, and one save button, so a
    keyboard-only user and a screen reader both have a way in. */
+/* An armed reset has to be visible without hovering for the tooltip. */
+.icon-button.is-armed {
+  background: var(--accent-pale);
+  color: var(--accent);
+}
+
 .hotkey-capture {
   display: flex;
   align-items: center;
@@ -3022,8 +3028,14 @@ body[data-view="overlay"] #root {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
+}
+
+/* The switch is the row state, so it stands clear of the chord group rather than
+   reading as a fourth icon in it. */
+.shortcut-control > .switch {
+  margin-inline-start: 8px;
 }
 
 .hotkey-line {

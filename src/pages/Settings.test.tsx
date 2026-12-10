@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
+import type { View } from '../api'
 import { builtIn, makeView } from '../test/fixtures'
 import { renderApp } from '../test/harness'
 
@@ -427,27 +428,54 @@ it('a_shortcut_has_its_own_switch_and_chord_row', async () => {
   expect(screen.getByRole('heading', { name: '快捷键' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
 
-  await user.click(screen.getByRole('switch', { name: '快捷切换热键' }))
+  await user.click(screen.getByRole('switch', { name: '启用快捷切换热键' }))
 
   expect(backend.calls.filter((call) => call.cmd === 'set_shortcut_enabled')).toEqual([
     { cmd: 'set_shortcut_enabled', args: { id: 'quickSwitch', enabled: false } },
   ])
 })
 
-it('keeps_each_shortcut_on_a_single_row', async () => {
+/** why: The app ships one shortcut today, and the id type has one member. The row count
+ *  has to follow the array rather than the type, so this helper casts the id on purpose. */
+function shortcut(id: string, accelerator: string, enabled = true) {
+  return {
+    id: id as View['shortcuts'][number]['id'],
+    accelerator,
+    enabled,
+    registered: enabled,
+  }
+}
+
+it('keeps_one_row_per_shortcut_however_many_there_are', async () => {
   const user = userEvent.setup()
-  renderApp(makeView())
+  // Three shortcuts now, more later: the count of rows has to follow the count of
+  // shortcuts, or a settings page grows a second row per shortcut and never stops.
+  renderApp(
+    makeView({
+      shortcuts: [
+        shortcut('quickSwitch', 'Ctrl+Shift+S'),
+        shortcut('secondAction', 'Ctrl+Shift+K'),
+        shortcut('thirdAction', 'Ctrl+Shift+L', false),
+      ],
+    }),
+  )
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
 
-  // A growing list stays readable only if a shortcut never takes two rows: the
-  // chord group and its switch share the row the label sits on.
   const rows = document.querySelectorAll('.shortcut-row')
-  expect(rows).toHaveLength(1)
-  const row = rows[0]
-  expect(row.querySelector('.setting-control .hotkey-capture')).not.toBeNull()
-  expect(row.querySelector('.setting-control .switch')).not.toBeNull()
-  expect(row.querySelector('.setting-label')).not.toBeNull()
+  expect(rows).toHaveLength(3)
+  for (const row of rows) {
+    const capture = row.querySelector('.hotkey-capture')
+    const toggle = row.querySelector('.switch')
+    expect(capture).not.toBeNull()
+    expect(toggle).not.toBeNull()
+    expect(row.querySelector('.setting-label')).not.toBeNull()
+    // The switch closes the row: the chord group comes first, the state last.
+    expect(
+      (capture as Element).compareDocumentPosition(toggle as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  }
 })
 
 it('a_chord_another_program_owns_becomes_a_toast_and_is_not_saved', async () => {

@@ -25,11 +25,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkey': 'Atajo de cambio rápido',
 
+  'settings.hotkeyEnable': 'Activar el atajo de cambio rápido',
+
   'settings.hotkeyGroup': 'Atajos',
 
   'settings.hotkeyPress': 'Pulsa la nueva combinación…',
 
   'settings.hotkeyReset': 'Restablecer el atajo predeterminado',
+
+  'settings.hotkeyResetArmed': 'Pulse otra vez para restaurar el valor predeterminado',
 
   'settings.hotkeyManual': 'Escribirlo',
 

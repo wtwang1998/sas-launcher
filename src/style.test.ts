@@ -425,6 +425,14 @@ describe('the style contract', () => {
     expect(declaredIn(narrow, '.card-actions')).toContain('margin-inline-start: auto')
   })
 
+  it('the_shortcut_switch_ends_its_row_behind_the_chord_group', () => {
+    // The switch is the row's state, not a fourth button of the chord group: the group
+    // keeps twelve pixels between its own controls and the switch stands eight clear of
+    // the group, so a row reads as "these keys, then on or off".
+    expect(declared('gap', '.shortcut-control')).toBe('12px')
+    expect(declared('margin-inline-start', '.shortcut-control > .switch')).toBe('8px')
+  })
+
   it('the_panel_hint_and_the_setting_state_stay_at_the_label_step', () => {
     // Both were the smallest copy in the app, under the 10 pt desktop floor, and the panel
     // hint is the only place the arrow, Enter and Escape keys are written down.

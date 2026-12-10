@@ -48,12 +48,15 @@ it('ignores_a_press_that_could_not_be_a_shortcut_and_keeps_recording', () => {
   expect(screen.getByRole('button', { name: /请按下快捷键/ })).toBeInTheDocument()
 })
 
-it('resets_to_the_default_shortcut', async () => {
+it('arms_the_reset_before_it_restores_the_default', async () => {
   const user = userEvent.setup()
   const { onReset } = capture()
 
+  // The arrow sits between the chord and the pencil, so one press only arms it.
   await user.click(screen.getByRole('button', { name: '恢复默认快捷键' }))
+  expect(onReset).not.toHaveBeenCalled()
 
+  await user.click(screen.getByRole('button', { name: '再按一次恢复默认' }))
   expect(onReset).toHaveBeenCalledTimes(1)
 })
 

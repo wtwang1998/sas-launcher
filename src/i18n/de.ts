@@ -26,11 +26,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkey': 'Schnellwechsel-Tastenkürzel',
 
+  'settings.hotkeyEnable': 'Schnellwechsel-Hotkey aktivieren',
+
   'settings.hotkeyGroup': 'Tastenkürzel',
 
   'settings.hotkeyPress': 'Neue Kombination drücken…',
 
   'settings.hotkeyReset': 'Auf das Standardkürzel zurücksetzen',
+
+  'settings.hotkeyResetArmed': 'Erneut drücken, um den Standard wiederherzustellen',
 
   'settings.hotkeyManual': 'Eingeben',
 

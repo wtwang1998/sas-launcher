@@ -23,11 +23,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkey': '快速切換快速鍵',
 
+  'settings.hotkeyEnable': '啟用快速切換熱鍵',
+
   'settings.hotkeyGroup': '快速鍵',
 
   'settings.hotkeyPress': '請按下快速鍵…',
 
   'settings.hotkeyReset': '還原預設快速鍵',
+
+  'settings.hotkeyResetArmed': '再按一次恢復預設',
 
   'settings.hotkeyManual': '手動輸入',
 

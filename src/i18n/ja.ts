@@ -24,11 +24,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkey': 'クイック切り替えショートカット',
 
+  'settings.hotkeyEnable': 'クイック切り替えホットキーを有効にする',
+
   'settings.hotkeyGroup': 'ショートカット',
 
   'settings.hotkeyPress': 'ショートカットを押してください…',
 
   'settings.hotkeyReset': '既定のショートカットに戻す',
+
+  'settings.hotkeyResetArmed': 'もう一度押すと既定に戻ります',
 
   'settings.hotkeyManual': '手入力',
 

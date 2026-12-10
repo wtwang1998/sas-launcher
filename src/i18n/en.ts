@@ -23,11 +23,15 @@ export const messages = {
 
   'settings.hotkey': 'Quick switch shortcut',
 
+  'settings.hotkeyEnable': 'Enable the quick switch hotkey',
+
   'settings.hotkeyGroup': 'Shortcuts',
 
   'settings.hotkeyPress': 'Press the new combination, Esc to cancel',
 
   'settings.hotkeyReset': 'Reset to the default shortcut',
+
+  'settings.hotkeyResetArmed': 'Press again to restore the default',
 
   'settings.hotkeyManual': 'Type it instead',
 

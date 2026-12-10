@@ -25,11 +25,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkey': 'Raccourci de changement rapide',
 
+  'settings.hotkeyEnable': 'Activer le raccourci de bascule rapide',
+
   'settings.hotkeyGroup': 'Raccourcis',
 
   'settings.hotkeyPress': 'Appuyez sur la nouvelle combinaison…',
 
   'settings.hotkeyReset': 'Revenir au raccourci par défaut',
+
+  'settings.hotkeyResetArmed': 'Appuyez à nouveau pour rétablir le raccourci par défaut',
 
   'settings.hotkeyManual': 'Le saisir',
 

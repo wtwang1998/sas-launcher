@@ -23,11 +23,15 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkey': '빠른 전환 바로 가기',
 
+  'settings.hotkeyEnable': '빠른 전환 단축키 사용',
+
   'settings.hotkeyGroup': '바로 가기',
 
   'settings.hotkeyPress': '바로 가기를 누르세요…',
 
   'settings.hotkeyReset': '기본 바로 가기로 되돌리기',
+
+  'settings.hotkeyResetArmed': '다시 누르면 기본값으로 돌아갑니다',
 
   'settings.hotkeyManual': '직접 입력',
 

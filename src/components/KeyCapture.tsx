@@ -23,6 +23,9 @@ export function KeyCapture({
   const t = useT()
   const [mode, setMode] = useState<Mode>('idle')
   const [draft, setDraft] = useState(accelerator)
+  // The arrow sits between the chord and the pencil, so one press arms it and a second
+  // within the window restores the default: a mis-click costs nothing.
+  const [armed, setArmed] = useState(false)
   const chord = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLInputElement>(null)
 
@@ -34,6 +37,12 @@ export function KeyCapture({
     if (mode === 'recording') chord.current?.focus()
     if (mode === 'typing') field.current?.focus()
   }, [mode])
+
+  useEffect(() => {
+    if (!armed) return
+    const timer = setTimeout(() => setArmed(false), 2000)
+    return () => clearTimeout(timer)
+  }, [armed])
 
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (mode !== 'recording') return
@@ -92,11 +101,19 @@ export function KeyCapture({
         )}
         <button
           type="button"
-          className="icon-button"
-          aria-label={t('settings.hotkeyReset')}
-          title={t('settings.hotkeyReset')}
+          className={`icon-button${armed ? ' is-armed' : ''}`}
+          aria-label={armed ? t('settings.hotkeyResetArmed') : t('settings.hotkeyReset')}
+          title={armed ? t('settings.hotkeyResetArmed') : t('settings.hotkeyReset')}
+          aria-pressed={armed}
           disabled={busy}
-          onClick={onReset}
+          onClick={() => {
+            if (armed) {
+              setArmed(false)
+              onReset()
+              return
+            }
+            setArmed(true)
+          }}
         >
           <RotateCcw size={15} aria-hidden="true" />
         </button>

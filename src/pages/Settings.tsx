@@ -289,16 +289,19 @@ export function Settings({
               <span className="setting-state">{t('settings.hotkeyHint')}</span>
             </span>
             <div className="setting-control shortcut-control">
-              {shortcut.enabled && (
-                <KeyCapture
-                  accelerator={shortcut.accelerator}
-                  busy={busy}
-                  onRecord={(chord) => onShortcut(shortcut.id, chord)}
-                  onReset={() => onShortcut(shortcut.id, null)}
-                />
-              )}
+              {/* The chord stays on the row while the shortcut is off: turning it back on
+                  must not move the keys, and the greying says which state the row is in. */}
+              <KeyCapture
+                accelerator={shortcut.accelerator}
+                busy={busy || !shortcut.enabled}
+                onRecord={(chord) => onShortcut(shortcut.id, chord)}
+                onReset={() => onShortcut(shortcut.id, null)}
+              />
+              <span className="visually-hidden" id={`${id}-${shortcut.id}-enabled`}>
+                {t('settings.hotkeyEnable')}
+              </span>
               <Switch
-                labelledBy={`${id}-${shortcut.id}`}
+                labelledBy={`${id}-${shortcut.id}-enabled`}
                 checked={shortcut.enabled}
                 disabled={busy}
                 onChange={(enabled) => onShortcutEnabled(shortcut.id, enabled)}
