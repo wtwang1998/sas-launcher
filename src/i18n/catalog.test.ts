@@ -55,7 +55,7 @@ const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!**/*.test.{ts,tsx}', '
 
 it('every_source_key_is_used_somewhere', () => {
   const groups =
-    'app|nav|settings|quit|notice|dialog|common|form|project|profile|configChoice|configurations|config|sessions|session|about'
+    'app|nav|settings|quit|notice|dialog|common|form|project|profile|configChoice|configurations|config|sessions|session|about|updateNotes'
   const pattern = new RegExp(`'(?:${groups})\\.[A-Za-z]+'`, 'g')
   const used = new Set<string>()
   for (const text of Object.values(sources)) {

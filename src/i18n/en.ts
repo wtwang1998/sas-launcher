@@ -589,6 +589,22 @@ export const messages = {
 
   'about.updateUnverified':
     'The downloaded installer cannot be verified offline. Reconnect and try again.',
+
+  'updateNotes.title': 'Updated to {version}',
+
+  'updateNotes.since': 'Updates since {version}',
+
+  'updateNotes.added': 'Added',
+
+  'updateNotes.improved': 'Improved',
+
+  'updateNotes.fixed': 'Fixed',
+
+  'updateNotes.details': 'Details',
+
+  'updateNotes.viewAll': 'View full release notes',
+
+  'updateNotes.done': 'Got it',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof messages

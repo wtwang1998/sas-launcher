@@ -598,4 +598,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'about.updateUnverified':
     'El instalador descargado no se puede verificar sin conexión. Vuelve a conectarte e inténtalo de nuevo.',
+
+  'updateNotes.title': 'Actualizado a {version}',
+
+  'updateNotes.since': 'Cambios desde {version}',
+
+  'updateNotes.added': 'Agregado',
+
+  'updateNotes.improved': 'Mejorado',
+
+  'updateNotes.fixed': 'Corregido',
+
+  'updateNotes.details': 'Detalles',
+
+  'updateNotes.viewAll': 'Ver notas completas',
+
+  'updateNotes.done': 'Entendido',
 }

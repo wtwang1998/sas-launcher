@@ -602,4 +602,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'about.updateUnverified':
     'Der heruntergeladene Installer kann offline nicht überprüft werden. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.',
+
+  'updateNotes.title': 'Aktualisiert auf {version}',
+
+  'updateNotes.since': 'Änderungen seit {version}',
+
+  'updateNotes.added': 'Neu',
+
+  'updateNotes.improved': 'Verbessert',
+
+  'updateNotes.fixed': 'Behoben',
+
+  'updateNotes.details': 'Details',
+
+  'updateNotes.viewAll': 'Vollständige Versionshinweise',
+
+  'updateNotes.done': 'Verstanden',
 }

@@ -590,4 +590,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'about.updateUnverified':
     'ダウンロード済みのインストーラーをオフラインで検証できません。接続してから再試行してください。',
+
+  'updateNotes.title': '{version} に更新しました',
+
+  'updateNotes.since': '{version} 以降の更新',
+
+  'updateNotes.added': '追加',
+
+  'updateNotes.improved': '改善',
+
+  'updateNotes.fixed': '修正',
+
+  'updateNotes.details': '詳細',
+
+  'updateNotes.viewAll': '完全なリリースノートを見る',
+
+  'updateNotes.done': '了解しました',
 }

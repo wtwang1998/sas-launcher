@@ -572,4 +572,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateInterrupted': '上次更新（{version}）没有完成，可在「关于」页直接重试。',
 
   'about.updateUnverified': '无法联网校验已下载的安装包，请联网后重试。',
+
+  'updateNotes.title': '已更新到 {version}',
+
+  'updateNotes.since': '自 {version} 以来的更新',
+
+  'updateNotes.added': '新增',
+
+  'updateNotes.improved': '优化',
+
+  'updateNotes.fixed': '修复',
+
+  'updateNotes.details': '详情',
+
+  'updateNotes.viewAll': '查看完整更新内容',
+
+  'updateNotes.done': '知道了',
 }

@@ -587,4 +587,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'about.updateUnverified':
     '오프라인에서는 내려받은 설치 파일을 확인할 수 없습니다. 연결한 후 다시 시도하세요.',
+
+  'updateNotes.title': '{version}으로 업데이트했습니다',
+
+  'updateNotes.since': '{version} 이후 업데이트',
+
+  'updateNotes.added': '추가',
+
+  'updateNotes.improved': '개선',
+
+  'updateNotes.fixed': '수정',
+
+  'updateNotes.details': '자세히',
+
+  'updateNotes.viewAll': '전체 릴리스 노트 보기',
+
+  'updateNotes.done': '확인했습니다',
 }

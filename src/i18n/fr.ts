@@ -603,4 +603,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'about.updateUnverified':
     'L’installateur téléchargé ne peut pas être vérifié hors ligne. Reconnectez-vous et réessayez.',
+
+  'updateNotes.title': 'Mis à jour vers {version}',
+
+  'updateNotes.since': 'Nouveautés depuis {version}',
+
+  'updateNotes.added': 'Ajout',
+
+  'updateNotes.improved': 'Amélioré',
+
+  'updateNotes.fixed': 'Corrigé',
+
+  'updateNotes.details': 'Détails',
+
+  'updateNotes.viewAll': 'Voir les notes complètes',
+
+  'updateNotes.done': 'Compris',
 }

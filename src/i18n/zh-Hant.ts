@@ -573,4 +573,20 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'about.updateInterrupted': '上次更新（{version}）沒有完成，可在「關於」頁直接重試。',
 
   'about.updateUnverified': '無法連線校驗已下載的安裝檔，請連線後重試。',
+
+  'updateNotes.title': '已更新到 {version}',
+
+  'updateNotes.since': '自 {version} 以來的更新',
+
+  'updateNotes.added': '新增',
+
+  'updateNotes.improved': '優化',
+
+  'updateNotes.fixed': '修復',
+
+  'updateNotes.details': '詳情',
+
+  'updateNotes.viewAll': '查看完整更新內容',
+
+  'updateNotes.done': '知道了',
 }

@@ -23,7 +23,7 @@ type Request = {
 }
 
 /** contract: jsdom does not always implement the native dialog methods; fall back to the attribute. */
-function showModal(dialog: HTMLDialogElement) {
+export function showModal(dialog: HTMLDialogElement) {
   try {
     if (typeof dialog.showModal === 'function') {
       dialog.showModal()
@@ -35,7 +35,7 @@ function showModal(dialog: HTMLDialogElement) {
   dialog.setAttribute('open', '')
 }
 
-function closeModal(dialog: HTMLDialogElement) {
+export function closeModal(dialog: HTMLDialogElement) {
   try {
     if (typeof dialog.close === 'function') {
       dialog.close()
