@@ -210,6 +210,8 @@ pub struct View {
     pub autostart: bool,
     /// Whether a start asks the release manifest for an answer the about page can show.
     pub check_updates_on_start: bool,
+    /// The newest build whose notes were acknowledged; empty until one is.
+    pub last_seen_version: String,
 }
 
 pub fn build_view(app: &App) -> View {
@@ -259,6 +261,7 @@ pub fn build_view(app: &App) -> View {
         start_minimized: app.store.settings.start_minimized,
         autostart: app.autostart,
         check_updates_on_start: app.store.settings.check_updates_on_start,
+        last_seen_version: app.store.settings.last_seen_version.clone(),
     }
 }
 
@@ -670,6 +673,7 @@ mod tests {
         assert_eq!(json["startMinimized"], false);
         assert_eq!(json["autostart"], false);
         assert_eq!(json["checkUpdatesOnStart"], true);
+        assert_eq!(json["lastSeenVersion"], "");
         assert_eq!(json["configs"], serde_json::Value::Array(Vec::new()));
     }
 }

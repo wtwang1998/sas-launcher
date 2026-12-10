@@ -150,6 +150,9 @@ pub struct Settings {
     pub start_minimized: bool,
     /// Ask the release manifest once after a start, so the about page has an answer ready.
     pub check_updates_on_start: bool,
+    /// The newest build whose release notes the user has had the chance to see;
+    /// empty when no build has recorded one yet.
+    pub last_seen_version: String,
     /// The panel's chord; absent means the default one.
     #[serde(default)]
     pub hotkey: Option<String>,
@@ -170,6 +173,7 @@ impl Default for Settings {
             close_to_tray: true,
             start_minimized: false,
             check_updates_on_start: true,
+            last_seen_version: String::new(),
             hotkey: None,
             hotkey_enabled: true,
             presets: Vec::new(),
@@ -790,6 +794,8 @@ mod tests {
         assert!(!store.settings.start_minimized);
         // A build that predates the startup check keeps checking until told otherwise.
         assert!(store.settings.check_updates_on_start);
+        // No seen version was recorded before this build existed.
+        assert_eq!(store.settings.last_seen_version, "");
 
         store
             .update(|settings| settings.theme = ThemePreference::Dark)
@@ -815,6 +821,12 @@ mod tests {
             .unwrap();
         store.reload().unwrap();
         assert!(!store.settings.check_updates_on_start);
+
+        store
+            .update(|settings| settings.last_seen_version = "0.10.0".to_string())
+            .unwrap();
+        store.reload().unwrap();
+        assert_eq!(store.settings.last_seen_version, "0.10.0");
 
         // Keys this build retired are ignored, not rejected.
         fs::write(

@@ -1789,6 +1789,19 @@ async fn acknowledge_pending_update(app: AppHandle) -> Result<(), Issue> {
     Ok(())
 }
 
+/// Records this build as the last one whose notes the user was offered. The
+/// version comes from the build itself, never from the renderer, so a stale
+/// page cannot mark a newer build as seen.
+#[tauri::command]
+async fn acknowledge_version(state: State<'_, AppState>) -> Result<View, Issue> {
+    with_app(&state, |app| {
+        app.store.update(|settings| {
+            settings.last_seen_version = env!("CARGO_PKG_VERSION").to_string();
+        })?;
+        Ok(app.view())
+    })
+}
+
 /// The package a previous run downloaded and left behind, so the about page can
 /// offer it again after a restart without a second download.
 #[tauri::command]
@@ -2272,6 +2285,7 @@ fn main() {
             install_update,
             pending_update,
             acknowledge_pending_update,
+            acknowledge_version,
             downloaded_update,
             verify_downloaded,
             release_manifest_for,
