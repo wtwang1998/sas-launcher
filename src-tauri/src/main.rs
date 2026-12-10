@@ -2067,19 +2067,36 @@ fn request_quit(app: &AppHandle) {
     let _ = app.emit("quit-requested", ());
 }
 
+/// contract: The per-user data root, built without an app handle: state is registered
+/// on the builder before any window exists, because a configured webview can invoke a
+/// command before the setup hook runs, and an unregistered state answers with a raw
+/// framework error the page then wears as a banner. The folder named here is the
+/// identifier in `tauri.conf.json` under `%LOCALAPPDATA%`; the identifier is frozen,
+/// because changing it would strand every install's data in the old folder.
+fn local_data_root(local_app_data: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let base = local_app_data?;
+    if base.is_empty() {
+        return None;
+    }
+    Some(PathBuf::from(base).join("com.saslauncher.desktop"))
+}
+
+fn initial_app_state() -> AppState {
+    Mutex::new(match local_data_root(std::env::var_os("LOCALAPPDATA")) {
+        Some(root) => App::new(root),
+        None => Err(Issue::with_detail("dataPath", "LOCALAPPDATA is not set")),
+    })
+}
+
 fn main() {
     tauri::Builder::default()
+        .manage(initial_app_state())
+        .manage(Arc::new(update::Downloads::default()))
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             show_main_window(app);
         }))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let state: AppState = Mutex::new(match app.path().app_local_data_dir() {
-                Ok(root) => App::new(root),
-                Err(error) => Err(Issue::with_detail("dataPath", error)),
-            });
-            app.manage(state);
-            app.manage(Arc::new(update::Downloads::default()));
             let registered = autostart::enabled();
             let _ = with_app(&app.state::<AppState>(), |app| {
                 app.autostart = registered;
@@ -3597,5 +3614,20 @@ mod tests {
                 "{rejected}"
             );
         }
+    }
+
+    #[test]
+    fn the_data_root_is_the_local_app_data_under_the_frozen_identifier() {
+        // The state is built before setup runs, so its root cannot come from the app
+        // handle: it is the one place pair joined to the identifier in tauri.conf.json,
+        // which changing would strand every user's data.
+        assert_eq!(
+            local_data_root(Some(std::ffi::OsString::from(r"C:\Users\me\AppData\Local"))),
+            Some(PathBuf::from(
+                r"C:\Users\me\AppData\Local\com.saslauncher.desktop"
+            ))
+        );
+        assert_eq!(local_data_root(None), None);
+        assert_eq!(local_data_root(Some(std::ffi::OsString::new())), None);
     }
 }
