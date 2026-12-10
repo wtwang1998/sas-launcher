@@ -9,17 +9,27 @@ import css from './style.css?raw'
 const live = css.replace(/\/\*[\s\S]*?\*\//g, '')
 
 /**
- * contract: A declaration block inside a rule, holding the style contracts that only a
- * manual check can gate. jsdom does no layout and no hit testing, so there is no other
- * way to catch these regressions.
+ * contract: The declarations of a rule, holding the style contracts that only a manual
+ * check can gate. jsdom does no layout and no hit testing, so there is no other way to
+ * catch these regressions. A selector may own more than one rule (the `font: inherit`
+ * reset for fields comes before the block that draws their edge), so every one of them
+ * is collected and the caller reads them as one.
  */
 function declarations(selector: string): string {
-  const start = live.indexOf(`\n${selector} {`)
-  if (start < 0) throw new Error(`style.css 缺少规则 ${selector}`)
-  const end = live.indexOf('}', start)
-  // Start after the opening brace so the selector never rides along with the
-  // first declaration.
-  return live.slice(live.indexOf('{', start) + 1, end)
+  const needle = `\n${selector} {`
+  const blocks: string[] = []
+  let from = 0
+  while (from <= live.length) {
+    const start = live.indexOf(needle, from)
+    if (start < 0) break
+    const end = live.indexOf('}', start)
+    // Start after the opening brace so the selector never rides along with the
+    // first declaration.
+    blocks.push(live.slice(live.indexOf('{', start) + 1, end))
+    from = end
+  }
+  if (!blocks.length) throw new Error(`style.css 缺少规则 ${selector}`)
+  return blocks.join('\n')
 }
 
 /** contract: WCAG relative luminance of a `#rrggbb` colour. */
@@ -157,6 +167,27 @@ describe('the palette contract', () => {
         ).toBeGreaterThanOrEqual(3)
       }
     }
+  })
+
+  it('a_field_edge_is_the_token_at_the_floor_and_a_hairline_is_not_enough', () => {
+    // why: The ratio above measures the token, not who wears it. `dc2cc98` moved five rules
+    // onto a six-percent hairline and this suite stayed green while the token sat unused.
+    // These are the controls whose own fill is the page, so the line is all there is to see.
+    for (const selector of [
+      'input,\r\nselect',
+      'textarea',
+      '.switch',
+      '.radio-card',
+      '.config-trigger',
+    ]) {
+      expect(declared('border', selector), selector).toContain('var(--line-control)')
+    }
+    // The swatch is the exception: its accent half already says where it is, so the ring only
+    // has to close the circle, and it is drawn inside the disc instead of around it.
+    expect(declared('border', '.palette-swatch')).toBe('0')
+    expect(declared('--swatch-ring', '.palette-swatch')).toContain('inset 0 0 0 1px')
+    expect(declared('box-shadow', '.palette-swatch')).toBe('var(--swatch-ring)')
+    expect(declarations('.palette-swatch:checked')).toContain('var(--swatch-ring)')
   })
 })
 
