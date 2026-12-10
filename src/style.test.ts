@@ -3,6 +3,30 @@ import { describe, expect, it } from 'vitest'
 import { PALETTES, SURFACE_TOKENS, type AccentPair } from './lib/palette-data'
 import css from './style.css?raw'
 
+/** contract: The rules inside one breakpoint. jsdom never evaluates a media query, so a
+ *  responsive decision is asserted here the way a colour one is, on the text. */
+function breakpoint(maxWidth: number): string {
+  const needle = `@media (max-width: ${maxWidth}px) {`
+  const start = live.indexOf(needle)
+  if (start < 0) throw new Error(`style.css 缺少断点 ${needle}`)
+  let depth = 0
+  for (let index = live.indexOf('{', start); index < live.length; index += 1) {
+    if (live[index] === '{') depth += 1
+    else if (live[index] === '}') {
+      depth -= 1
+      if (depth === 0) return live.slice(live.indexOf('{', start) + 1, index)
+    }
+  }
+  throw new Error(`${needle} 的大括号没有收尾`)
+}
+
+/** why: One declaration inside a breakpoint, found by selector so a rule that is present
+ *  but empty cannot satisfy the contract. */
+function declaredIn(block: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?:^|\\n)[ \\t]*${escaped} \\{([^}]*)\\}`).exec(block)?.[1] ?? ''
+}
+
 /** why: A rule that sits inside an unterminated comment still matches a text search,
  *  so every contract below reads the sheet with its comments removed: a rule the
  *  browser never sees must not pass one. */
@@ -378,4 +402,15 @@ describe('the style contract', () => {
     // rotates the chevron, and transform creates a stacking context that lifts it above
     expect(declarations('.project-chevron')).toContain('pointer-events: none')
   })
+
+  it('a_narrow_viewport_wraps_the_row_actions_instead_of_pushing_them_out', () => {
+    // At the interface scale's 200 percent step the content column is roughly 306 CSS px.
+    // The fixed parts of a row then leave the title no width at all, so it breaks one glyph
+    // per line while the actions are painted past the window edge, where nothing can reach
+    // them. The row folds instead.
+    const narrow = breakpoint(700)
+    expect(declaredIn(narrow, '.project-summary')).toContain('flex-wrap: wrap')
+    expect(declaredIn(narrow, '.card-actions')).toContain('margin-inline-start: auto')
+  })
+
 })

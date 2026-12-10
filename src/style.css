@@ -748,6 +748,22 @@ h2 {
   gap: 4px;
   align-items: center;
 }
+/* The interface scale's top steps leave the card row about 306 CSS px to work with, which
+   is less than its fixed parts: the title is then squeezed to one glyph per line and the
+   actions are painted past the window edge, out of reach. The row folds instead of
+   shrinking further, and the actions take the line below. */
+@media (max-width: 700px) {
+  .project-summary {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .card-info {
+    flex: 1 1 100%;
+  }
+  .card-actions {
+    margin-inline-start: auto;
+  }
+}
 .chip {
   display: inline-flex;
   align-items: center;
