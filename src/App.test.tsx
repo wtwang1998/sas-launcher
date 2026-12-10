@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { builtIn, makeView, userConfig } from './test/fixtures'
 import { renderApp } from './test/harness'
 
@@ -191,4 +191,111 @@ it('the_startup_check_can_be_switched_off_without_silencing_the_about_page', asy
 
   expect(await screen.findByText('已是最新版本（v0.3.0）。')).toBeInTheDocument()
   expect(releaseCalls(backend)).toHaveLength(1)
+})
+
+function versionCalls(backend: { calls: { cmd: string }[] }) {
+  return backend.calls.filter((call) => call.cmd === 'acknowledge_version')
+}
+
+it('an_upgraded_build_shows_its_notes_and_records_the_seen_version_on_dismiss', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '0.8.0' }))
+
+  expect(await screen.findByText('已更新到 v0.9.0')).toBeInTheDocument()
+  expect(screen.getByText('自 v0.8.0 以来的更新')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: '知道了' }))
+
+  await waitFor(() => expect(versionCalls(backend)).toHaveLength(1))
+})
+
+it('a_fresh_install_records_the_seen_version_silently', async () => {
+  const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '' }))
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(versionCalls(backend)).toHaveLength(1))
+  expect(document.querySelector('dialog')).toBeNull()
+})
+
+it('a_hand_edited_seen_version_is_treated_as_fresh', async () => {
+  const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: 'garbage' }))
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(versionCalls(backend)).toHaveLength(1))
+  expect(document.querySelector('dialog')).toBeNull()
+})
+
+it('a_seen_version_newer_than_this_build_neither_shows_nor_rewrites', async () => {
+  const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '9.9.9' }), {
+    release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(releaseCalls(backend)).toHaveLength(1))
+
+  expect(versionCalls(backend)).toHaveLength(0)
+  expect(document.querySelector('dialog')).toBeNull()
+})
+
+it('the_current_build_as_seen_version_shows_nothing', async () => {
+  const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '0.9.0' }), {
+    release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(releaseCalls(backend)).toHaveLength(1))
+
+  expect(versionCalls(backend)).toHaveLength(0)
+  expect(document.querySelector('dialog')).toBeNull()
+})
+
+it('a_build_without_notes_yet_neither_shows_nor_marks_seen', async () => {
+  const { backend } = renderApp(makeView({ version: '0.10.0', lastSeenVersion: '0.9.0' }), {
+    release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() => expect(releaseCalls(backend)).toHaveLength(1))
+
+  expect(versionCalls(backend)).toHaveLength(0)
+  expect(document.querySelector('dialog')).toBeNull()
+})
+
+it('notes_wait_for_the_window_to_be_visible', async () => {
+  let visible = false
+  renderApp(makeView({ version: '0.9.0', lastSeenVersion: '0.8.0' }), {
+    'plugin:window|is_visible': () => visible,
+  })
+
+  await screen.findByRole('heading', { name: '项目' })
+  await waitFor(() =>
+    expect(
+      screen.queryByText('已更新到 v0.9.0'),
+      'the dialog must not open inside a hidden window',
+    ).not.toBeInTheDocument(),
+  )
+
+  visible = true
+  fireEvent(window, new Event('focus'))
+
+  expect(await screen.findByText('已更新到 v0.9.0')).toBeInTheDocument()
+})
+
+it('a_poll_after_dismissing_never_acknowledges_twice', async () => {
+  const user = userEvent.setup()
+  const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '0.8.0' }))
+
+  await user.click(await screen.findByRole('button', { name: '知道了' }))
+  await waitFor(() => expect(versionCalls(backend)).toHaveLength(1))
+
+  vi.useFakeTimers()
+  try {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
+  } finally {
+    vi.useRealTimers()
+  }
+
+  expect(versionCalls(backend)).toHaveLength(1)
 })

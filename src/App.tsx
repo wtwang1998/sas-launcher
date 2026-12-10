@@ -27,6 +27,7 @@ import {
 } from './api'
 import { AppMark } from './components/AppMark'
 import { useConfirmation } from './components/confirmation'
+import { UpdateNotes } from './components/UpdateNotes'
 import { emptyProjectDraft, projectDraft, type ProjectDraft } from './components/ProjectForm'
 import { Toasts } from './components/Toasts'
 import { browserLanguage, issueText, type MessageKey, pluralKey, translate } from './i18n'
@@ -38,12 +39,15 @@ import {
   asDownloaded,
   asUpdateTask,
   checkManifest,
+  classifySeenVersion,
   type DownloadRequest,
   isUpdateBusy,
   UPDATE_EVENT,
   type UpdateCheck,
   type UpdateTask,
 } from './lib/update'
+import { parseChangelog, updateSlice, type VersionNotes } from './lib/changelog'
+import changelogData from './lib/changelog.json'
 import { profileChoiceFor } from './lib/profile'
 import { paletteAttribute, themeAttribute, zoomFactor } from './lib/settings'
 import {
@@ -108,6 +112,15 @@ export function App() {
   const [update, setUpdate] = useState<UpdateTask>({ kind: 'idle' })
   /** why: The last check outlives the About page, so coming back does not ask the release again. */
   const [updateCheck, setUpdateCheck] = useState<UpdateCheck>({ kind: 'idle' })
+  /**
+   * why: The upgrade notes still owed to the user. Kept mounted until the dialog's
+   * exit reports gone, so acknowledging never cuts its own closing animation short.
+   */
+  const [notesRequest, setNotesRequest] = useState<{ from: string; slice: VersionNotes[] } | null>(
+    null,
+  )
+  /** why: A modal opened into a tray-hidden window would block an unseen app; notes wait for first show. */
+  const [windowVisible, setWindowVisible] = useState(true)
   const toastId = useRef(0)
   const [fallbackLanguage] = useState<Language>(browserLanguage)
   const saving = useRef(false)
@@ -703,6 +716,75 @@ export function App() {
     })()
   }, [view, updateCheck.kind])
 
+  /** contract: Recording the seen version never interrupts; a failure re-decides next launch. */
+  const acknowledgeNotes = useCallback(() => {
+    void api
+      .acknowledgeVersion()
+      .then((next) => setView(next))
+      .catch(() => undefined)
+  }, [])
+
+  // An upgrade's notes are decided once, from the first snapshot: fresh installs
+  // adopt this build silently, a seen older build owes its slice, and anything
+  // else (same build, a newer seen version, missing bundled notes) stays quiet.
+  const notesDecided = useRef(false)
+  useEffect(() => {
+    if (notesDecided.current || !view) return
+    notesDecided.current = true
+    const kind = classifySeenVersion(view.lastSeenVersion, view.version)
+    if (kind === 'fresh') {
+      acknowledgeNotes()
+      return
+    }
+    if (kind !== 'show') return
+    const from = view.lastSeenVersion.trim().replace(/^v/i, '')
+    const slice = updateSlice(parseChangelog(changelogData) ?? [], from, view.version)
+    if (slice.length > 0) setNotesRequest({ from, slice })
+  }, [view, acknowledgeNotes])
+
+  // Whether the main window is on screen at all. Probed on start and again on
+  // every poll snapshot, and raised at once by a window focus (a tray restore
+  // focuses the window), so hidden starts defer without a timer of our own.
+  useEffect(() => {
+    let alive = true
+    try {
+      void getCurrentWindow()
+        .isVisible()
+        .then((visible) => {
+          if (alive) setWindowVisible(visible)
+        })
+        .catch(() => undefined)
+    } catch {
+      // Not inside a Tauri window (plain browser preview): treated as visible.
+    }
+    const onFocus = () => {
+      if (alive) setWindowVisible(true)
+    }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      alive = false
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!view) return
+    let alive = true
+    try {
+      void getCurrentWindow()
+        .isVisible()
+        .then((visible) => {
+          if (alive) setWindowVisible(visible)
+        })
+        .catch(() => undefined)
+    } catch {
+      // See the mount probe above.
+    }
+    return () => {
+      alive = false
+    }
+  }, [view])
+
   async function startDownload(request: DownloadRequest) {
     // The row shows the download at once; the first event corrects the numbers.
     setUpdate({
@@ -1000,6 +1082,18 @@ export function App() {
           </div>
         </main>
         {confirmation}
+        {notesRequest && windowVisible && !confirmation && view && (
+          <UpdateNotes
+            t={t}
+            language={language}
+            currentVersion={view.version}
+            lastSeenVersion={notesRequest.from}
+            slice={notesRequest.slice}
+            onOpenRelease={(tag) => void api.openRelease(tag).catch(() => undefined)}
+            onDismiss={acknowledgeNotes}
+            onGone={() => setNotesRequest(null)}
+          />
+        )}
         <Toasts
           toasts={toasts}
           onExpire={dropExpiredToasts}
