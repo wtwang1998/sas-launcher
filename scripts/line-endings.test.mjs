@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import { expect, it } from 'vitest'
 
-// npm rebuilds package.json from parsed data and emits LF, cargo writes
+// npm rebuilds package.json and package-lock.json from parsed data and emits LF, cargo writes
 // Cargo.lock with LF, and sh runs the husky hook. `.gitattributes` pins exactly
-// those three paths so a writer that disagrees with the rest of the repository
+// those paths so a writer that disagrees with the rest of the repository
 // cannot turn a two-line change into a whole-file diff; this keeps the pin from
 // quietly reverting to CRLF storage.
 
-const PINNED = ['package.json', 'src-tauri/Cargo.lock', '.husky/commit-msg']
+const PINNED = ['package.json', 'package-lock.json', 'src-tauri/Cargo.lock', '.husky/commit-msg']
 
 const stored = execFileSync('git', ['ls-files', '--eol', '-z'], { encoding: 'utf8' })
   .split('\0')

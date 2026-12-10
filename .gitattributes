@@ -4,6 +4,10 @@
 # fails if the index ever stores one of these with CRLF.
 package.json text eol=lf
 
+# npm rebuilds package-lock.json the same way, from parsed data, and emits LF: pinning
+# it is what keeps a two-line version bump from arriving as a whole-file diff.
+package-lock.json text eol=lf
+
 # Cargo writes Cargo.lock with LF; without this every cargo run rewrites the
 # whole file on a CRLF checkout and buries the packages that really changed.
 src-tauri/Cargo.lock text eol=lf
