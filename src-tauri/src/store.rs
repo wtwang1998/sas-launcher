@@ -477,7 +477,7 @@ impl Store {
             })
             .collect();
         write_json(&self.projects_path(), &ordered)
-            .map_err(|error| Issue::with_detail("settingsWrite", error))?;
+            .map_err(|error| Issue::with_detail("projectOrderWrite", error))?;
         self.projects = ordered;
         Ok(true)
     }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { moveItem } from './order'
+import { moveItem, orderBy } from './order'
 
 it('a_move_takes_the_entry_out_and_puts_it_back_at_the_new_index', () => {
   const list = ['a', 'b', 'c', 'd']
@@ -29,4 +29,19 @@ it('a_move_never_mutates_the_list_it_was_given', () => {
   const next = moveItem(list, 0, 2)
   expect(list).toEqual(['a', 'b', 'c'])
   expect(next).not.toBe(list)
+})
+
+it('order_by_follows_the_ids_and_keeps_every_entry', () => {
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  expect(orderBy(list, ['c', 'a', 'b'])).toEqual([{ id: 'c' }, { id: 'a' }, { id: 'b' }])
+  // A list that names only some of them leaves the rest behind, in the order they had,
+  // so a partial answer can never drop a project from the page.
+  expect(orderBy(list, ['b'])).toEqual([{ id: 'b' }, { id: 'a' }, { id: 'c' }])
+  expect(orderBy(list, [])).toEqual(list)
+})
+
+it('order_by_ignores_an_id_the_list_does_not_hold_and_never_repeats_one', () => {
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  expect(orderBy(list, ['c', 'gone', 'a', 'b'])).toEqual([{ id: 'c' }, { id: 'a' }, { id: 'b' }])
+  expect(orderBy(list, ['b', 'b', 'a'])).toEqual([{ id: 'b' }, { id: 'a' }, { id: 'c' }])
 })

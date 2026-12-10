@@ -1406,3 +1406,34 @@ it('an arrow press at the edge asks the backend for nothing', async () => {
   await user.keyboard('{Home}')
   expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(0)
 })
+
+it('a move shows the new order while the store is still answering', async () => {
+  const user = userEvent.setup()
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const { backend } = renderApp(
+    makeView({ projects: [projectRow('p1', '项目 A'), projectRow('p2', '项目 B')] }),
+    {
+      reorder_projects: async (args, backend) => {
+        await gate
+        return applyingReorder(args, backend)
+      },
+    },
+  )
+
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  grips[0].focus()
+  await user.keyboard('{ArrowDown}')
+
+  // The write has not answered yet. Waiting for it is what made a dropped row snap back to
+  // where it started and swap again once the answer landed: the order and the drag styling
+  // have to change in one frame, or the eye sees two.
+  await waitFor(() => expect(gripNames()[0]).toContain('项目 B'))
+  expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(1)
+
+  release()
+  await waitFor(() => expect(backend.view.projects[0].id).toBe('p2'))
+  expect(gripNames()[0]).toContain('项目 B')
+})

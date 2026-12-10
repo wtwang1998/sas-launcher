@@ -4,6 +4,7 @@ import {
   type PointerEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -15,6 +16,7 @@ import { PresenceRow } from '../components/PresenceRow'
 import { ProjectCard } from '../components/ProjectCard'
 import { projectDraft, type ProjectDraft, ProjectForm } from '../components/ProjectForm'
 import { configsByRef } from '../lib/config'
+import { MOTION, prefersReducedMotion } from '../lib/motion'
 import type { Notice } from '../lib/notice'
 import { moveItem } from '../lib/order'
 import { usePresenceRows } from '../lib/presence'
@@ -24,9 +26,20 @@ type DragSession = {
   pointerId: number
   from: number
   startY: number
+  lastY: number
+  step: number
   top: number
   rects: DOMRect[]
   target: number
+}
+
+/**
+ * contract: The easing the stylesheet uses, so the slide and the CSS transitions agree.
+ * A build that cannot resolve the token falls back rather than dropping the animation.
+ */
+function settleEasing(): string {
+  const token = getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim()
+  return token || 'ease-out'
 }
 
 /** contract: Which way a row moves aside to open the slot the dragged row will land in. */
@@ -143,19 +156,53 @@ export function Projects({
    */
   const dragSession = useRef<DragSession | null>(null)
   const [dragging, setDragging] = useState<{ from: number; target: number } | null>(null)
+  /**
+   * contract: Where the row has to slide to once the drag styling goes: the gap between
+   * where the pointer left it and the slot it now owns.
+   */
+  const settle = useRef<{ index: number; delta: number } | null>(null)
 
   const endDrag = useCallback(() => {
-    const session = dragSession.current
-    const container = cardsRef.current
     dragSession.current = null
     setDragging(null)
+  }, [])
+
+  /**
+   * why: The imperative bits come off only after the commit that drops the drag classes.
+   * Clearing them first moved the row before React had re-rendered the new order, which is
+   * exactly the snap-back the release must not show. The slide then runs from where the
+   * pointer left the row into the slot it now owns.
+   */
+  useLayoutEffect(() => {
+    if (dragging) return
+    const container = cardsRef.current
     if (!container) return
     container.removeAttribute('data-dragging')
     container.style.removeProperty('--drag-step')
     container.style.removeProperty('--drop-y')
-    const row = session ? container.children[session.from] : null
-    if (row instanceof HTMLElement) row.style.removeProperty('--drag-y')
-  }, [])
+    for (const row of Array.from(container.children)) {
+      if (row instanceof HTMLElement) row.style.removeProperty('--drag-y')
+    }
+    const pending = settle.current
+    settle.current = null
+    if (!pending || prefersReducedMotion() || Math.abs(pending.delta) < 1) return
+    const row = container.children[pending.index]
+    if (!(row instanceof HTMLElement)) return
+    for (const animation of row.getAnimations()) animation.cancel()
+    row.animate([{ transform: `translateY(${pending.delta}px)` }, { transform: 'translateY(0)' }], {
+      duration: MOTION.fast,
+      easing: settleEasing(),
+    })
+  }, [dragging])
+
+  /** contract: Escape or a lost pointer cancels: nothing is written, the row slides home. */
+  const cancelDrag = useCallback(() => {
+    const session = dragSession.current
+    if (session) {
+      settle.current = { index: session.from, delta: session.lastY - session.startY }
+    }
+    endDrag()
+  }, [endDrag])
 
   /** contract: Escape cancels the drag; nothing is written and the row springs back. */
   useEffect(() => {
@@ -163,11 +210,11 @@ export function Projects({
     const cancel = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.preventDefault()
-      endDrag()
+      cancelDrag()
     }
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
-  }, [dragging, endDrag])
+  }, [dragging, cancelDrag])
 
   function gripPointerDown(event: PointerEvent<HTMLButtonElement>, index: number) {
     const container = cardsRef.current
@@ -183,6 +230,8 @@ export function Projects({
       pointerId: event.pointerId,
       from: index,
       startY: event.clientY,
+      lastY: event.clientY,
+      step,
       top: container.getBoundingClientRect().top,
       rects,
       target: index,
@@ -204,6 +253,7 @@ export function Projects({
       if (event.clientY > session.rects[i].top + session.rects[i].height / 2) target = i
     }
     session.target = target
+    session.lastY = event.clientY
     const row = container.children[session.from]
     if (row instanceof HTMLElement) {
       row.style.setProperty('--drag-y', `${event.clientY - session.startY}px`)
@@ -217,7 +267,14 @@ export function Projects({
   function gripPointerUp(event: PointerEvent<HTMLDivElement>) {
     const session = dragSession.current
     if (!session || event.pointerId !== session.pointerId) return
-    const { from, target } = session
+    const { from, target, step } = session
+    // The row sits where the pointer left it, and the slot it will own is (target - from)
+    // slots away, so the slide covers that difference. Landing on its own slot leaves the
+    // pointer's offset, which is the same sum with target === from.
+    settle.current = {
+      index: target,
+      delta: session.lastY - session.startY - (target - from) * step,
+    }
     endDrag()
     moveTo(from, target)
   }
@@ -367,7 +424,7 @@ export function Projects({
         ref={cardsRef}
         onPointerMove={gripPointerMove}
         onPointerUp={gripPointerUp}
-        onPointerCancel={endDrag}
+        onPointerCancel={cancelDrag}
       >
         {projectRows.map(({ item: project, state }, index) => {
           const shift = rowShift(index, dragging)

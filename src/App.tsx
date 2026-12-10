@@ -32,6 +32,7 @@ import { Toasts } from './components/Toasts'
 import { browserLanguage, issueText, type MessageKey, pluralKey, translate } from './i18n'
 import { I18nProvider } from './i18n/provider'
 import type { Notice, NoticeTarget } from './lib/notice'
+import { orderBy } from './lib/order'
 import { onHostEvent } from './lib/host'
 import {
   asDownloaded,
@@ -111,6 +112,15 @@ export function App() {
   const [fallbackLanguage] = useState<Language>(browserLanguage)
   const saving = useRef(false)
   const revision = useRef(0)
+  /**
+   * why: A reorder is drawn before the store answers, so the poll must stay out of that
+   * window or it repaints the order the write is about to replace.
+   */
+  const reorders = useRef(0)
+  const reorderSeq = useRef(0)
+  /** contract: The view as of the last handler, optimistic updates included. */
+  const latestView = useRef<View | null>(null)
+  latestView.current = view
   const language = view?.language ?? fallbackLanguage
   const t = translate(language)
   const dismissNotice = () => setNotice(null)
@@ -211,7 +221,8 @@ export function App() {
       const current = revision.current
       try {
         const next = await api.snapshot()
-        if (alive && next && current === revision.current && !saving.current) setView(next)
+        if (alive && next && current === revision.current && !saving.current && !reorders.current)
+          setView(next)
       } catch (failure) {
         if (alive && current === revision.current)
           setNotice({ tone: 'error', target: 'page', error: failure })
@@ -458,15 +469,32 @@ export function App() {
   }
 
   /**
-   * why: The list's own order, which an arrow press rewrites once per key. It stays out of
-   * `mutate` on purpose: that raises the page's busy flag, and a disabled handle would drop
-   * the focus the next press needs.
+   * why: The new order is drawn before the store answers, and in the same commit that drops
+   * the drag styling. Waiting for the write is what made a dropped row snap back and swap
+   * again once the answer landed: the order and the styling have to change in one frame.
    */
   async function reorderProjects(ids: string[]) {
+    const before = latestView.current
+    if (!before) return
+    const seq = reorderSeq.current + 1
+    reorderSeq.current = seq
+    reorders.current += 1
+    // A poll that started before this point carries the order we are replacing.
+    revision.current += 1
+    const optimistic = { ...before, projects: orderBy(before.projects, ids) }
+    latestView.current = optimistic
+    setView(optimistic)
     try {
-      setView(await api.reorderProjects(ids))
+      const next = await api.reorderProjects(ids)
+      // Two quick moves can answer out of order; only the last request settles the view.
+      if (seq === reorderSeq.current) setView(next)
     } catch (failure) {
-      setNotice({ tone: 'error', target: 'page', error: failure })
+      if (seq === reorderSeq.current) {
+        setView(before)
+        setNotice({ tone: 'error', target: 'page', error: failure })
+      }
+    } finally {
+      reorders.current -= 1
     }
   }
 
