@@ -1,0 +1,274 @@
+{
+  "versions": [
+    {
+      "version": "0.8.0",
+      "notes": {
+        "zh-Hans": {
+          "added": ["上次下好的安装包重启后需先在线核对哈希才能安装，离线不放行。"],
+          "improved": [
+            "更新日志入口固定在关于页链接卡，检查失败时只留重试按钮。",
+            "构建提交号改为紧挨版本号的小标签。"
+          ],
+          "fixed": ["多行提示图标对齐文字第一行。"]
+        },
+        "en": {
+          "added": [
+            "A package downloaded earlier must pass an online hash check against its own release manifest before it can install; offline installs are refused."
+          ],
+          "improved": [
+            "The release notes link has one permanent home in About → Links; a failed check leaves only the retry button.",
+            "The build commit is now a small tag beside the version number."
+          ],
+          "fixed": ["Multi-line notices keep their icon on the first line."]
+        },
+        "zh-Hant": {
+          "added": ["上次下好的安裝包重啟後需先線上核對雜湊才能安裝，離線不放行。"],
+          "improved": [
+            "更新日誌入口固定在關於頁連結卡，檢查失敗時只留重試按鈕。",
+            "建置提交號改為緊挨版本號的小標籤。"
+          ],
+          "fixed": ["多行提示圖示對齊文字第一行。"]
+        },
+        "ja": {
+          "added": [
+            "前回ダウンロードしたインストーラーは、再起動後にオンラインでハッシュ照合してからでないとインストールできず、オフラインでは拒否されます。"
+          ],
+          "improved": [
+            "リリースノートへの入口は「About → リンク」の「更新ログ」に固定され、確認に失敗した場合は再試行ボタンのみが残ります。",
+            "ビルドコミットはバージョン番号の横の小さなタグになりました。"
+          ],
+          "fixed": ["複数行の通知ではアイコンがテキストの1行目に揃います。"]
+        },
+        "ko": {
+          "added": [
+            "이전에 다운로드한 설치 패키지는 재시작 후 온라인 해시 확인을 통과해야 설치할 수 있으며, 오프라인 설치는 거부됩니다."
+          ],
+          "improved": [
+            "릴리스 노트 링크는 정보 → 링크의 업데이트 로그에 고정되고, 확인에 실패하면 재시도 버튼만 남습니다.",
+            "빌드 커밋은 버전 번호 옆 작은 태그가 되었습니다."
+          ],
+          "fixed": ["여러 줄 알림의 아이콘이 텍스트 첫 줄에 맞춰집니다."]
+        },
+        "de": {
+          "added": [
+            "Ein früher heruntergeladenes Paket prüft nach dem Neustart zuerst online seine Hashsumme gegen sein eigenes Release-Manifest; offline wird die Installation verweigert."
+          ],
+          "improved": [
+            "Der Link zu den Release Notes hat jetzt ein festes Zuhause in Info → Links; bei fehlgeschlagener Prüfung bleibt nur die Schaltfläche zum Wiederholen.",
+            "Die Build-Commitnummer ist jetzt ein kleines Etikett direkt neben der Version."
+          ],
+          "fixed": ["Bei mehrzeiligen Hinweisen sitzt das Symbol auf der ersten Textzeile."]
+        },
+        "es": {
+          "added": [
+            "Un paquete descargado antes debe superar una comprobación de hash en línea contra su propio manifiesto al reiniciar; sin conexión no se instala."
+          ],
+          "improved": [
+            "El enlace a las notas de la versión tiene ahora su sitio fijo en Acerca de → Enlaces; si la comprobación falla, solo queda el botón de reintento.",
+            "El commit de compilación va ahora como una pequeña etiqueta junto a la versión."
+          ],
+          "fixed": ["En los avisos de varias líneas, el icono se alinea con la primera línea."]
+        },
+        "fr": {
+          "added": [
+            "Un paquet téléchargé lors d'une exécution précédente doit d'abord passer une vérification de hachage en ligne contre son propre manifeste ; hors ligne, l'installation est refusée."
+          ],
+          "improved": [
+            "Le lien vers les notes de version a maintenant son domicile fixe dans À propos → Liens ; si la vérification échoue, seul le bouton de nouvel essai reste.",
+            "Le commit de build est maintenant une petite étiquette accolée au numéro de version."
+          ],
+          "fixed": ["Dans les avis multilignes, l'icône s'aligne sur la première ligne de texte."]
+        }
+      }
+    },
+    {
+      "version": "0.9.0",
+      "notes": {
+        "zh-Hans": {
+          "added": [
+            "快捷键可现场录制或手打，并可单独开关；组合被占用时会当场提示。",
+            "项目列表可拖拽排序，也可用方向键逐格移动，松手保存。",
+            "运行中的项目可在行上直接切到窗口。",
+            "项目页新增搜索框，支持按名字和拼音音节查找。",
+            "面板搜索框新增放大镜与清除按钮，读屏能播报回车目标。"
+          ],
+          "improved": [
+            "设置页分为界面、SAS 程序、启动与窗口、快捷键、更新五组。",
+            "快捷键改为一行布局；恢复默认一键完成，五秒内可撤回。",
+            "项目行在窄窗口与大缩放下自动折行，按钮不再溢出。",
+            "拖拽把手变大且常显，不必悬停才出现。",
+            "面板提示与设置状态文字统一到标准字号。",
+            "键帽与搜索框描边达到 3:1 非文字对比底线。",
+            "切换页面时键盘焦点自动移入内容区。"
+          ],
+          "fixed": [
+            "项目行标题按钮不再吞掉焦点，展开入口只剩标题一处。",
+            "行元数据字号回正到 12px。",
+            "补回一处重命名遗漏的文案。"
+          ]
+        },
+        "en": {
+          "added": [
+            "Record shortcuts by pressing them or typing; a separate switch enables them, and a taken chord is reported on the spot.",
+            "Reorder projects by dragging or with the arrow keys; the order saves on release.",
+            "Running projects offer switch to window right on their row.",
+            "The projects page has its own search field matching names and pinyin syllables.",
+            "The panel search field gained a magnifier and clear button, and screen readers announce the Enter target."
+          ],
+          "improved": [
+            "Settings is grouped into interface, SAS program, startup and window, shortcuts, and updates.",
+            "Shortcuts now use one row per shortcut; restoring the default takes one press and can be undone within five seconds.",
+            "Project rows wrap on narrow windows and large scales instead of pushing buttons off-screen.",
+            "The drag handle is larger and always visible.",
+            "Panel hints and settings status text moved to the shared type sizes.",
+            "Keycaps and search fields now draw their edges at the 3:1 non-text contrast floor.",
+            "Keyboard focus follows you into the page content when switching pages."
+          ],
+          "fixed": [
+            "Project row title buttons no longer swallow focus; the title is the only expand entry.",
+            "Row metadata is back on the 12px step.",
+            "Restored one string dropped by a rename."
+          ]
+        },
+        "zh-Hant": {
+          "added": [
+            "快捷鍵可現場錄製或手打，並可單獨開關；組合被佔用時會當場提示。",
+            "專案清單可拖拽排序，也可用方向鍵逐格移動，放手儲存。",
+            "執行中的專案可在列上直接切到視窗。",
+            "專案頁新增搜尋框，支援依名稱與拼音音節查找。",
+            "面板搜尋框新增放大鏡與清除按鈕，讀屏能播報 Enter 目標。"
+          ],
+          "improved": [
+            "設定頁分為介面、SAS 程式、啟動與視窗、快捷鍵、更新五組。",
+            "快捷鍵改為一行佈局；恢復預設一鍵完成，五秒內可撤回。",
+            "專案列在窄視窗與大縮放下自動折行，按鈕不再溢位。",
+            "拖拽把手變大且常顯，不必懸停才出現。",
+            "面板提示與設定狀態文字統一到標準字號。",
+            "鍵帽與搜尋框描邊達到 3:1 非文字對比底線。",
+            "切換頁面時鍵盤焦點自動移入內容區。"
+          ],
+          "fixed": [
+            "專案列標題按鈕不再吞掉焦點，展開入口只剩標題一處。",
+            "列資訊字號回正到 12px。",
+            "補回一處重新命名遺漏的文案。"
+          ]
+        },
+        "ja": {
+          "added": [
+            "ショートカットは押して記録するか入力で指定でき、個別のスイッチで有効化できます。使用中の組み合わせはその場で通知されます。",
+            "プロジェクト一覧はドラッグまたは方向キーで並べ替えでき、離すと保存されます。",
+            "実行中のプロジェクトは行から直接ウィンドウに切り替えられます。",
+            "プロジェクトページに検索ボックスが追加され、名前と拼音の音節で検索できます。",
+            "パネルの検索ボックスに拡大鏡とクリアボタンが追加され、スクリーンリーダーが Enter の移動先を読み上げます。"
+          ],
+          "improved": [
+            "設定ページがインターフェース、SAS プログラム、起動とウィンドウ、ショートカット、更新の5グループに分かれました。",
+            "ショートカットは1行レイアウトになりました。デフォルト復元は1回押しで、5秒以内なら取り消せます。",
+            "プロジェクト行は狭いウィンドウや大きなズームで折り返され、ボタンが画面外にはみ出しません。",
+            "ドラッグハンドルが大きくなり、常時表示されます。",
+            "パネルのヒントと設定のステータステキストが標準の文字サイズに統一されました。",
+            "キーキャップと検索ボックスの枠線が3:1の非テキストコントラスト下限に達しました。",
+            "ページを切り替えるとキーボードフォーカスがコンテンツ領域に移ります。"
+          ],
+          "fixed": [
+            "プロジェクト行のタイトルボタンがフォーカスを奪わなくなりました。展開の入口はタイトルのみです。",
+            "行のメタデータが12pxステップに戻りました。",
+            "リネーム時に欠落していた文言が復元されました。"
+          ]
+        },
+        "ko": {
+          "added": [
+            "단축키를 눌러 녹화하거나 입력할 수 있고 별도 스위치로 켜고 끌 수 있습니다. 다른 프로그램이 사용 중인 조합은 즉시 알려줍니다.",
+            "프로젝트 목록을 드래그하거나 방향키로 한 칸씩 정렬할 수 있고, 놓으면 저장됩니다.",
+            "실행 중인 프로젝트는 행에서 바로 창을 전환할 수 있습니다.",
+            "프로젝트 페이지에 검색 상자가 추가되어 이름과 병음 음절로 찾을 수 있습니다.",
+            "패널 검색 상자에 돋보기와 지우기 버튼이 추가되고, 스크린 리더가 Enter 이동 대상을 알려줍니다."
+          ],
+          "improved": [
+            "설정 페이지가 인터페이스, SAS 프로그램, 시작 및 창, 단축키, 업데이트의 다섯 그룹으로 나뉘었습니다.",
+            "단축키는 한 줄에 하나씩 배치됩니다. 기본값 복원은 한 번 누르면 끝나고 5초 안에 되돌릴 수 있습니다.",
+            "프로젝트 행은 좁은 창이나 큰 확대에서 줄바꿈되어 버튼이 화면 밖으로 나가지 않습니다.",
+            "드래그 핸들이 커지고 항상 표시됩니다.",
+            "패널 힌트와 설정 상태 텍스트가 표준 글자 크기로 통일되었습니다.",
+            "키캡과 검색 상자 테두리가 3:1 비대화형 대비 하한에 도달했습니다.",
+            "페이지를 전환하면 키보드 포커스가 콘텐츠 영역으로 이동합니다."
+          ],
+          "fixed": [
+            "프로젝트 행 제목 버튼이 포커스를 삼키지 않습니다. 펼치는 진입점은 제목뿐입니다.",
+            "행 메타데이터가 12px 단계로 돌아왔습니다.",
+            "이름 바꾸기 과정에서 누락된 문자열 하나가 복원되었습니다."
+          ]
+        },
+        "de": {
+          "added": [
+            "Tastenkürzel lassen sich per Tastendruck aufzeichnen oder eintippen und einzeln ein- oder ausschalten; ein belegtes Kürzel wird sofort gemeldet.",
+            "Die Projektliste lässt sich per Ziehen oder Pfeiltasten umsortieren; gespeichert wird beim Loslassen.",
+            "Laufende Projekte bieten direkt in ihrer Zeile die Option an, zum Fenster zu wechseln.",
+            "Die Projektseite hat jetzt eine eigene Suche, die Namen und Pinyin-Silben erkennt.",
+            "Das Suchfeld im Panel hat jetzt eine Lupe und eine Schaltfläche zum Leeren; Screenreader sagen, welche Zeile Enter öffnen würde."
+          ],
+          "improved": [
+            "Die Einstellungsseite ist in fünf Gruppen aufgeteilt: Oberfläche, SAS-Programm, Start und Fenster, Tastenkürzel und Updates.",
+            "Pro Kürzel eine Zeile: Standard wiederherstellen geht mit einem Druck und lässt sich fünf Sekunden lang zurücknehmen.",
+            "Projektzeilen umbrechen in schmalen Fenstern und bei großer Skalierung, statt Buttons aus dem Fenster zu drücken.",
+            "Der Ziehgriff ist größer und immer sichtbar.",
+            "Panel-Hinweise und Einstellungs-Status laufen jetzt in den einheitlichen Schriftgrößen.",
+            "Keycaps und Suchfelder erreichen die 3:1-Kontrastuntergrenze für Nicht-Text.",
+            "Beim Seitenwechsel folgt der Tastaturfokus in den Inhaltsbereich."
+          ],
+          "fixed": [
+            "Der Titelbutton einer Projektzeile frisst den Fokus nicht mehr; der Titel ist der einzige Weg in die Karte.",
+            "Zeilen-Metadaten sind zurück auf der 12-px-Stufe.",
+            "Ein beim Umbenennen verlorener String ist wieder da."
+          ]
+        },
+        "es": {
+          "added": [
+            "Graba atajos pulsándolos o escribiéndolos, y actívalos con su propio interruptor; si otra aplicación ya usa la combinación, se avisa al instante.",
+            "Reordena la lista de proyectos arrastrando o con las flechas; se guarda al soltar.",
+            "Los proyectos en ejecución ofrecen cambiar a la ventana en su propia fila.",
+            "La página de proyectos tiene su propio campo de búsqueda por nombre y sílabas de pinyin.",
+            "El campo de búsqueda del panel ganó una lupa y un botón para borrar; los lectores de pantalla anuncian qué fila abrirá Intro."
+          ],
+          "improved": [
+            "Ajustes se divide en cinco grupos: interfaz, programa SAS, inicio y ventana, atajos y actualizaciones.",
+            "Un atajo por fila: restaurar el predeterminado cuesta una pulsación y puede deshacerse en cinco segundos.",
+            "Las filas de proyecto se pliegan en ventanas estrechas o con mucho zoom, sin empujar los botones fuera.",
+            "El asa de arrastre es más grande y siempre visible.",
+            "Los consejos del panel y los textos de estado usan ahora los tamaños estándar.",
+            "Las teclas y los campos de búsqueda llegan al suelo de contraste 3:1 para elementos no textuales.",
+            "Al cambiar de página, el foco del teclado entra en el contenido."
+          ],
+          "fixed": [
+            "El botón de título de una fila ya no se traga el foco; el título es la única entrada a la tarjeta.",
+            "Los metadatos de fila vuelven al paso de 12 px.",
+            "Vuelve un texto perdido en un renombrado."
+          ]
+        },
+        "fr": {
+          "added": [
+            "Enregistrez les raccourcis en les pressant ou en les tapant, avec un interrupteur dédié ; une combinaison déjà prise est signalée sur-le-champ.",
+            "Réordonnez la liste des projets par glisser ou avec les flèches ; l'ordre est enregistré au relâchement.",
+            "Les projets en cours proposent de basculer vers la fenêtre directement sur leur ligne.",
+            "La page des projets a maintenant sa propre recherche, par nom et par syllabes pinyin.",
+            "Le champ de recherche du panneau a une loupe et un bouton d'effacement ; les lecteurs d'écran annoncent la ligne qu'Entrée ouvrira."
+          ],
+          "improved": [
+            "La page des réglages est divisée en cinq groupes : interface, programme SAS, démarrage et fenêtre, raccourcis et mises à jour.",
+            "Un raccourci par ligne : restaurer la valeur par défaut prend une pression et peut être annulé pendant cinq secondes.",
+            "Les lignes de projet se replient en fenêtre étroite ou en grand zoom au lieu de pousser les boutons hors-champ.",
+            "La poignée de glissement est plus grande et toujours visible.",
+            "Les astuces du panneau et les textes d'état des réglages passent aux tailles de texte unifiées.",
+            "Les touches et les champs de recherche atteignent le plancher de contraste 3:1 pour le non-texte.",
+            "Le focus clavier suit le changement de page jusque dans le contenu."
+          ],
+          "fixed": [
+            "Le bouton titre d'une ligne de projet ne dévore plus le focus ; le titre est le seul accès à la carte.",
+            "Les métadonnées de ligne reviennent au palier de 12 px.",
+            "Un libellé perdu lors d'un renommage est de retour."
+          ]
+        }
+      }
+    }
+  ]
+}
