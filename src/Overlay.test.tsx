@@ -24,9 +24,9 @@ it('draws_a_press_in_the_language_and_look_it_carries', async () => {
   // The listener registers asynchronously, so the press is repeated until it lands.
   await waitFor(async () => {
     await emit('overlay:open', payload)
-    expect(screen.getByRole('button', { name: /Cardio study/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Cardio study/ })).toBeInTheDocument()
   })
-  expect(screen.getByRole('textbox', { name: 'Search projects' })).toBeInTheDocument()
+  expect(screen.getByRole('combobox', { name: 'Search running projects' })).toBeInTheDocument()
   expect(document.documentElement.lang).toBe('en')
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(document.documentElement.dataset.palette).toBe('ruby')

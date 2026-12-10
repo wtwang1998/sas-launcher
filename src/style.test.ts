@@ -205,11 +205,11 @@ describe('the palette contract', () => {
       '.config-trigger',
       '.hotkey-chord',
       '.hotkey-text',
+      '.quick-switch-field',
+      '.project-search',
     ]) {
       expect(declared('border', selector), selector).toContain('var(--line-control)')
     }
-    // The panel's field draws no box of its own, so its underline is the only edge it has.
-    expect(declared('border-bottom', '.quick-switch-search')).toContain('var(--line-control)')
     // The swatch is the exception: its accent half already says where it is, so the ring only
     // has to close the circle, and it is drawn inside the disc instead of around it.
     expect(declared('border', '.palette-swatch')).toBe('0')

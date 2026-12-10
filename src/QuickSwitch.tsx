@@ -1,3 +1,4 @@
+import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import type { OverlayEntry } from './api'
@@ -11,6 +12,14 @@ export type { OverlayEntry }
 type Builder = (name: string) => SearchKey
 
 const SILENT = /[\s·]/u
+
+const LIST = 'quick-switch-list'
+
+/** contract: One id per option, derived from the entry so a re-render never renames the
+ *  row the field points at. */
+function optionId(id: string | undefined) {
+  return id === undefined ? undefined : `quick-switch-option-${id}`
+}
 
 // The span counts units, which skip separators; the highlight needs character
 // indices in the displayed name, so this walks both and keeps them in step.
@@ -145,34 +154,65 @@ export function QuickSwitch({
         aria-modal="true"
         aria-label={t('session.quickSwitchTitle')}
       >
-        <input
-          ref={field}
-          type="text"
-          aria-label={t('session.quickSwitchSearch')}
-          className="quick-switch-search"
-          placeholder={t('session.quickSwitchSearch')}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setActive(0)
-          }}
-          onKeyDown={onKeyDown}
-        />
-        <ul className="quick-switch-list">
+        {/* The field owns the edge and the accent ring, so focus reads as one control.
+            The list is named by the same role pair a combo box uses, and the highlighted
+            row is announced through aria-activedescendant: focus never leaves the field. */}
+        <div className="quick-switch-field">
+          <Search className="quick-switch-search-icon" size={15} aria-hidden />
+          <input
+            ref={field}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={LIST}
+            aria-autocomplete="list"
+            aria-activedescendant={optionId(ranked[chosen]?.entry.id)}
+            aria-label={t('session.quickSwitchSearch')}
+            className="quick-switch-search"
+            placeholder={t('session.quickSwitchSearch')}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActive(0)
+            }}
+            onKeyDown={onKeyDown}
+          />
+          {query !== '' && (
+            <button
+              type="button"
+              className="icon-button quick-switch-clear"
+              aria-label={t('common.clear')}
+              onClick={() => {
+                setQuery('')
+                setActive(0)
+                field.current?.focus()
+              }}
+            >
+              <X size={14} aria-hidden />
+            </button>
+          )}
+        </div>
+        <div
+          id={LIST}
+          role="listbox"
+          aria-label={t('session.quickSwitchTitle')}
+          className="quick-switch-list"
+        >
           {ranked.map(({ entry, hit }, index) => (
-            <li key={entry.id}>
-              <button
-                type="button"
-                aria-current={index === chosen}
-                className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
-                onClick={() => open(entry.id)}
-              >
-                <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
-                <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
-              </button>
-            </li>
+            <button
+              key={entry.id}
+              type="button"
+              role="option"
+              id={optionId(entry.id)}
+              aria-selected={index === chosen}
+              className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
+              onClick={() => open(entry.id)}
+            >
+              <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
+              <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
+            </button>
           ))}
-        </ul>
+        </div>
         {ranked.length === 0 && (
           <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>
         )}

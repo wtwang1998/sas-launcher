@@ -189,6 +189,8 @@ export const messages = {
 
   'common.cancel': 'Cancel',
 
+  'common.clear': 'Clear',
+
   'common.save': 'Save',
 
   'common.launch': 'Launch',
@@ -472,7 +474,7 @@ export const messages = {
 
   'session.quickSwitchTitle': 'Switch SAS project',
 
-  'session.quickSwitchSearch': 'Search projects',
+  'session.quickSwitchSearch': 'Search running projects',
 
   'session.quickSwitchEmpty': 'No SAS project is running.',
 

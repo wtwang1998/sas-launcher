@@ -188,6 +188,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'common.cancel': '取消',
 
+  'common.clear': '清除',
+
   'common.save': '儲存',
 
   'common.launch': '啟動',
@@ -458,7 +460,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchTitle': '切換 SAS 專案',
 
-  'session.quickSwitchSearch': '搜尋專案',
+  'session.quickSwitchSearch': '搜尋執行中的專案',
 
   'session.quickSwitchEmpty': '沒有正在執行的 SAS 專案。',
 

@@ -196,6 +196,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'common.cancel': 'Abbrechen',
 
+  'common.clear': 'Löschen',
+
   'common.save': 'Speichern',
 
   'common.launch': 'Starten',
@@ -484,7 +486,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchTitle': 'SAS-Projekt wechseln',
 
-  'session.quickSwitchSearch': 'Projekte suchen',
+  'session.quickSwitchSearch': 'Laufende Projekte suchen',
 
   'session.quickSwitchEmpty': 'Es läuft kein SAS-Projekt.',
 

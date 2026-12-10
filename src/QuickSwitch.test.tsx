@@ -26,7 +26,7 @@ function panel(list: readonly OverlayEntry[] = entries) {
 it('lists_the_running_sessions_newest_first', () => {
   panel()
 
-  const options = screen.getAllByRole('button')
+  const options = screen.getAllByRole('option')
   expect(options).toHaveLength(2)
   expect(options[0]).toHaveTextContent('临床数据清洗')
   expect(options[1]).toHaveTextContent('心血管分析')
@@ -50,17 +50,17 @@ it('filters_by_a_syllable_query', async () => {
   const user = userEvent.setup()
   panel()
 
-  await user.type(screen.getByRole('textbox'), 'xinxg')
+  await user.type(screen.getByRole('combobox'), 'xinxg')
 
-  await waitFor(() => expect(screen.getAllByRole('button')).toHaveLength(1))
-  expect(screen.getByRole('button')).toHaveTextContent('心血管分析')
+  await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+  expect(screen.getByRole('option')).toHaveTextContent('心血管分析')
 })
 
 it('opens the selected session and closes the panel', async () => {
   const user = userEvent.setup()
   const { backend } = panel()
 
-  await user.type(screen.getByRole('textbox'), '{Enter}')
+  await user.type(screen.getByRole('combobox'), '{Enter}')
 
   expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toEqual([
     { cmd: 'focus_session', args: { id: 'b' } },
@@ -86,7 +86,7 @@ it('closes_on_escape', async () => {
   const user = userEvent.setup()
   const { backend } = panel()
 
-  await user.type(screen.getByRole('textbox'), '{Escape}')
+  await user.type(screen.getByRole('combobox'), '{Escape}')
 
   expect(backend.calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1)
   expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toHaveLength(0)
@@ -96,7 +96,7 @@ it('moves_the_selection_with_the_arrow_keys', async () => {
   const user = userEvent.setup()
   const { backend } = panel()
 
-  await user.type(screen.getByRole('textbox'), '{ArrowDown}{Enter}')
+  await user.type(screen.getByRole('combobox'), '{ArrowDown}{Enter}')
 
   expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toEqual([
     { cmd: 'focus_session', args: { id: 'a' } },
@@ -115,11 +115,11 @@ it('treats_a_digit_as_part_of_the_query', async () => {
   }))
   const { backend } = panel(many)
 
-  await user.type(screen.getByRole('textbox'), '7')
+  await user.type(screen.getByRole('combobox'), '7')
 
   expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toHaveLength(0)
-  await waitFor(() => expect(screen.getAllByRole('button')).toHaveLength(1))
-  expect(screen.getByRole('button')).toHaveTextContent('V7 项目')
+  await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+  expect(screen.getByRole('option')).toHaveTextContent('V7 项目')
 })
 
 it('says_so_when_nothing_is_running', () => {
@@ -132,13 +132,13 @@ it('keeps_the_selection_valid_when_the_list_shrinks', async () => {
   const user = userEvent.setup()
   const { backend, rerender } = panel()
 
-  await user.type(screen.getByRole('textbox'), '{ArrowDown}')
+  await user.type(screen.getByRole('combobox'), '{ArrowDown}')
   rerender(
     <I18nProvider language="zh-Hans">
       <QuickSwitch entries={entries.slice(0, 1)} now={NOW} />
     </I18nProvider>,
   )
-  await user.type(screen.getByRole('textbox'), '{Enter}')
+  await user.type(screen.getByRole('combobox'), '{Enter}')
 
   // The second row is gone, so the selection has to fall back to a row that exists.
   expect(backend.calls.filter((call) => call.cmd === 'focus_session')).toEqual([
@@ -150,8 +150,42 @@ it('marks_the_characters_the_query_reached', async () => {
   const user = userEvent.setup()
   const { container } = panel()
 
-  await user.type(screen.getByRole('textbox'), 'xxg')
+  await user.type(screen.getByRole('combobox'), 'xxg')
 
   await waitFor(() => expect(container.querySelector('mark')).not.toBeNull())
   expect(container.querySelector('mark')).toHaveTextContent('血管')
+})
+it('announces_which_row_the_field_points_at', async () => {
+  const user = userEvent.setup()
+  panel()
+
+  const field = screen.getByRole('combobox')
+  const options = screen.getAllByRole('option')
+  // The listbox is named, the field points at the row Enter would open, and that row
+  // says it is the selected one: focus never leaves the field, so this pair is all a
+  // screen reader has to follow the highlight.
+  expect(screen.getByRole('listbox')).toBeInTheDocument()
+  expect(field).toHaveAttribute('aria-activedescendant', options[0].id)
+  expect(options[0]).toHaveAttribute('aria-selected', 'true')
+
+  await user.keyboard('{ArrowDown}')
+
+  expect(field).toHaveAttribute('aria-activedescendant', options[1].id)
+  expect(options[1]).toHaveAttribute('aria-selected', 'true')
+  expect(options[0]).toHaveAttribute('aria-selected', 'false')
+})
+
+it('clears_the_query_and_keeps_the_caret_in_the_field', async () => {
+  const user = userEvent.setup()
+  panel()
+
+  const field = screen.getByRole('combobox')
+  await user.type(field, 'xxg')
+  await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+
+  await user.click(screen.getByRole('button', { name: '清除' }))
+
+  expect(field).toHaveValue('')
+  expect(field).toHaveFocus()
+  await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(2))
 })
