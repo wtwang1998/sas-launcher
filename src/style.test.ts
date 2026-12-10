@@ -203,9 +203,13 @@ describe('the palette contract', () => {
       '.switch',
       '.radio-card',
       '.config-trigger',
+      '.hotkey-chord',
+      '.hotkey-text',
     ]) {
       expect(declared('border', selector), selector).toContain('var(--line-control)')
     }
+    // The panel's field draws no box of its own, so its underline is the only edge it has.
+    expect(declared('border-bottom', '.quick-switch-search')).toContain('var(--line-control)')
     // The swatch is the exception: its accent half already says where it is, so the ring only
     // has to close the circle, and it is drawn inside the disc instead of around it.
     expect(declared('border', '.palette-swatch')).toBe('0')
@@ -413,4 +417,10 @@ describe('the style contract', () => {
     expect(declaredIn(narrow, '.card-actions')).toContain('margin-inline-start: auto')
   })
 
+  it('the_panel_hint_and_the_setting_state_stay_at_the_label_step', () => {
+    // Both were the smallest copy in the app, under the 10 pt desktop floor, and the panel
+    // hint is the only place the arrow, Enter and Escape keys are written down.
+    expect(declared('font-size', '.quick-switch-hint')).toBe('var(--fs-label)')
+    expect(declared('font-size', '.setting-state')).toBe('var(--fs-evidence)')
+  })
 })

@@ -1161,7 +1161,7 @@ details[open] .disclosure {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-evidence);
   font-weight: 500;
 }
 .setting-control {
@@ -2847,7 +2847,7 @@ body[data-view="overlay"] #root {
   width: 100%;
   padding: 6px 2px 9px;
   border: 0;
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-control);
   border-radius: 0;
   background: transparent;
   color: var(--text);
@@ -2938,7 +2938,7 @@ body[data-view="overlay"] #root {
   padding: 6px 2px 0;
   border-top: 1px solid light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 8%));
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--fs-label);
   letter-spacing: 0.01em;
 }
 
@@ -2975,7 +2975,7 @@ body[data-view="overlay"] #root {
   max-width: 240px;
   min-height: 32px;
   padding: 5px 11px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   border-radius: 8px;
   background: var(--paper);
   color: var(--text);
@@ -3014,9 +3014,10 @@ body[data-view="overlay"] #root {
   max-width: 240px;
   min-height: 32px;
   padding: 5px 11px;
-  border: 1px solid var(--accent-line);
+  border: 1px solid var(--line-control);
   border-radius: 8px;
-  background: var(--paper);
+  /* Capture is said with the fill: the edge belongs to the non-text floor. */
+  background: var(--accent-pale);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-entry);
