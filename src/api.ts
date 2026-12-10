@@ -201,6 +201,8 @@ export type View = {
   autostart: boolean
   /** contract: Whether a start asks the release manifest once, for the about page to show. */
   checkUpdatesOnStart: boolean
+  /** contract: The newest build whose notes were acknowledged; empty until one is. */
+  lastSeenVersion: string
   /** contract: Every shortcut the app owns; each row carries its own switch. */
   shortcuts: Shortcut[]
 }
@@ -301,6 +303,8 @@ export const api = {
   installUpdate: (sha256: string) => invoke<void>('install_update', { sha256 }),
   pendingUpdate: () => invoke<PendingUpdate | null>('pending_update'),
   acknowledgePendingUpdate: () => invoke<void>('acknowledge_pending_update'),
+  /** contract: Record this build as seen; the backend writes its own version, never the page's. */
+  acknowledgeVersion: () => invoke<View>('acknowledge_version'),
   downloadedUpdate: () => invoke<DownloadedUpdate | null>('downloaded_update'),
   verifyDownloaded: (version: string, sha256: string) =>
     invoke<boolean>('verify_downloaded', { version, sha256 }),

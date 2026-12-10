@@ -276,6 +276,12 @@ it('commands_match_the_rust_handler_names', async () => {
       args: {},
     },
     {
+      name: 'acknowledgeVersion',
+      run: () => api.acknowledgeVersion(),
+      cmd: 'acknowledge_version',
+      args: {},
+    },
+    {
       name: 'downloadedUpdate',
       run: () => api.downloadedUpdate(),
       cmd: 'downloaded_update',
@@ -347,6 +353,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'installUpdate',
     'pendingUpdate',
     'acknowledgePendingUpdate',
+    'acknowledgeVersion',
     'downloadedUpdate',
     'verifyDownloaded',
     'releaseManifestFor',

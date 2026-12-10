@@ -96,6 +96,7 @@ export function makeView(patch: Partial<View> = {}): View {
     startMinimized: false,
     autostart: false,
     checkUpdatesOnStart: true,
+    lastSeenVersion: '',
     shortcuts: [
       { id: 'quickSwitch', enabled: true, accelerator: 'Ctrl+Shift+S', registered: true },
     ],
