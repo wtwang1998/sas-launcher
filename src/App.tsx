@@ -767,8 +767,11 @@ export function App() {
     }
   }, [])
 
+  // While notes are pending behind a hidden window, each poll snapshot is a
+  // chance the window came back without a focus event. Outside that wait the
+  // shell makes no visibility calls at all.
   useEffect(() => {
-    if (!view) return
+    if (!view || !notesRequest || windowVisible) return
     let alive = true
     try {
       void getCurrentWindow()
@@ -783,7 +786,7 @@ export function App() {
     return () => {
       alive = false
     }
-  }, [view])
+  }, [view, notesRequest, windowVisible])
 
   async function startDownload(request: DownloadRequest) {
     // The row shows the download at once; the first event corrects the numbers.
