@@ -43,7 +43,7 @@ docs/                   images/ screenshots, i18n.md language rules, design/ not
 | importing `api` from `src/pages/` | pages must render against the fake backend |
 | changing `identifier` / `installerHooks` / the NSIS install scope | it strands user data and the upgrade path |
 | launching a real SAS or touching the real data directory | tests always use a `tempfile` directory; real data lives in `%LOCALAPPDATA%\com.saslauncher.desktop` |
-| adding a UI library or design system | `src/style.css` + `lucide-react` only |
+| adding a styling or component library | the look belongs to `src/style.css` + `lucide-react`; a behaviour library (drag, virtual list) is allowed when it owns no styling, has no dangling React peer, and its paths stay covered by page tests |
 | widening `capabilities/default.json` | add only what the feature needs; never `fs`/`shell` globs |
 | letting a formatter change CRLF | `lineEnding: "crlf"` in `biome.json`, `newline_style = "Windows"` in `rustfmt.toml` |
 | adding `profbak` / `folder` / `gng` / `parms` to the profile allowlist | the first three are SAS fallback copies and ASSIST / Graph-N-Go assets, `parms` is another machine's ASSIST parameters; none is a user preference, and `profile.rs` carries the reasoning |
