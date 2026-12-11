@@ -27,9 +27,13 @@ it('draws_a_press_in_the_language_and_look_it_carries', async () => {
     expect(screen.getByRole('option', { name: /Cardio study/ })).toBeInTheDocument()
   })
   expect(screen.getByRole('combobox', { name: 'Search running projects' })).toBeInTheDocument()
-  expect(document.documentElement.lang).toBe('en')
-  expect(document.documentElement.dataset.theme).toBe('dark')
-  expect(document.documentElement.dataset.palette).toBe('ruby')
+  // The look lands in a passive effect after the payload renders, so poll for
+  // it like the press itself instead of assuming it has already flushed.
+  await waitFor(() => {
+    expect(document.documentElement.lang).toBe('en')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.dataset.palette).toBe('ruby')
+  })
 
   // Unlistening is asynchronous: let it finish while the event mock still exists.
   unmount()
