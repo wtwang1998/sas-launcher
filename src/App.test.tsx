@@ -299,3 +299,69 @@ it('a_poll_after_dismissing_never_acknowledges_twice', async () => {
 
   expect(versionCalls(backend)).toHaveLength(1)
 })
+
+function visibilityCalls(backend: { calls: { cmd: string }[] }) {
+  return backend.calls.filter((call) => call.cmd === 'plugin:window|is_visible')
+}
+
+// why: vi.waitFor advances fake timers outside act and floods the log; step the
+// clock inside act until the condition lands (10ms steps stay clear of a poll).
+async function advanceUntil(done: () => boolean) {
+  for (let attempt = 0; attempt < 100 && !done(); attempt++) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10)
+    })
+  }
+}
+
+// The mount probe asks once on start; after that the poll probe may only ask
+// while notes are pending behind a hidden window (App.tsx poll effect guard).
+it('polls_make_no_visibility_calls_when_no_notes_are_pending', async () => {
+  vi.useFakeTimers()
+  try {
+    const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '0.9.0' }), {
+      snapshot: () => makeView({ version: '0.9.0', lastSeenVersion: '0.9.0' }),
+      'plugin:window|is_visible': () => false,
+      release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
+    })
+
+    await advanceUntil(() => visibilityCalls(backend).length === 1)
+    expect(visibilityCalls(backend)).toHaveLength(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000)
+    })
+
+    expect(visibilityCalls(backend)).toHaveLength(1)
+    expect(document.querySelector('dialog')).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+// No focus event fires in this test: the poll snapshot alone must re-probe,
+// see the window is back, and let the pending notes open.
+it('pending_notes_open_on_a_poll_probe_without_a_focus_event', async () => {
+  vi.useFakeTimers()
+  try {
+    let visible = false
+    const { backend } = renderApp(makeView({ version: '0.9.0', lastSeenVersion: '0.8.0' }), {
+      snapshot: () => makeView({ version: '0.9.0', lastSeenVersion: '0.8.0' }),
+      'plugin:window|is_visible': () => visible,
+    })
+
+    // One mount probe, then the poll probe takes over while notes wait hidden.
+    await advanceUntil(() => visibilityCalls(backend).length === 2)
+    expect(visibilityCalls(backend)).toHaveLength(2)
+    expect(screen.queryByText('已更新到 v0.9.0')).not.toBeInTheDocument()
+
+    visible = true
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
+
+    expect(visibilityCalls(backend).length).toBeGreaterThan(2)
+    expect(screen.getByText('已更新到 v0.9.0')).toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})
