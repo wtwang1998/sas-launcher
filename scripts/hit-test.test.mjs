@@ -18,10 +18,11 @@ const ROOT = resolve(import.meta.dirname, '..')
 const SHEET = readFileSync(join(ROOT, 'src/style.css'), 'utf8')
 const BROKEN = readFileSync(join(ROOT, 'scripts/fixtures/hit-test-broken.css'), 'utf8')
 
-// One run takes ~0.7 s alone but 10 s beside the rest of the suite on this machine, so the
-// cap has to clear that by enough to still mean "stuck" (a native dialog, a locked profile)
-// rather than "slow". The failure names the browser and the elapsed time either way.
-const TIMEOUT_MS = 20_000
+// One run takes ~0.7 s alone but 10 s beside the rest of the suite on this machine, and a
+// single legitimate probe on windows-latest has been killed at 20 s twice in a row, so the
+// cap sits well clear of CI launch times while still meaning "stuck" (a native dialog, a
+// locked profile) rather than "slow". The failure names the browser and elapsed time either way.
+const TIMEOUT_MS = 60_000
 
 // The cases below launch Chromium once or twice each, so the suite-wide 15 s test
 // timeout sits under a single legitimate probe (CI measured 19.6 s for two probes
