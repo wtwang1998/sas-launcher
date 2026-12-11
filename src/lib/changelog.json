@@ -269,6 +269,87 @@
           ]
         }
       }
+    },
+    {
+      "version": "0.10.0",
+      "notes": {
+        "zh-Hans": {
+          "added": [
+            "升级后新增更新说明弹框：首次启动新版本时自动显示，只显示一次。",
+            "更新说明按界面语言提供八语条目。"
+          ],
+          "improved": [],
+          "fixed": ["设置页重置快捷键不再附带 5 秒撤销，重置后立即生效。"]
+        },
+        "en": {
+          "added": [
+            "An update-notes dialog appears on the first launch after upgrading, shown only once.",
+            "The update notes follow the interface language, with entries in all eight interface languages."
+          ],
+          "improved": [],
+          "fixed": [
+            "Resetting a shortcut in Settings no longer carries a five-second undo; the reset applies immediately."
+          ]
+        },
+        "zh-Hant": {
+          "added": [
+            "升級後新增更新說明彈框：首次啟動新版本時自動顯示，只顯示一次。",
+            "更新說明依介面語言提供八語條目。"
+          ],
+          "improved": [],
+          "fixed": ["設定頁重置快捷鍵不再附帶 5 秒復原，重置後立即生效。"]
+        },
+        "ja": {
+          "added": [
+            "アップグレード後に更新ノートダイアログを追加：新しい版の初回起動時に自動表示され、一度だけ表示されます。",
+            "更新ノートはインターフェース言語ごとに8言語のエントリを提供します。"
+          ],
+          "improved": [],
+          "fixed": [
+            "設定でショートカットをリセットしても5秒間の元に戻す操作は付かず、リセットは直ちに適用されます。"
+          ]
+        },
+        "ko": {
+          "added": [
+            "업그레이드 후 업데이트 노트 대화상자를 추가했습니다: 새 버전 첫 실행 시 자동으로 표시되며 한 번만 표시됩니다.",
+            "업데이트 노트는 인터페이스 언어별로 여덟 언어 항목을 제공합니다."
+          ],
+          "improved": [],
+          "fixed": [
+            "설정에서 단축키를 재설정해도 5초 실행 취소가 따라오지 않으며, 재설정은 즉시 적용됩니다."
+          ]
+        },
+        "de": {
+          "added": [
+            "Neuer Dialog mit Aktualisierungshinweisen nach dem Upgrade: Er erscheint beim ersten Start der neuen Version automatisch und nur einmal.",
+            "Die Aktualisierungshinweise gibt es in allen acht Oberflächensprachen."
+          ],
+          "improved": [],
+          "fixed": [
+            "Das Zurücksetzen einer Tastenkombination in den Einstellungen hat keine fünfsekündige Rücknahme mehr; es gilt sofort."
+          ]
+        },
+        "es": {
+          "added": [
+            "Nuevo diálogo de notas de actualización tras actualizar: aparece automáticamente en el primer inicio de la versión nueva y solo una vez.",
+            "Las notas de actualización incluyen los ocho idiomas de la interfaz."
+          ],
+          "improved": [],
+          "fixed": [
+            "Restablecer un atajo en Ajustes ya no incluye deshacer durante cinco segundos; se aplica al momento."
+          ]
+        },
+        "fr": {
+          "added": [
+            "Nouvelle boîte de dialogue des notes de mise à jour après une mise à niveau : elle s'affiche automatiquement au premier lancement de la nouvelle version, une seule fois.",
+            "Les notes de mise à jour existent dans les huit langues de l'interface."
+          ],
+          "improved": [],
+          "fixed": [
+            "La réinitialisation d'un raccourci dans les Réglages n'offre plus d'annulation de cinq secondes ; elle s'applique immédiatement."
+          ]
+        }
+      }
     }
   ]
 }
