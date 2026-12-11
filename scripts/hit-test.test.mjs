@@ -23,6 +23,13 @@ const BROKEN = readFileSync(join(ROOT, 'scripts/fixtures/hit-test-broken.css'), 
 // rather than "slow". The failure names the browser and the elapsed time either way.
 const TIMEOUT_MS = 20_000
 
+// The cases below launch Chromium once or twice each, so the suite-wide 15 s test
+// timeout sits under a single legitimate probe (CI measured 19.6 s for two probes
+// with every report intact). Each case carries a budget derived from the probe cap
+// instead, with headroom for the render and file work around the launches.
+const ONE_PROBE_TIMEOUT_MS = TIMEOUT_MS + 10_000
+const TWO_PROBE_TIMEOUT_MS = 2 * TIMEOUT_MS + 20_000
+
 const CANDIDATES = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -214,23 +221,31 @@ const report = (probes) =>
     )
     .join('\n')
 
-it('each_control_owns_the_centre_of_its_click', () => {
-  const probes = measure([SHEET])
-  console.log(`shipped sheet:\n${report(probes)}`)
-  console.log(`lift removed:\n${report(measure([SHEET, BROKEN]))}`)
-  const failures = probes.filter((probe) => !probe.ok)
-  expect(failures, `\n${report(probes)}\n`).toEqual([])
-})
+it(
+  'each_control_owns_the_centre_of_its_click',
+  () => {
+    const probes = measure([SHEET])
+    console.log(`shipped sheet:\n${report(probes)}`)
+    console.log(`lift removed:\n${report(measure([SHEET, BROKEN]))}`)
+    const failures = probes.filter((probe) => !probe.ok)
+    expect(failures, `\n${report(probes)}\n`).toEqual([])
+  },
+  TWO_PROBE_TIMEOUT_MS,
+)
 
-it('the_probe_sees_a_card_whose_lift_above_the_overlay_is_gone', () => {
-  // The red half: with the lift removed the controls must lose their own centre,
-  // otherwise this file is only asserting that today's sheet equals today's sheet.
-  const probes = measure([SHEET, BROKEN])
-  for (const name of ['checkbox', 'delete', 'launch']) {
-    const probe = probes.find((candidate) => candidate.name === name)
-    expect(
-      probe?.ok,
-      `${name} still owns its centre with the lift gone — the broken sheet stopped reproducing 0.7.0`,
-    ).toBe(false)
-  }
-})
+it(
+  'the_probe_sees_a_card_whose_lift_above_the_overlay_is_gone',
+  () => {
+    // The red half: with the lift removed the controls must lose their own centre,
+    // otherwise this file is only asserting that today's sheet equals today's sheet.
+    const probes = measure([SHEET, BROKEN])
+    for (const name of ['checkbox', 'delete', 'launch']) {
+      const probe = probes.find((candidate) => candidate.name === name)
+      expect(
+        probe?.ok,
+        `${name} still owns its centre with the lift gone — the broken sheet stopped reproducing 0.7.0`,
+      ).toBe(false)
+    }
+  },
+  ONE_PROBE_TIMEOUT_MS,
+)
