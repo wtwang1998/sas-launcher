@@ -3,7 +3,7 @@
 > Summary: after an in-app update restarts the app, the first visible launch shows a one-shot modal listing the simplified Added/Improved/Fixed notes of every intermediate version in the reader's language; detailed notes become eight-language on the release page, the in-app data is a separate bundled JSON, and the seen-version is written back only on dismiss.
 
 **日期**：2026-12-10
-**状态**：设计已确认，待实现
+**状态**：已实现，随 0.10.0 发布
 
 ## 目标
 
