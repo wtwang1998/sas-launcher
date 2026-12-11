@@ -19,7 +19,9 @@ function detailedVersions() {
 it('every_detailed_version_from_the_floor_has_simplified_notes', () => {
   const bundled = JSON.parse(readFileSync('src/lib/changelog.json', 'utf8'))
   const bundledVersions = bundled.versions.map((entry) => entry.version)
-  expect([...bundledVersions].sort()).toEqual(detailedVersions())
+  expect(
+    [...bundledVersions].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+  ).toEqual(detailedVersions())
 })
 
 it('every_bundled_version_carries_all_languages_with_bullets', () => {
