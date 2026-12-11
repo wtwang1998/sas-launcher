@@ -103,7 +103,7 @@ function checkReadmes(files) {
   if (english === undefined) return ['README.md is missing']
   const reference = { headings: headingCounts(english), fences: fences(english) }
 
-  for (const { tag, file, label } of LANGUAGES) {
+  for (const { file, label } of LANGUAGES) {
     const markdown = files[file]
     if (markdown === undefined) {
       problems.push(`${file} is missing`)

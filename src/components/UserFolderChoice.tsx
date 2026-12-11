@@ -104,156 +104,154 @@ export function UserFolderChoice({
   }
 
   return (
-    <>
-      <div className="radio-cards" role="radiogroup" aria-label={t('profile.userFolderGroup')}>
-        {cards.map((card, index) => {
-          const checked = kind === card.kind
-          return (
-            <div
-              key={card.kind}
-              role="radio"
-              aria-checked={checked}
-              aria-disabled={!card.ready || busy || undefined}
-              tabIndex={checked ? 0 : -1}
-              className={`radio-card${checked ? ' checked' : ''}${card.ready && !busy ? '' : ' disabled'}`}
-              ref={(element) => {
-                refs.current[index] = element
-              }}
-              onClick={() => {
-                if (card.ready && !busy) select(card.kind)
-              }}
-              onKeyDown={(event) => onKeyDown(event, index)}
-            >
-              <div className="radio-head">
-                <span className="radio-dot" aria-hidden="true" />
-                <span className="radio-label">{card.label}</span>
-                <Tooltip label={t('common.helpHint')} title={card.label} text={card.hint} />
-              </div>
-              {!card.ready && card.kind === 'configSnapshot' && (
-                <p className="radio-hint">{t('profile.inheritConfigSnapshotEmpty')}</p>
-              )}
-              {checked && card.kind === 'sasUser' && (
-                <div className="radio-control" onClick={(event) => event.stopPropagation()}>
-                  {candidates.length > 0 ? (
-                    <select
-                      aria-label={t('profile.inheritUserFolderOption')}
-                      aria-describedby={hintId}
-                      value={chosen?.path ?? candidates[0]?.path ?? ''}
-                      disabled={busy}
-                      onChange={(event) =>
-                        onChange({ ...value, kind: 'sasUser', path: event.target.value })
-                      }
-                    >
-                      {candidates.map((candidate) => (
-                        <option key={candidate.path} value={candidate.path}>
-                          {candidate.path}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <p className="radio-hint">{t('profile.inheritUserFolderMissing')}</p>
-                  )}
-                  {onBrowse && (
-                    <div className="profile-browse">
-                      <button
-                        type="button"
-                        className="link-button"
-                        disabled={busy}
-                        onClick={onBrowse}
-                      >
-                        {t('dialog.browseFolder')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-              {checked && card.kind === 'sasUser' && chosen && (
-                <p className="radio-hint" id={hintId}>
-                  {carriedCount(chosen.present, value.layers) === 0
-                    ? t('profile.inheritUserFolderEmpty')
-                    : t(
-                        pluralKey(
-                          language,
-                          'profile.inheritUserFolderSummary',
-                          carriedCount(chosen.present, value.layers),
-                        ),
-                        {
-                          count: carriedCount(chosen.present, value.layers),
-                          when: formatModified(language, chosen.modified),
-                        },
-                      )}
-                </p>
-              )}
-              {checked && card.kind === 'configSnapshot' && (
-                <div className="radio-control" onClick={(event) => event.stopPropagation()}>
+    <div className="radio-cards" role="radiogroup" aria-label={t('profile.userFolderGroup')}>
+      {cards.map((card, index) => {
+        const checked = kind === card.kind
+        return (
+          <div
+            key={card.kind}
+            role="radio"
+            aria-checked={checked}
+            aria-disabled={!card.ready || busy || undefined}
+            tabIndex={checked ? 0 : -1}
+            className={`radio-card${checked ? ' checked' : ''}${card.ready && !busy ? '' : ' disabled'}`}
+            ref={(element) => {
+              refs.current[index] = element
+            }}
+            onClick={() => {
+              if (card.ready && !busy) select(card.kind)
+            }}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            <div className="radio-head">
+              <span className="radio-dot" aria-hidden="true" />
+              <span className="radio-label">{card.label}</span>
+              <Tooltip label={t('common.helpHint')} title={card.label} text={card.hint} />
+            </div>
+            {!card.ready && card.kind === 'configSnapshot' && (
+              <p className="radio-hint">{t('profile.inheritConfigSnapshotEmpty')}</p>
+            )}
+            {checked && card.kind === 'sasUser' && (
+              <div className="radio-control" onClick={(event) => event.stopPropagation()}>
+                {candidates.length > 0 ? (
                   <select
-                    aria-label={t('profile.inheritConfigSnapshotOption')}
-                    value={
-                      snapshots.some((config) => config.id === snapshotConfig) ? snapshotConfig : ''
-                    }
-                    disabled={busy || snapshots.length === 0}
+                    aria-label={t('profile.inheritUserFolderOption')}
+                    aria-describedby={hintId}
+                    value={chosen?.path ?? candidates[0]?.path ?? ''}
+                    disabled={busy}
                     onChange={(event) =>
-                      onChange({ ...value, kind: 'configSnapshot', config: event.target.value })
+                      onChange({ ...value, kind: 'sasUser', path: event.target.value })
                     }
                   >
-                    {snapshots.length === 0 && (
-                      <option value="">{t('profile.inheritConfigSnapshotEmpty')}</option>
-                    )}
-                    {snapshots.map((config) => (
-                      <option key={config.id} value={config.id}>
-                        {config.name}
+                    {candidates.map((candidate) => (
+                      <option key={candidate.path} value={candidate.path}>
+                        {candidate.path}
                       </option>
                     ))}
                   </select>
-                </div>
-              )}
-              {checked && card.kind !== 'fresh' && (
-                <div className="radio-control" onClick={(event) => event.stopPropagation()}>
-                  <div className="profile-layers">
-                    <p className="profile-layer">{t('profile.profileLayersCarryOver')}</p>
-                    <p className="profile-layer profile-also">{t('profile.profileLayersAlso')}</p>
-                    <div className="profile-layer">
-                      <label className="profile-option">
-                        <input
-                          type="checkbox"
-                          checked={value.layers.environment}
-                          disabled={busy}
-                          onChange={(event) =>
-                            onChange({
-                              ...value,
-                              layers: { ...value.layers, environment: event.target.checked },
-                            })
-                          }
-                        />
-                        {t('profile.profileLayersEnvironment')}
-                      </label>
-                      <Tooltip
-                        label={t('common.helpHint')}
-                        title={t('profile.profileLayersEnvironment')}
-                        text={t('profile.profileLayersEnvironmentHint')}
-                      />
-                    </div>
+                ) : (
+                  <p className="radio-hint">{t('profile.inheritUserFolderMissing')}</p>
+                )}
+                {onBrowse && (
+                  <div className="profile-browse">
+                    <button
+                      type="button"
+                      className="link-button"
+                      disabled={busy}
+                      onClick={onBrowse}
+                    >
+                      {t('dialog.browseFolder')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {checked && card.kind === 'sasUser' && chosen && (
+              <p className="radio-hint" id={hintId}>
+                {carriedCount(chosen.present, value.layers) === 0
+                  ? t('profile.inheritUserFolderEmpty')
+                  : t(
+                      pluralKey(
+                        language,
+                        'profile.inheritUserFolderSummary',
+                        carriedCount(chosen.present, value.layers),
+                      ),
+                      {
+                        count: carriedCount(chosen.present, value.layers),
+                        when: formatModified(language, chosen.modified),
+                      },
+                    )}
+              </p>
+            )}
+            {checked && card.kind === 'configSnapshot' && (
+              <div className="radio-control" onClick={(event) => event.stopPropagation()}>
+                <select
+                  aria-label={t('profile.inheritConfigSnapshotOption')}
+                  value={
+                    snapshots.some((config) => config.id === snapshotConfig) ? snapshotConfig : ''
+                  }
+                  disabled={busy || snapshots.length === 0}
+                  onChange={(event) =>
+                    onChange({ ...value, kind: 'configSnapshot', config: event.target.value })
+                  }
+                >
+                  {snapshots.length === 0 && (
+                    <option value="">{t('profile.inheritConfigSnapshotEmpty')}</option>
+                  )}
+                  {snapshots.map((config) => (
+                    <option key={config.id} value={config.id}>
+                      {config.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {checked && card.kind !== 'fresh' && (
+              <div className="radio-control" onClick={(event) => event.stopPropagation()}>
+                <div className="profile-layers">
+                  <p className="profile-layer">{t('profile.profileLayersCarryOver')}</p>
+                  <p className="profile-layer profile-also">{t('profile.profileLayersAlso')}</p>
+                  <div className="profile-layer">
                     <label className="profile-option">
                       <input
                         type="checkbox"
-                        checked={value.layers.templates}
+                        checked={value.layers.environment}
                         disabled={busy}
                         onChange={(event) =>
                           onChange({
                             ...value,
-                            layers: { ...value.layers, templates: event.target.checked },
+                            layers: { ...value.layers, environment: event.target.checked },
                           })
                         }
                       />
-                      {t('profile.profileLayersTemplates')}
+                      {t('profile.profileLayersEnvironment')}
                     </label>
+                    <Tooltip
+                      label={t('common.helpHint')}
+                      title={t('profile.profileLayersEnvironment')}
+                      text={t('profile.profileLayersEnvironmentHint')}
+                    />
                   </div>
+                  <label className="profile-option">
+                    <input
+                      type="checkbox"
+                      checked={value.layers.templates}
+                      disabled={busy}
+                      onChange={(event) =>
+                        onChange({
+                          ...value,
+                          layers: { ...value.layers, templates: event.target.checked },
+                        })
+                      }
+                    />
+                    {t('profile.profileLayersTemplates')}
+                  </label>
                 </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
-    </>
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }

@@ -102,7 +102,7 @@ function checkCompareLine(lines, version, problems) {
 /** contract: No commit list anywhere — the compare link is the way back. */
 function checkNoCommitList(lines, problems) {
   if (
-    lines.some((line) => /^\-\s+`[0-9a-f]{7,40}`\s/.test(line) || line.includes('<summary>Commits'))
+    lines.some((line) => /^-\s+`[0-9a-f]{7,40}`\s/.test(line) || line.includes('<summary>Commits'))
   ) {
     problems.push('the notes carry a commit list')
   }
