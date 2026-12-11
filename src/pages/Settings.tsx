@@ -294,6 +294,7 @@ export function Settings({
               <KeyCapture
                 accelerator={shortcut.accelerator}
                 busy={busy || !shortcut.enabled}
+                isDefault={shortcut.isDefault}
                 onRecord={(chord) => onShortcut(shortcut.id, chord)}
                 onReset={() => onShortcut(shortcut.id, null)}
               />

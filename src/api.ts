@@ -109,6 +109,8 @@ export type Shortcut = {
   enabled: boolean
   /** contract: The chord the field shows: the recorded one, or the built-in default. */
   accelerator: string
+  /** contract: Whether the shown chord is the built-in default. */
+  isDefault: boolean
   /** contract: False while the shortcut is off, or when the OS refused the chord. */
   registered: boolean
 }

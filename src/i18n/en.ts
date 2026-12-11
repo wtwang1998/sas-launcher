@@ -31,8 +31,6 @@ export const messages = {
 
   'settings.hotkeyReset': 'Reset to the default shortcut',
 
-  'settings.hotkeyUndoReset': 'Undo the restore',
-
   'settings.hotkeyManual': 'Type it instead',
 
   'settings.hotkeyHint': 'One press opens a panel that lists only the running projects.',

@@ -216,15 +216,17 @@ impl App {
     /// `shortcut::ShortcutId` plus a settings field, and it lands here.
     fn shortcuts(&self) -> Vec<view::ShortcutView> {
         let id = ShortcutId::QuickSwitch;
+        let accelerator = self
+            .store
+            .settings
+            .hotkey
+            .clone()
+            .unwrap_or_else(|| id.default_accelerator().to_owned());
         vec![view::ShortcutView {
             id,
             enabled: self.store.settings.hotkey_enabled,
-            accelerator: self
-                .store
-                .settings
-                .hotkey
-                .clone()
-                .unwrap_or_else(|| id.default_accelerator().to_owned()),
+            is_default: accelerator == id.default_accelerator(),
+            accelerator,
             registered: self.store.settings.hotkey_enabled && self.hotkey_status == "registered",
         }]
     }
@@ -3160,6 +3162,7 @@ mod tests {
         let row = |app: &mut App| app.view().shortcuts.into_iter().next().unwrap();
 
         assert_eq!(row(&mut app).accelerator, hotkey::DEFAULT);
+        assert!(row(&mut app).is_default);
         assert!(row(&mut app).enabled);
         assert!(row(&mut app).registered);
 
@@ -3171,9 +3174,15 @@ mod tests {
         // Switching a shortcut off pauses it; it must not forget the chord.
         let off = row(&mut app);
         assert!(!off.enabled);
+        assert!(!off.is_default);
         assert!(!off.registered, "a switched-off shortcut holds nothing");
         assert_eq!(off.accelerator, "Ctrl+Alt+K");
         assert_eq!(app.store.settings.hotkey.as_deref(), Some("Ctrl+Alt+K"));
+
+        // Recording the default chord by hand is still the default.
+        app.set_shortcut(ShortcutId::QuickSwitch, Some(hotkey::DEFAULT.into()))
+            .unwrap();
+        assert!(row(&mut app).is_default);
     }
 
     #[test]

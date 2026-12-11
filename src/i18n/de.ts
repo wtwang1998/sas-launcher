@@ -34,8 +34,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': 'Auf das Standardkürzel zurücksetzen',
 
-  'settings.hotkeyUndoReset': 'Wiederherstellen rückgängig machen',
-
   'settings.hotkeyManual': 'Eingeben',
 
   'settings.hotkeyHint': 'Ein Druck öffnet eine Liste, die nur laufende Projekte zeigt.',

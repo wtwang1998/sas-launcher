@@ -31,8 +31,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': '기본 바로 가기로 되돌리기',
 
-  'settings.hotkeyUndoReset': '기본값 복원 취소',
-
   'settings.hotkeyManual': '직접 입력',
 
   'settings.hotkeyHint': '한 번 누르면 실행 중인 프로젝트만 나열하는 패널이 열립니다.',

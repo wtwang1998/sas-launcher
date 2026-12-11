@@ -441,27 +441,54 @@ function shortcut(id: string, accelerator: string, enabled = true) {
   return {
     id: id as View['shortcuts'][number]['id'],
     accelerator,
+    isDefault: accelerator === 'Ctrl+Shift+S',
     enabled,
     registered: enabled,
   }
 }
 
-it('restores_the_default_in_one_press_and_undoes_it_from_the_same_button', async () => {
+it('restores_the_default_in_one_press_and_then_offers_no_second_reset', async () => {
   const user = userEvent.setup()
-  const { backend } = renderApp(makeView())
+  const { backend } = renderApp(
+    makeView({
+      shortcuts: [
+        {
+          id: 'quickSwitch',
+          enabled: true,
+          accelerator: 'Ctrl+Alt+K',
+          isDefault: false,
+          registered: true,
+        },
+      ],
+    }),
+    {
+      // The fake backend answers like the real one: resetting shows the default chord.
+      set_shortcut: (_args, backend) => {
+        backend.setView({
+          ...backend.view,
+          shortcuts: backend.view.shortcuts.map((shortcut) => ({
+            ...shortcut,
+            accelerator: 'Ctrl+Shift+S',
+            isDefault: true,
+          })),
+        })
+      },
+    },
+  )
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
 
-  await user.click(screen.getByRole('button', { name: '恢复默认快捷键' }))
+  const reset = screen.getByRole('button', { name: '恢复默认快捷键' })
+  expect(reset).not.toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Ctrl+Alt+K' })).toBeInTheDocument()
+
+  await user.click(reset)
   expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toEqual([
     { cmd: 'set_shortcut', args: { id: 'quickSwitch', accelerator: null } },
   ])
 
-  await user.click(screen.getByRole('button', { name: '撤销恢复默认' }))
-  expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toEqual([
-    { cmd: 'set_shortcut', args: { id: 'quickSwitch', accelerator: null } },
-    { cmd: 'set_shortcut', args: { id: 'quickSwitch', accelerator: 'Ctrl+Shift+S' } },
-  ])
+  expect(await screen.findByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '恢复默认快捷键' })).toBeDisabled()
 })
 
 it('keeps_one_row_per_shortcut_however_many_there_are', async () => {

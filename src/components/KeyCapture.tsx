@@ -12,21 +12,19 @@ type Mode = 'idle' | 'recording' | 'typing'
 export function KeyCapture({
   accelerator,
   busy,
+  isDefault,
   onRecord,
   onReset,
 }: {
   accelerator: string
   busy: boolean
+  isDefault: boolean
   onRecord: (accelerator: string) => void
   onReset: () => void
 }) {
   const t = useT()
   const [mode, setMode] = useState<Mode>('idle')
   const [draft, setDraft] = useState(accelerator)
-  // One press restores the default, because an arrow has to answer when it is pressed.
-  // The chord it replaced is kept for a few seconds and the same button offers it back:
-  // a custom chord is not something to lose to a mis-click either.
-  const [undo, setUndo] = useState<string | null>(null)
   const chord = useRef<HTMLButtonElement>(null)
   const field = useRef<HTMLInputElement>(null)
 
@@ -38,12 +36,6 @@ export function KeyCapture({
     if (mode === 'recording') chord.current?.focus()
     if (mode === 'typing') field.current?.focus()
   }, [mode])
-
-  useEffect(() => {
-    if (undo === null) return
-    const timer = setTimeout(() => setUndo(null), 5000)
-    return () => clearTimeout(timer)
-  }, [undo])
 
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (mode !== 'recording') return
@@ -102,21 +94,11 @@ export function KeyCapture({
         )}
         <button
           type="button"
-          className={`icon-button${undo === null ? '' : ' is-armed'}`}
-          aria-label={undo === null ? t('settings.hotkeyReset') : t('settings.hotkeyUndoReset')}
-          title={undo === null ? t('settings.hotkeyReset') : t('settings.hotkeyUndoReset')}
-          aria-pressed={undo !== null}
-          disabled={busy}
-          onClick={() => {
-            if (undo === null) {
-              setUndo(accelerator)
-              onReset()
-              return
-            }
-            const previous = undo
-            setUndo(null)
-            onRecord(previous)
-          }}
+          className="icon-button"
+          aria-label={t('settings.hotkeyReset')}
+          title={t('settings.hotkeyReset')}
+          disabled={busy || isDefault}
+          onClick={onReset}
         >
           <RotateCcw size={15} aria-hidden="true" />
         </button>

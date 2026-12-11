@@ -4,12 +4,18 @@ import { expect, it, vi } from 'vitest'
 import { I18nProvider } from '../i18n/provider'
 import { KeyCapture } from './KeyCapture'
 
-function capture() {
+function capture(isDefault = false) {
   const onRecord = vi.fn()
   const onReset = vi.fn()
   const view = render(
     <I18nProvider language="zh-Hans">
-      <KeyCapture accelerator="Ctrl+Shift+S" busy={false} onRecord={onRecord} onReset={onReset} />
+      <KeyCapture
+        accelerator="Ctrl+Shift+S"
+        isDefault={isDefault}
+        busy={false}
+        onRecord={onRecord}
+        onReset={onReset}
+      />
     </I18nProvider>,
   )
   return { onRecord, onReset, ...view }
@@ -48,18 +54,29 @@ it('ignores_a_press_that_could_not_be_a_shortcut_and_keeps_recording', () => {
   expect(screen.getByRole('button', { name: /请按下快捷键/ })).toBeInTheDocument()
 })
 
-it('resets_in_one_press_and_leaves_a_way_back', async () => {
+it('resets_in_one_press_and_the_button_never_changes_its_job', async () => {
   const user = userEvent.setup()
   const { onReset, onRecord } = capture()
 
-  // One press restores the default: an arrow has to answer when it is pressed. The same
-  // button then carries the way back for a few seconds, because a custom chord is not
-  // something to lose to a mis-click either.
+  // The arrow has one job, and its name never changes to say so.
   await user.click(screen.getByRole('button', { name: '恢复默认快捷键' }))
   expect(onReset).toHaveBeenCalledTimes(1)
 
-  await user.click(screen.getByRole('button', { name: '撤销恢复默认' }))
-  expect(onRecord).toHaveBeenCalledWith('Ctrl+Shift+S')
+  await user.click(screen.getByRole('button', { name: '恢复默认快捷键' }))
+  expect(onReset).toHaveBeenCalledTimes(2)
+  expect(onRecord).not.toHaveBeenCalled()
+})
+
+it('offers_no_reset_when_the_chord_already_is_the_default', async () => {
+  const user = userEvent.setup()
+  const { onReset, onRecord } = capture(true)
+
+  const reset = screen.getByRole('button', { name: '恢复默认快捷键' })
+  expect(reset).toBeDisabled()
+
+  await user.click(reset)
+  expect(onReset).not.toHaveBeenCalled()
+  expect(onRecord).not.toHaveBeenCalled()
 })
 
 it('turns_the_same_slot_into_a_field_when_the_pencil_is_pressed', async () => {

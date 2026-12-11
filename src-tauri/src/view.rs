@@ -178,6 +178,8 @@ pub struct ShortcutView {
     pub enabled: bool,
     /// The chord the field shows: the recorded one, or the default.
     pub accelerator: String,
+    /// Whether the shown chord is the built-in default: the reset arrow has nothing to restore then.
+    pub is_default: bool,
     pub registered: bool,
 }
 

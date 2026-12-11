@@ -33,8 +33,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': 'Restablecer el atajo predeterminado',
 
-  'settings.hotkeyUndoReset': 'Deshacer la restauración',
-
   'settings.hotkeyManual': 'Escribirlo',
 
   'settings.hotkeyHint': 'Una pulsación abre un panel que solo lista los proyectos en ejecución.',

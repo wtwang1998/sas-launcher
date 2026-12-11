@@ -31,8 +31,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': '還原預設快速鍵',
 
-  'settings.hotkeyUndoReset': '撤銷恢復預設',
-
   'settings.hotkeyManual': '手動輸入',
 
   'settings.hotkeyHint': '按一次就彈出只列出執行中專案的面板。',

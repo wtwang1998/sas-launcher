@@ -32,8 +32,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': '既定のショートカットに戻す',
 
-  'settings.hotkeyUndoReset': '既定に戻した操作を取り消す',
-
   'settings.hotkeyManual': '手入力',
 
   'settings.hotkeyHint': '1 回押すと、実行中のプロジェクトだけを並べたパネルが開きます。',

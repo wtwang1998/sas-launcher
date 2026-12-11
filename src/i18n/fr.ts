@@ -33,8 +33,6 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.hotkeyReset': 'Revenir au raccourci par défaut',
 
-  'settings.hotkeyUndoReset': 'Annuler la restauration',
-
   'settings.hotkeyManual': 'Le saisir',
 
   'settings.hotkeyHint': 'Une pression ouvre un panneau qui ne liste que les projets en cours.',
