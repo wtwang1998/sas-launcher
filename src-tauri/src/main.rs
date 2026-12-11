@@ -2462,6 +2462,33 @@ mod tests {
         app
     }
 
+    // A tauri::State cannot be built outside the tauri crate, so the handler is
+    // driven through a mock app that manages a real AppState.
+    #[test]
+    fn acknowledge_version_records_this_build_and_persists_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
+        let mut app = app_with_install(temp.path(), &exe);
+        assert_eq!(app.view().last_seen_version, "");
+
+        let state: AppState = Mutex::new(Ok(app));
+        let mock = tauri::test::mock_builder()
+            .manage(state)
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let view =
+            tauri::async_runtime::block_on(acknowledge_version(mock.handle().state::<AppState>()))
+                .unwrap();
+
+        assert_eq!(view.last_seen_version, env!("CARGO_PKG_VERSION"));
+        assert_eq!(view.version, env!("CARGO_PKG_VERSION"));
+        let reopened = Store::open(temp.path().join("data")).unwrap();
+        assert_eq!(
+            reopened.settings.last_seen_version,
+            env!("CARGO_PKG_VERSION")
+        );
+    }
+
     /// Write a session manifest the loader will treat as `status`, which is how
     /// a launch in progress survives an app restart.
     fn record_session(app: &App, purpose: Purpose, status: Status, started_at: i64) -> Uuid {
