@@ -250,7 +250,7 @@ it('the_current_build_as_seen_version_shows_nothing', async () => {
 })
 
 it('a_build_without_notes_yet_neither_shows_nor_marks_seen', async () => {
-  const { backend } = renderApp(makeView({ version: '0.10.0', lastSeenVersion: '0.9.0' }), {
+  const { backend } = renderApp(makeView({ version: '0.11.0', lastSeenVersion: '0.10.0' }), {
     release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
   })
 
