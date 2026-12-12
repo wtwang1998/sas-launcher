@@ -1,4 +1,7 @@
 node_modules/
+# npm is the canonical lockfile; ignore stray pnpm artifacts from other tools
+pnpm-lock.yaml
+pnpm-workspace.yaml
 dist/
 target/
 *.log
