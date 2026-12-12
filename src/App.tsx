@@ -221,9 +221,12 @@ export function App() {
     // the sidebar button it just pressed and never hears the page it asked for; the heading
     // inside the region is the next thing read. Compared against the page already shown
     // rather than listed as a dependency, because the effect moves focus and reads no value
-    // out of `page` — and the first render must not move focus on its own.
+    // out of `page` — and the first render must not move focus on its own. The scroll
+    // reset is explicit because <main> is the scroller now: focus() scrolls only its
+    // ancestors, so it no longer carries the pane back to the top on its own.
     if (shownPage.current === page) return
     shownPage.current = page
+    if (mainRef.current) mainRef.current.scrollTop = 0
     mainRef.current?.focus()
   })
 

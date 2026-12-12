@@ -15,6 +15,23 @@ it('switching_pages_moves_focus_into_the_content_so_the_new_page_is_announced', 
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
 })
 
+// The main pane is its own scroller now, and focus() only scrolls the pane's
+// ancestors into view, never the pane itself, so a page swap has to reset the
+// pane's scroll explicitly or the new page inherits the old page's offset.
+it('switching_pages_returns_the_content_to_the_top', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView(), { sasuser_candidates: () => [] })
+
+  await screen.findByRole('heading', { name: '项目' })
+  const main = screen.getByRole('main')
+  main.scrollTop = 600
+  expect(main.scrollTop).toBe(600)
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+
+  await waitFor(() => expect(main.scrollTop).toBe(0))
+})
+
 it('navigation_lists_every_page_and_keeps_settings_out_of_the_sidebar_footer', async () => {
   renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
     sasuser_candidates: () => [],

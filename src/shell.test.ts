@@ -48,6 +48,54 @@ describe('window scrollbars', () => {
   })
 })
 
+// The document used to be the scroller and the sidebar only stuck to its top,
+// so the brand sat inside the scroll flow it was meant to ignore: at the very
+// bottom of a long page, scrolling on past the end nudged it a few pixels and
+// scrolling back put it back. The main pane owns scrolling now and the sidebar
+// is a sibling outside that scroller, so no scroll offset can reach it. The
+// shell is pinned to the viewport height with overflow clipped, which is what
+// stops the document from growing a scrollbar of its own again; `main` needs
+// `min-height: 0` or, as a grid item, it refuses to shrink to its row and
+// pushes the shell past the pinned height instead. The row has to be a
+// constrained fraction for the same reason: the default auto row grows with
+// the main content, and a pane as tall as its content never scrolls at all.
+// Both panes also contain their overscroll: a wheel delta that arrives after
+// a pane has reached its bottom chains to the next scroller out by default,
+// and the document sits outside both, so the whole shell shifted with it.
+describe('the main pane owns scrolling', () => {
+  it('pins the shell to the viewport instead of growing with the page', () => {
+    const app = rule('.app')
+    expect(app).toMatch(/height:\s*100vh/)
+    expect(app).not.toMatch(/min-height\s*:/)
+    expect(app).toMatch(/overflow:\s*(hidden|clip)/)
+    expect(app).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\)/)
+  })
+
+  it('scrolls the main pane itself', () => {
+    const main = rule('main')
+    expect(main).toMatch(/overflow-y:\s*auto/)
+    expect(main).toMatch(/min-height:\s*0/)
+    expect(main).toMatch(/overscroll-behavior:\s*contain/)
+  })
+
+  it('keeps the sidebar out of the scroll flow', () => {
+    expect(rule('.sidebar')).not.toMatch(/position:\s*sticky/)
+    expect(stylesheet).not.toMatch(/position:\s*sticky/)
+  })
+
+  // At the smallest window under the largest zoom the sidebar content is
+  // taller than the viewport. The clipped shell would cut its last nav item
+  // off for good, so the sidebar scrolls itself as a safeguard that normal
+  // window sizes never reach; `min-height: 0` is what lets it shrink to its
+  // grid row instead of sizing to its content.
+  it('lets the sidebar scroll itself when the window is too short for it', () => {
+    const sidebar = rule('.sidebar')
+    expect(sidebar).toMatch(/overflow-y:\s*auto/)
+    expect(sidebar).toMatch(/min-height:\s*0/)
+    expect(sidebar).toMatch(/overscroll-behavior:\s*contain/)
+  })
+})
+
 describe('the help bubble', () => {
   // The form lives inside a collapsible whose inner box is `overflow: hidden`,
   // so an absolutely positioned bubble anchored mid-row was cut off at the

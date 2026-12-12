@@ -333,14 +333,16 @@ dd {
 }
 
 .app {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   display: grid;
   grid-template-columns: 222px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 .sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   padding: 24px 14px 18px;
@@ -408,6 +410,9 @@ nav {
 
 main {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* The content region takes focus when a page is swapped, so a reader lands on the new page.
    It is a landmark rather than a control: the ring belongs to what the reader tabs to next,
