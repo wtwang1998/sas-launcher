@@ -1336,6 +1336,204 @@ function gripNames() {
     .map((grip) => grip.getAttribute('aria-label'))
 }
 
+/**
+ * contract: jsdom has no layout, so the rows, the list and the shell scroller are
+ * given the geometry the stylesheet would produce: 40px rows on a 50px pitch
+ * (one index may be taller, pushing the rows below it down) inside a 300px
+ * viewport over the given content height. Returns the restore.
+ */
+function stubDragGeometry(scrollHeight: number, tall?: { index: number; height: number }) {
+  const plainRect = (top: number, height: number) =>
+    ({
+      x: 0,
+      y: top,
+      width: 300,
+      height,
+      top,
+      bottom: top + height,
+      left: 0,
+      right: 300,
+    }) as unknown as DOMRect
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    if (this.classList.contains('cards') || this.tagName === 'MAIN') return plainRect(0, 300)
+    const parent = this.parentElement
+    if (parent?.classList.contains('cards')) {
+      const index = [...parent.children].indexOf(this)
+      const top = tall && index > tall.index ? index * 50 + (tall.height - 40) : index * 50
+      return plainRect(top, index === tall?.index ? tall.height : 40)
+    }
+    return plainRect(0, 0)
+  }
+  const originalCapture = HTMLElement.prototype.setPointerCapture
+  HTMLElement.prototype.setPointerCapture = () => {}
+  const originalAnimate = Element.prototype.animate
+  Element.prototype.animate = (() => ({
+    cancel: () => {},
+  })) as unknown as typeof Element.prototype.animate
+  const originalGetAnimations = Element.prototype.getAnimations
+  Element.prototype.getAnimations = () => []
+  const main = document.querySelector('main') as HTMLElement
+  Object.defineProperty(main, 'clientHeight', { configurable: true, value: 300 })
+  Object.defineProperty(main, 'scrollHeight', { configurable: true, value: scrollHeight })
+  return () => {
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+    HTMLElement.prototype.setPointerCapture = originalCapture
+    Element.prototype.animate = originalAnimate
+    Element.prototype.getAnimations = originalGetAnimations
+    Reflect.deleteProperty(main, 'clientHeight')
+    Reflect.deleteProperty(main, 'scrollHeight')
+  }
+}
+
+it('holding a drag at the bottom edge scrolls the list and drops past the first screen', async () => {
+  const { backend } = renderApp(
+    makeView({
+      projects: Array.from({ length: 20 }, (_, i) => projectRow(`p${i + 1}`, `项目 ${i + 1}`)),
+    }),
+    { reorder_projects: applyingReorder },
+  )
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  expect(grips).toHaveLength(20)
+
+  const restoreGeometry = stubDragGeometry(1000)
+  const container = document.querySelector('.cards') as HTMLElement
+  const main = document.querySelector('main') as HTMLElement
+
+  vi.useFakeTimers()
+  try {
+    fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientY: 10 })
+    fireEvent.pointerMove(container, { pointerId: 1, clientY: 290 })
+    await act(async () => {
+      vi.advanceTimersByTime(250)
+    })
+    expect(main.scrollTop).toBeGreaterThan(60)
+
+    fireEvent.pointerUp(container, { pointerId: 1, clientY: 290 })
+    await act(async () => {})
+    const reorder = backend.calls.filter((call) => call.cmd === 'reorder_projects')
+    expect(reorder).toHaveLength(1)
+    const ids = reorder[0].args?.ids as string[]
+    // The first screenful holds six rows; the drop lands past it.
+    expect(ids.indexOf('p1')).toBeGreaterThan(5)
+  } finally {
+    vi.useRealTimers()
+    restoreGeometry()
+  }
+})
+
+it('holding a drag at the bottom edge stops at the true bottom of the list', async () => {
+  const { backend } = renderApp(
+    makeView({
+      projects: Array.from({ length: 20 }, (_, i) => projectRow(`p${i + 1}`, `项目 ${i + 1}`)),
+    }),
+    { reorder_projects: applyingReorder },
+  )
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  expect(grips).toHaveLength(20)
+
+  // A scrollHeight far beyond the content stands in for the range the dragged
+  // row's own transform keeps extending in a real browser: the stop has to
+  // come from the frozen geometry, not from the live scrollable size.
+  const restoreGeometry = stubDragGeometry(100000)
+  const container = document.querySelector('.cards') as HTMLElement
+  const main = document.querySelector('main') as HTMLElement
+
+  vi.useFakeTimers()
+  try {
+    fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientY: 10 })
+    fireEvent.pointerMove(container, { pointerId: 1, clientY: 290 })
+    await act(async () => {
+      vi.advanceTimersByTime(3000)
+    })
+    // The last row ends at 990px of content in a 300px viewport: 690px of travel.
+    expect(main.scrollTop).toBe(690)
+    const stopped = main.scrollTop
+    await act(async () => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(main.scrollTop).toBe(stopped)
+
+    fireEvent.pointerUp(container, { pointerId: 1, clientY: 290 })
+    await act(async () => {})
+    expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+    restoreGeometry()
+  }
+})
+
+it('the drop line moves below the last card when the pointer passes the bottom of the list', async () => {
+  const { backend } = renderApp(
+    makeView({
+      projects: Array.from({ length: 20 }, (_, i) => projectRow(`p${i + 1}`, `项目 ${i + 1}`)),
+    }),
+    { reorder_projects: applyingReorder },
+  )
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  expect(grips).toHaveLength(20)
+
+  const restoreGeometry = stubDragGeometry(1000)
+  const container = document.querySelector('.cards') as HTMLElement
+
+  vi.useFakeTimers()
+  try {
+    fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientY: 10 })
+    fireEvent.pointerMove(container, { pointerId: 1, clientY: 1000 })
+    // Past the last row bottom (990px): the line sits below the shifted last card.
+    expect(container.querySelector('.drop-line')).not.toBeNull()
+    expect(container.style.getPropertyValue('--drop-y')).toBe('950px')
+    fireEvent.pointerUp(container, { pointerId: 1, clientY: 1000 })
+    await act(async () => {})
+    expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(1)
+
+    // Dragging the last row itself past the end still shows the end line.
+    const lastGrips = screen.getAllByRole('button', { name: /调整顺序/ })
+    fireEvent.pointerDown(lastGrips[19], { pointerId: 1, button: 0, clientY: 960 })
+    fireEvent.pointerMove(container, { pointerId: 1, clientY: 1000 })
+    expect(container.querySelector('.drop-line')).not.toBeNull()
+    expect(container.style.getPropertyValue('--drop-y')).toBe('1000px')
+    fireEvent.pointerUp(container, { pointerId: 1, clientY: 1000 })
+    await act(async () => {})
+    expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+    restoreGeometry()
+  }
+})
+
+it('the drop line sits below a tall card when a drag crosses it', async () => {
+  const { backend } = renderApp(
+    makeView({
+      projects: Array.from({ length: 20 }, (_, i) => projectRow(`p${i + 1}`, `项目 ${i + 1}`)),
+    }),
+    { reorder_projects: applyingReorder },
+  )
+  const grips = await screen.findAllByRole('button', { name: /调整顺序/ })
+  expect(grips).toHaveLength(20)
+
+  // Row 6 (index 5) is 100px tall against the 50px pitch the drag shifts by:
+  // crossing its middle must put the line below its shifted bottom, not inside it.
+  const restoreGeometry = stubDragGeometry(2000, { index: 5, height: 100 })
+  const container = document.querySelector('.cards') as HTMLElement
+
+  vi.useFakeTimers()
+  try {
+    fireEvent.pointerDown(grips[0], { pointerId: 1, button: 0, clientY: 10 })
+    // The tall row spans 250..350; past its middle (300) the target is that row.
+    fireEvent.pointerMove(container, { pointerId: 1, clientY: 310 })
+    expect(container.querySelector('.drop-line')).not.toBeNull()
+    // Shifted bottom (300) plus the 10px row gap, in list-local coordinates.
+    expect(container.style.getPropertyValue('--drop-y')).toBe('310px')
+    fireEvent.pointerUp(container, { pointerId: 1, clientY: 310 })
+    await act(async () => {})
+    expect(backend.calls.filter((call) => call.cmd === 'reorder_projects')).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+    restoreGeometry()
+  }
+})
+
 it('the grip moves its project one row at a time and names where it now sits', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(

@@ -16,6 +16,13 @@ import { PresenceRow } from '../components/PresenceRow'
 import { ProjectCard } from '../components/ProjectCard'
 import { projectDraft, type ProjectDraft, ProjectForm } from '../components/ProjectForm'
 import { configsByRef } from '../lib/config'
+import {
+  clampEdgeScrollStep,
+  dragScrollRemainingPx,
+  dragTargetIndex,
+  dropLinePosition,
+  edgeScrollDeltaPx,
+} from '../lib/edge-scroll'
 import { MOTION, prefersReducedMotion } from '../lib/motion'
 import { type SearchKey, rankSessions } from '../lib/search'
 import type { Notice } from '../lib/notice'
@@ -32,6 +39,10 @@ type DragSession = {
   top: number
   rects: DOMRect[]
   target: number
+  scroller: HTMLElement | null
+  scrollStart: number
+  frame: number | null
+  lastFrameAt: number | null
 }
 
 /**
@@ -48,6 +59,19 @@ function rowShift(index: number, drag: { from: number; target: number } | null) 
   if (!drag || drag.target === drag.from) return null
   if (drag.target > drag.from) return index > drag.from && index <= drag.target ? 'up' : null
   return index >= drag.target && index < drag.from ? 'down' : null
+}
+
+/**
+ * contract: The nearest ancestor whose content overflows it is the scroller (the
+ * shell's main element). A drag with no scrolling ancestor simply never scrolls.
+ */
+function findDragScroller(container: HTMLElement): HTMLElement | null {
+  let ancestor = container.parentElement
+  while (ancestor) {
+    if (ancestor.scrollHeight > ancestor.clientHeight) return ancestor
+    ancestor = ancestor.parentElement
+  }
+  return null
 }
 
 export type ProjectsProps = {
@@ -188,7 +212,11 @@ export function Projects({
    * rows only translate, so the slot pitch the press found stays the true one.
    */
   const dragSession = useRef<DragSession | null>(null)
-  const [dragging, setDragging] = useState<{ from: number; target: number } | null>(null)
+  const [dragging, setDragging] = useState<{
+    from: number
+    target: number
+    pastEnd: boolean
+  } | null>(null)
   /**
    * contract: Where the row has to slide to once the drag styling goes: the gap between
    * where the pointer left it and the slot it now owns.
@@ -196,9 +224,17 @@ export function Projects({
   const settle = useRef<{ index: number; delta: number } | null>(null)
 
   const endDrag = useCallback(() => {
+    const session = dragSession.current
+    if (session && session.frame !== null) cancelAnimationFrame(session.frame)
     dragSession.current = null
     setDragging(null)
   }, [])
+
+  const scrollDeltaOf = useCallback(
+    (session: DragSession) =>
+      session.scroller ? session.scroller.scrollTop - session.scrollStart : 0,
+    [],
+  )
 
   /**
    * why: The imperative bits come off only after the commit that drops the drag classes.
@@ -232,10 +268,13 @@ export function Projects({
   const cancelDrag = useCallback(() => {
     const session = dragSession.current
     if (session) {
-      settle.current = { index: session.from, delta: session.lastY - session.startY }
+      settle.current = {
+        index: session.from,
+        delta: session.lastY - session.startY + scrollDeltaOf(session),
+      }
     }
     endDrag()
-  }, [endDrag])
+  }, [endDrag, scrollDeltaOf])
 
   /** contract: Escape cancels the drag; nothing is written and the row springs back. */
   useEffect(() => {
@@ -259,6 +298,7 @@ export function Projects({
       index + 1 < rects.length ? rects[index + 1].top - rects[index].top : rects[index].height + 10
     container.style.setProperty('--drag-step', `${step}px`)
     container.dataset.dragging = 'true'
+    const scroller = findDragScroller(container)
     dragSession.current = {
       pointerId: event.pointerId,
       from: index,
@@ -268,11 +308,90 @@ export function Projects({
       top: container.getBoundingClientRect().top,
       rects,
       target: index,
+      scroller,
+      scrollStart: scroller?.scrollTop ?? 0,
+      frame: null,
+      lastFrameAt: null,
     }
     // The capture sits on the list, which owns the move and release handlers: a drag that
     // leaves the handle still belongs to this list.
     container.setPointerCapture(event.pointerId)
-    setDragging({ from: index, target: index })
+    setDragging({ from: index, target: index, pastEnd: false })
+  }
+
+  /**
+   * contract: The drop line and the shifted rows follow the target, wherever it came
+   * from: a pointer move, or an auto-scroll frame while held at the edge.
+   */
+  const applyDragTarget = (target: number) => {
+    const session = dragSession.current
+    const container = cardsRef.current
+    if (!session || !container) return
+    const { topPx, pastEnd } = dropLinePosition(
+      session.rects,
+      target,
+      session.top,
+      session.lastY,
+      scrollDeltaOf(session),
+      session.from,
+      session.step,
+    )
+    session.target = target
+    container.style.setProperty('--drop-y', `${topPx}px`)
+    setDragging((current) =>
+      current && current.target === target && current.pastEnd === pastEnd
+        ? current
+        : { from: session.from, target, pastEnd },
+    )
+  }
+
+  // While the pointer stays in the edge zone the list keeps scrolling a frame at
+  // a time, and the dragged row keeps following the pointer as the content moves.
+  function runEdgeScrollFrame(timestamp: number) {
+    const session = dragSession.current
+    const scroller = session?.scroller
+    if (!session || !scroller) return
+    if (session.lastFrameAt === null) {
+      session.lastFrameAt = timestamp
+      session.frame = window.requestAnimationFrame(runEdgeScrollFrame)
+      return
+    }
+    const dtMs = timestamp - session.lastFrameAt
+    session.lastFrameAt = timestamp
+    const rect = scroller.getBoundingClientRect()
+    // The frozen rects bound the scroll: the live scrollable size grows with the
+    // dragged row's own transform, so clamping to it would never engage.
+    const step = clampEdgeScrollStep(
+      edgeScrollDeltaPx({
+        pointerY: session.lastY,
+        viewportTop: rect.top,
+        viewportBottom: rect.bottom,
+        dtMs,
+      }),
+      dragScrollRemainingPx(session.rects, rect.top, rect.bottom, scrollDeltaOf(session)),
+    )
+    if (step === 0) {
+      session.frame = null
+      session.lastFrameAt = null
+      return
+    }
+    scroller.scrollTop = Math.max(0, scroller.scrollTop + step)
+    const row = cardsRef.current?.children[session.from]
+    if (row instanceof HTMLElement) {
+      row.style.setProperty(
+        '--drag-y',
+        `${session.lastY - session.startY + scrollDeltaOf(session)}px`,
+      )
+    }
+    applyDragTarget(dragTargetIndex(session.rects, session.lastY, scrollDeltaOf(session)))
+    session.frame = window.requestAnimationFrame(runEdgeScrollFrame)
+  }
+
+  const ensureEdgeScrollLoop = () => {
+    const session = dragSession.current
+    if (!session?.scroller || session.frame !== null) return
+    session.lastFrameAt = null
+    session.frame = window.requestAnimationFrame(runEdgeScrollFrame)
   }
 
   function gripPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -281,20 +400,16 @@ export function Projects({
     if (!session || !container || event.pointerId !== session.pointerId) return
     // The target is the last row whose middle the pointer has passed, so rows swap as soon
     // as the pointer clears a neighbour's centre rather than at its edge.
-    let target = 0
-    for (let i = 0; i < session.rects.length; i += 1) {
-      if (event.clientY > session.rects[i].top + session.rects[i].height / 2) target = i
-    }
-    session.target = target
     session.lastY = event.clientY
     const row = container.children[session.from]
     if (row instanceof HTMLElement) {
-      row.style.setProperty('--drag-y', `${event.clientY - session.startY}px`)
+      row.style.setProperty(
+        '--drag-y',
+        `${event.clientY - session.startY + scrollDeltaOf(session)}px`,
+      )
     }
-    container.style.setProperty('--drop-y', `${session.rects[target].top - session.top}px`)
-    setDragging((current) =>
-      current && current.target === target ? current : { from: session.from, target },
-    )
+    applyDragTarget(dragTargetIndex(session.rects, event.clientY, scrollDeltaOf(session)))
+    ensureEdgeScrollLoop()
   }
 
   function gripPointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -306,7 +421,7 @@ export function Projects({
     // pointer's offset, which is the same sum with target === from.
     settle.current = {
       index: target,
-      delta: session.lastY - session.startY - (target - from) * step,
+      delta: session.lastY - session.startY + scrollDeltaOf(session) - (target - from) * step,
     }
     endDrag()
     moveTo(from, target)
@@ -582,7 +697,7 @@ export function Projects({
             </PresenceRow>
           )
         })}
-        {dragging && dragging.target !== dragging.from && (
+        {dragging && (dragging.target !== dragging.from || dragging.pastEnd) && (
           <span className="drop-line" aria-hidden="true" />
         )}
       </div>
