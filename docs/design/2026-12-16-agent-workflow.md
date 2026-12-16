@@ -30,8 +30,8 @@
 
    `.gitignore` 的 `.cargo/` 条目让这份本机文件不会被提交。cargo 从当前目录向上查找 `.cargo/config.toml`，所以无论在 worktree 根还是 `src-tauri/` 下跑、直接 `npm run tauri dev` 还是在终端里敲命令，都不必再记环境变量。共享的只是编译缓存（实测主检出 `src-tauri/target` 约 5.9G、`node_modules` 约 718M，逐 worktree 重编译代价太高）；cargo 会对 target 目录加锁，构建必须顺序进行，主检出与 worktree 不要同时编译。环境变量 `CARGO_TARGET_DIR` 优先级高于配置文件，设了就会覆盖它，别设。
 3. 改动、测试、构建全部在 worktree 内完成；真机走查也在此时做，证据（测试名、命令、截图）留待填进 PR。
-4. 推分支开 PR：标题是 conventional commit（squash 合并后即成为 `main` 的提交信息），正文按 `.github/PULL_REQUEST_TEMPLATE.md` 填验证证据，关联议题时带 `Closes #<issue>`。到这里 agent 停手：合并权和验收权在维护者。
-5. 维护者在打包版上验收；有反馈就在同一分支追加提交再请验收，不要为反馈另开分支。验收通过后维护者合并；合并自动关闭议题并可删远端分支，agent 随后删除本地 worktree 与分支、回主检出 `git pull` 快进。
+4. 推分支开 PR：标题是 conventional commit（squash 合并后即成为 `main` 的提交信息），正文按 `.github/PULL_REQUEST_TEMPLATE.md` 填验证证据，关联议题时带 `Closes #<issue>`。到这里 agent 停手：合并权和验收权在维护者。squash 合并的标题和正文就是 `main` 上的提交：合并前必须把**最终**标题和正文交给 commitlint 验证，正文每行不超过 100 列，`gh pr merge --body` 的覆盖同样要验；PR 阶段的三个检查不覆盖这一步。
+5. 维护者在打包版上验收；有反馈就在同一分支追加提交再请验收，不要为反馈另开分支。验收通过后维护者用已验证的 squash 消息合并；合并自动关闭议题并可删远端分支，agent 随后删除本地 worktree 与分支、回主检出 `git pull` 快进。
 
 ## 服务端门禁
 
@@ -47,6 +47,10 @@
 ## 规矩本身如何被守住
 
 三层，缺一不可：`AGENTS.md` 的 Workflow 短节是常驻硬规矩（`scripts/workflow-rules.test.mjs` 守护其中建 worktree、禁直推、止步 PR 三条承重句和本笔记的存在，删规矩先红）；本笔记存机理与参数，改流程时先改这里；规则集是服务端拦截，不依赖任何一方自觉。
+
+## 事故记录：v0.11.0 的 squash 正文
+
+2026-12-16 合并 PR #11 时，`gh pr merge --squash --body` 传入了 311 字符的单行正文；PR 的 `web`、`rust`、`commitlint` 全绿，但推送 `main` 后 `commitlint` 只校验 squash 后的提交，因 `body-max-line-length`（100）报错。标签 `v0.11.0` 已指向该提交且 Release 草稿已构建，所以选择 fix-forward 新 PR、不改写历史或移动标签。防复发规则是合并前用 commitlint 验证最终 squash 标题和正文；`scripts/workflow-rules.test.mjs` 锁定 `AGENTS.md` 中的这条要求。PR 阶段只检查 PR 标题与分支提交，不给 PR 正文加 commitlint 门禁——它拦不住合并时的 `--body` 覆盖。
 
 ## 成本与取舍记录
 
