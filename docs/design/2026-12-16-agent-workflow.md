@@ -1,0 +1,52 @@
+# Agent 工作流：worktree 加 PR 验收
+
+> Summary: Agent changes run in a per-issue worktree on their own branch and land only through a maintainer-accepted pull request; the main ruleset requires the PR and the web/rust/commitlint checks.
+
+**日期**：2026-12-16
+**状态**：已实现（规则集已生效）
+
+## 为什么改
+
+2026-12-16 的三轮修复（`d17788a`、`ad9c001`、`0014164`）全部直接提交推送到 `main`，每一轮自测都通过，每一轮都是维护者在打包版真机上才发现下一层缺陷：先是边缘自动滚动缺失，再是滚过底部的大片空白，最后是行高不一致时落点线画进卡片。agent 的脚本化走查测不到打包版的真实布局与真实数据，而 `main` 当时没有任何分支保护、仓库历史上也没有过一个 PR，直推全程无门禁。这套流程就是把「验收」从 agent 自证改成必经的独立停靠点。
+
+## 流程
+
+1. 开工先 `git fetch origin`，再建当前议题的 worktree 与同名分支（命名 `<type>-<issue>-<slug>`，type 与 conventional commit 对齐；无议题号时用 0）：
+
+   ```bash
+   git worktree add ../<name> -b <name> origin/main
+   ```
+
+   在 DSH 里对应 `enter_worktree`，建在主检出的 `.agents/worktrees/<name>` 下，效果相同。
+2. 引导只做一次：worktree 内 `npm ci`。Rust 共享主检出的编译产物（实测 `src-tauri/target` 约 5.9G、主检出 `node_modules` 约 718M，逐 worktree 重编译的代价太高）：
+
+   ```bash
+   CARGO_TARGET_DIR=<main-checkout>/src-tauri/target npm run test:rust
+   ```
+
+   `<main-checkout>` 以 `git worktree list` 第一条为准。cargo 会对 target 目录加锁，构建必须顺序进行；主检出与 worktree 不要同时编译。
+3. 改动、测试、构建全部在 worktree 内完成；真机走查也在此时做，证据（测试名、命令、截图）留待填进 PR。
+4. 推分支开 PR：标题是 conventional commit（squash 合并后即成为 `main` 的提交信息），正文按 `.github/PULL_REQUEST_TEMPLATE.md` 填验证证据，关联议题时带 `Closes #<issue>`。到这里 agent 停手：合并权和验收权在维护者。
+5. 维护者在打包版上验收；有反馈就在同一分支追加提交再请验收，不要为反馈另开分支。验收通过后维护者合并；合并自动关闭议题并可删远端分支，agent 随后删除本地 worktree 与分支、回主检出 `git pull` 快进。
+
+## 服务端门禁
+
+仓库规则集 `main-pull-request-gate`（创建时 id 29661575，状态 active）守住 `main`：
+
+- 必须走 pull request（不要求审批人数，单人自提自合）；
+- 必须过三个必需状态检查 `web`、`rust`、`commitlint`，且策略 strict（分支须先更新到最新 `main` 才能合并）——检查名就是 CI 的 job 名，改 job 名必须同步改规则集，否则合并被挡；
+- 禁止强推（non-fast-forward）；
+- 仓库管理员（RepositoryRole 5）保留 bypass，只作 CI 损坏时的逃生口，正常流程不用。
+
+直推、甚至 agent 或维护者本人手滑直推，都会在服务端被拒；例外只有一种：维护者在会话里明确指示这次直推 `main`，且应当在相应 Issue 或 PR 里留痕。按变更类型开例外口子（文档、琐碎修改）被否决过：口子只会越扩越大。
+
+## 规矩本身如何被守住
+
+三层，缺一不可：`AGENTS.md` 的 Workflow 短节是常驻硬规矩（`scripts/workflow-rules.test.mjs` 守护其中建 worktree、禁直推、止步 PR 三条承重句和本笔记的存在，删规矩先红）；本笔记存机理与参数，改流程时先改这里；规则集是服务端拦截，不依赖任何一方自觉。
+
+## 成本与取舍记录
+
+- 不采用按会话共用 worktree：多任务串扰正是直推模式的教训。
+- 不给 `node_modules` 做 junction 链回主检出：误在 worktree 里跑 `npm ci` 会污染共享目录，省下的分钟不值得。
+- 共享 `CARGO_TARGET_DIR` 只共享编译缓存，不共享源码与产物语义；两边 `Cargo.lock` 一致时增量命中天然成立。
+- 环境里偶尔会生成被 `.gitignore` 忽略的 pnpm 残留锁文件触发锁文件守护测试，删除即可，不属于任何任务的改动。
