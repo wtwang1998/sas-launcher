@@ -16,8 +16,9 @@ The draft body is a committed file: `docs/release-notes/v<version>.md`. The
 4. Build the collapsed commit list with
    `git log --reverse --format=%h%x09%s v<previous>..HEAD`, then prefix every
    line with `` - `<hash>` ``; the count is the number of lines.
-5. Keep the release as a draft, and a pre-release while the version is still
-   below 1.0, until the real-machine check passes.
+5. Keep the release as a draft until the real-machine check passes, then
+   publish it as a regular release. `releases/latest` ignores pre-releases, so
+   a pre-release would never reach the in-app updater.
 6. Open the published page in a real browser and click both switchers: the top
    `English` and the bottom `简体中文`. Each must land on its own heading, and
    the address bar must read `#english` / `#zh` — a `#user-content-` fragment
