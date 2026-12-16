@@ -1,0 +1,32 @@
+name: Issue template check
+
+# An issue created through the API or the CLI never passes through the web
+# form, so the template can only be checked after creation: a body missing
+# template sections gets one reminder comment, and editing the body into
+# compliance removes it. There is no author exemption on purpose, because
+# the maintainer's own agent-created issues are the ones this guards.
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-template-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Same action majors as CI: v7 lines declare the node24 runtime
+      # themselves instead of the deprecated node20 one.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/check-issue-body.mjs --event-file "$GITHUB_EVENT_PATH"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

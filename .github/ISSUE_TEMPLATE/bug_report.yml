@@ -53,6 +53,13 @@ body:
       description: For example Windows 11 24H2 x64.
     validations:
       required: true
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Anything the sections above have no home for, such as code evidence or a suggested fix.
+    validations:
+      required: false
   - type: checkboxes
     id: preflight
     attributes:
