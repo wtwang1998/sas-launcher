@@ -99,3 +99,37 @@ it('scrolling_dismisses_it_so_it_never_floats_away_from_its_field', async () => 
   })
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 })
+
+it('escape_closes_a_focus_opened_bubble_without_moving_focus', async () => {
+  const user = userEvent.setup()
+  render(<Tooltip label="帮助" title="标题" text="正文" />)
+  const button = screen.getByRole('button', { name: '帮助' })
+
+  await user.tab()
+  expect(await screen.findByRole('tooltip')).toBeInTheDocument()
+
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  expect(button).toHaveFocus()
+
+  // Moving focus away and back is what reopens it.
+  await user.tab()
+  await user.tab()
+  expect(await screen.findByRole('tooltip')).toBeInTheDocument()
+})
+
+it('escape_closes_a_hover_opened_bubble_until_the_pointer_returns', async () => {
+  const user = userEvent.setup()
+  render(<Tooltip label="帮助" title="标题" text="正文" />)
+  const button = screen.getByRole('button', { name: '帮助' })
+
+  await user.hover(button)
+  expect(await screen.findByRole('tooltip')).toBeInTheDocument()
+
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+  await user.unhover(button)
+  await user.hover(button)
+  expect(await screen.findByRole('tooltip')).toBeInTheDocument()
+})

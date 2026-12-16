@@ -72,11 +72,21 @@ export function Tooltip(props: TooltipProps) {
   useEffect(() => {
     if (!open) return
     const close = () => setOpen(false)
+    // Capture phase, like scroll: Escape dismisses only the topmost layer
+    // instead of also triggering whatever sits below the bubble.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }
     window.addEventListener('scroll', close, true)
     window.addEventListener('resize', close)
+    window.addEventListener('keydown', onKeyDown, true)
     return () => {
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('resize', close)
+      window.removeEventListener('keydown', onKeyDown, true)
     }
   }, [open])
 
