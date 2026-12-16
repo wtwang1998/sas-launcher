@@ -350,6 +350,91 @@
           ]
         }
       }
+    },
+    {
+      "version": "0.11.0",
+      "notes": {
+        "zh-Hans": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "滚动长页面时侧栏不再被一起顶动，切换页面后主内容回到顶部。",
+            "错误提示恢复危险样式与警示图标，不再显示成成功回执。",
+            "把项目拖到列表上下边缘时会自动滚动，插入线跟随滚动后的位置。",
+            "提示气泡可用 Esc 关闭，且不会连带触发下层的 Esc 行为。"
+          ]
+        },
+        "en": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "The sidebar no longer moves while a long page scrolls, and switching pages returns the main content to the top.",
+            "Error toasts again use the danger style and warning icon instead of looking like success receipts.",
+            "Dragging a project to the top or bottom edge of the list now scrolls it automatically, with the insertion line following the scrolled position.",
+            "A tooltip can be dismissed with Escape without also triggering Escape on the layer below."
+          ]
+        },
+        "zh-Hant": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "捲動長頁面時側欄不再被一起頂動，切換頁面後主要內容回到頂端。",
+            "錯誤提示恢復危險樣式與警示圖示，不再顯示成成功回執。",
+            "將項目拖到清單上下邊緣時會自動捲動，插入線跟隨捲動後的位置。",
+            "提示氣泡可用 Esc 關閉，且不會連帶觸發下層的 Esc 行為。"
+          ]
+        },
+        "ja": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "長いページをスクロールしてもサイドバーが一緒にずれなくなり、ページを切り替えるとメインの内容が先頭に戻ります。",
+            "エラートーストが成功通知に見えず、危険用の配色と警告アイコンで表示されるようになりました。",
+            "プロジェクトを一覧の上端または下端へドラッグすると自動でスクロールし、挿入線はスクロール後の位置に追従します。",
+            "ツールチップは Esc で閉じられ、下の層の Esc 操作を同時に起こしません。"
+          ]
+        },
+        "ko": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "긴 페이지를 스크롤해도 사이드바가 함께 밀리지 않으며, 페이지를 전환하면 기본 내용이 맨 위로 돌아갑니다.",
+            "오류 토스트가 성공 알림처럼 보이지 않고 위험 스타일과 경고 아이콘으로 표시됩니다.",
+            "프로젝트를 목록의 위쪽이나 아래쪽 가장자리로 끌면 자동으로 스크롤되며, 삽입선이 스크롤된 위치를 따라갑니다.",
+            "도움말 풍선은 Esc로 닫을 수 있으며, 아래 계층의 Esc 동작을 함께 실행하지 않습니다."
+          ]
+        },
+        "de": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "Die Seitenleiste verschiebt sich beim Scrollen langer Seiten nicht mehr; beim Seitenwechsel steht der Hauptinhalt wieder oben.",
+            "Fehler-Toasts verwenden wieder Warnfarben und Warnsymbol, statt wie ein Erfolgsbeleg auszusehen.",
+            "Wird ein Projekt an den oberen oder unteren Listenrand gezogen, scrollt die Liste automatisch; die Einfügemarke folgt der gescrollten Position.",
+            "Ein Tooltip lässt sich mit Escape schließen, ohne die Escape-Aktion der darunterliegenden Ebene auszulösen."
+          ]
+        },
+        "es": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "La barra lateral ya no se desplaza al desplazar una página larga, y al cambiar de página el contenido principal vuelve arriba.",
+            "Los avisos de error vuelven a usar el estilo de peligro y el icono de advertencia en lugar de parecer recibos de éxito.",
+            "Arrastrar un proyecto al borde superior o inferior de la lista la desplaza automáticamente, y la línea de inserción sigue la posición desplazada.",
+            "El globo de ayuda se cierra con Escape sin activar también Escape en la capa inferior."
+          ]
+        },
+        "fr": {
+          "added": [],
+          "improved": [],
+          "fixed": [
+            "La barre latérale ne bouge plus lorsqu'on fait défiler une page longue, et changer de page ramène le contenu principal en haut.",
+            "Les notifications d'erreur retrouvent le style de danger et l'icône d'avertissement au lieu de ressembler à un reçu de réussite.",
+            "Glisser un projet vers le bord supérieur ou inférieur de la liste la fait défiler automatiquement, et la ligne d'insertion suit la position défilée.",
+            "Une info-bulle se ferme avec Escape sans déclencher aussi Escape dans la couche inférieure."
+          ]
+        }
+      }
     }
   ]
 }
