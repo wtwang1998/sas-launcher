@@ -39,4 +39,11 @@ describe('the agent workflow section', () => {
     expect(workflow).toContain('docs/design/2026-12-16-agent-workflow.md')
     expect(existsSync('docs/design/2026-12-16-agent-workflow.md')).toBe(true)
   })
+
+  it('requires the exact squash-merge message to pass commitlint before merging', () => {
+    expect(workflow).toMatch(/squash-merge/i)
+    expect(workflow).toContain('100 columns')
+    expect(workflow).toContain('commitlint')
+    expect(workflow).toContain('gh pr merge --body')
+  })
 })
