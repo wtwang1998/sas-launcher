@@ -6,6 +6,7 @@ dist/
 target/
 *.log
 .agents/
+.cargo/
 /src-tauri/gen/schemas/
 
 # Python
