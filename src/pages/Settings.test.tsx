@@ -540,6 +540,10 @@ it('a_chord_another_program_owns_becomes_a_toast_and_is_not_saved', async () => 
   })
 
   expect(await screen.findByText(/已被其他程序占用/)).toBeInTheDocument()
+  // A refusal is an error, not a receipt: danger class and alert icon.
+  const toast = screen.getByText(/已被其他程序占用/).closest('.toast')
+  expect(toast?.classList.contains('error')).toBe(true)
+  expect(toast?.querySelector('svg')?.getAttribute('class')).toContain('lucide-circle-alert')
   // The row keeps the chord it had: a refused chord is not saved.
   expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
   expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toHaveLength(1)

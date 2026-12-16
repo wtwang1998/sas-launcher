@@ -980,6 +980,10 @@ it('reports a launch in a toast, not in the page banner', async () => {
   const status = await screen.findByRole('status')
   expect(status).toHaveTextContent('已启动「项目 A」。')
   expect(status.classList.contains('toasts')).toBe(true)
+  // A receipt keeps the unmarked toast with its check icon.
+  const toast = status.querySelector('.toast')
+  expect(toast?.getAttribute('class')).toBe('toast')
+  expect(toast?.querySelector('svg')?.getAttribute('class')).toContain('lucide-check')
   expect(document.querySelector('.page-notice')).toBeNull()
 })
 

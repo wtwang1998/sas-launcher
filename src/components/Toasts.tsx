@@ -1,10 +1,20 @@
-import { Check, Info } from 'lucide-react'
+import { Check, CircleAlert, Info, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { useI18n } from '../i18n/provider'
 import { MOTION } from '../lib/motion'
 import { usePresenceRows } from '../lib/presence'
-import { nextExpiry, type Toast } from '../lib/toast'
+import { nextExpiry, type Toast, type ToastTone } from '../lib/toast'
 import { PresenceRow } from './PresenceRow'
+
+/**
+ * contract: One presentation per tone, keyed by the tone itself, so a new
+ * tone cannot silently fall through to the receipt styling.
+ */
+const TONE_PRESENTATION: Record<ToastTone, { className: string; Icon: LucideIcon }> = {
+  receipt: { className: 'toast', Icon: Check },
+  info: { className: 'toast info', Icon: Info },
+  error: { className: 'toast error', Icon: CircleAlert },
+}
 
 /**
  * contract: The receipt for an action whose own control already shows the result. It
@@ -38,23 +48,22 @@ export function Toasts({
 
   return (
     <div className="toasts" role="status">
-      {rows.map(({ item: toast, state }) => (
-        <PresenceRow key={toast.id} state={state}>
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: pausing the countdown is not an action the toast offers */}
-          <div
-            className={toast.tone === 'info' ? 'toast info' : 'toast'}
-            onMouseEnter={() => onPause(toast.id)}
-            onMouseLeave={() => onResume(toast.id)}
-          >
-            {toast.tone === 'info' ? (
-              <Info size={16} className="toast-icon" aria-hidden="true" />
-            ) : (
-              <Check size={16} className="toast-icon" aria-hidden="true" />
-            )}
-            <span>{t(toast.key, toast.values)}</span>
-          </div>
-        </PresenceRow>
-      ))}
+      {rows.map(({ item: toast, state }) => {
+        const { className, Icon } = TONE_PRESENTATION[toast.tone]
+        return (
+          <PresenceRow key={toast.id} state={state}>
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: pausing the countdown is not an action the toast offers */}
+            <div
+              className={className}
+              onMouseEnter={() => onPause(toast.id)}
+              onMouseLeave={() => onResume(toast.id)}
+            >
+              <Icon size={16} className="toast-icon" aria-hidden="true" />
+              <span>{t(toast.key, toast.values)}</span>
+            </div>
+          </PresenceRow>
+        )
+      })}
     </div>
   )
 }

@@ -269,7 +269,10 @@ it('an_update_that_did_not_finish_is_reported_once_on_the_next_start', async () 
 
   const message = await screen.findByText('上次更新（v0.4.0）没有完成，可在「关于」页直接重试。')
   // A one-off heads-up, not a banner that holds the top of the page.
-  expect(message.closest('.toast')).not.toBeNull()
+  const toast = message.closest('.toast')
+  expect(toast).not.toBeNull()
+  expect(toast?.classList.contains('info')).toBe(true)
+  expect(toast?.querySelector('svg')?.getAttribute('class')).toContain('lucide-info')
   expect(backend.calls.map((call) => call.cmd)).toContain('acknowledge_pending_update')
 })
 
