@@ -68,9 +68,17 @@ Already locked by tests, so not repeated here: the thin-shell cfg is exactly 3 l
 
 ## CI
 
-- Three jobs, names referenced by branch protection, so renaming one disables it: `web` (biome / knip / tsc / vitest / vite build), `rust` (cargo fmt / clippy / cargo test / doc links / `Cargo.lock` matches the manifest), `commitlint` (PR title + commit range).
+- Three jobs, required by the `main` ruleset (see Workflow), so renaming one blocks merging until the ruleset is updated: `web` (biome / knip / tsc / vitest / vite build), `rust` (cargo fmt / clippy / cargo test / doc links / `Cargo.lock` matches the manifest), `commitlint` (PR title + commit range).
 - Reproduce web: `npm run format:check:web && npm run lint && npm run typecheck && npm run test && npm run build`; rust: `npm run format:check:rust && npm run lint:rust && npm run test:rust && cargo doc --no-deps --manifest-path src-tauri/Cargo.toml`.
 - No `[skip ci]`, no merging past a failing check, and never rename a job or delete a step to go green. Release: push a `v<version>` tag matching `package.json`, `Cargo.toml` and `tauri.conf.json`, or `Release` fails; artifacts are unsigned installers in a draft release, published by hand after review.
+
+## Workflow
+
+- One issue or task runs in its own worktree and branch named `<type>-<issue>-<slug>` (for example `fix-6-edge-scroll`), created from `origin/main` after a fetch with `git worktree add ../<name> -b <name> origin/main`. Every change, test and build happens inside it: run `npm ci` once per worktree, and prefix cargo commands with `CARGO_TARGET_DIR=<main-checkout>/src-tauri/target` so builds reuse the main checkout's artifacts (run them sequentially; cargo locks the target directory).
+- Never push to `main` directly. Push the branch instead, open a pull request whose title is a conventional commit, fill the PR template with the verification evidence and `Closes #<issue>` when an issue is in scope, then stop at the pull request: real-machine acceptance and merging are the maintainer's. Answer review feedback with further commits on the same branch.
+- The only exception is an explicit instruction from the maintainer in the session to push `main` itself.
+- After the maintainer merges, remove the worktree and its branch, then fast-forward the main checkout (`git pull`).
+- Why this flow, the bootstrap details and the ruleset setup: `docs/design/2026-12-16-agent-workflow.md`.
 
 ## Known gaps (current state, not an example)
 
