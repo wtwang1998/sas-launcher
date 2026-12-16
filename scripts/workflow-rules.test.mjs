@@ -20,7 +20,13 @@ describe('the agent workflow section', () => {
   it('routes changes through a worktree from origin/main', () => {
     expect(workflow).toContain('git worktree add')
     expect(workflow).toContain('origin/main')
-    expect(workflow).toContain('CARGO_TARGET_DIR')
+    expect(workflow).toContain('.cargo/config.toml')
+    expect(workflow).toContain('target-dir')
+  })
+
+  it('keeps the local cargo config out of version control', () => {
+    const ignore = readFileSync('.gitignore', 'utf8')
+    expect(ignore).toMatch(/^\.cargo\/\s*$/m)
   })
 
   it('forbids direct pushes and stops at the pull request', () => {
