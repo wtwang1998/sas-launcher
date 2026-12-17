@@ -406,6 +406,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'sessions.diagnosticsEmptyHelp': '啟動專案後，工作階段的解析鏈與實際啟動參數會記錄在這裡。',
 
+  'sessions.groupEnded': '已結束',
+
   'sessions.clearRecords': '清除記錄',
 
   'sessions.clearRecordsTitle': '清除工作階段記錄？',
@@ -472,7 +474,17 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchHint': '↑↓ 選擇 · Enter 切換 · Esc 關閉',
 
-  'session.statusExited': '已結束',
+  'session.statusStarting': '啟動中',
+
+  'session.statusNormalExit': '正常結束',
+
+  'session.statusAbnormalExit': '異常結束',
+
+  'session.statusExitUnknown': '結束碼未知',
+
+  'session.statusExitUnknownHint': '啟動器在處理程序結束時未能讀取結束碼，例如中途重新啟動過。',
+
+  'session.statusLaunchFailed': '啟動失敗',
 
   'session.statusSetup': '設定工作階段',
 
@@ -480,9 +492,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.statusCleanupPending': '等待回收',
 
-  'session.stageWith': '階段：{stage}',
-
-  'session.launchFailedWith': '啟動失敗：{stage}',
+  'session.failedStepWith': '失敗步驟：{stage}',
 
   'session.stageExe': '啟動程式',
 

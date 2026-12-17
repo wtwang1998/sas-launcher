@@ -52,7 +52,7 @@ export function Diagnostics({
     {
       key: 'exited',
       titleId: exitedTitleId,
-      label: t('session.statusExited'),
+      label: t('sessions.groupEnded'),
       rows: withoutMoved(exitedRows, new Set(groups.running.map((session) => session.id))),
     },
   ]

@@ -430,6 +430,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'sessions.diagnosticsEmptyHelp':
     'Après le démarrage d’un projet, sa chaîne de résolution et les arguments de lancement réels sont consignés ici.',
 
+  'sessions.groupEnded': 'Terminées',
+
   'sessions.clearRecords': 'Effacer les enregistrements',
 
   'sessions.clearRecordsTitle': 'Effacer les enregistrements de session ?',
@@ -499,7 +501,18 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchHint': '↑↓ choisir · Entrée changer · Échap fermer',
 
-  'session.statusExited': 'Terminée',
+  'session.statusStarting': 'Démarrage',
+
+  'session.statusNormalExit': 'Arrêt normal',
+
+  'session.statusAbnormalExit': 'Arrêt anormal',
+
+  'session.statusExitUnknown': 'Code de sortie inconnu',
+
+  'session.statusExitUnknownHint':
+    'Le lanceur n’a pas pu lire le code de sortie à la fin du processus, par exemple après un redémarrage.',
+
+  'session.statusLaunchFailed': 'Échec du démarrage',
 
   'session.statusSetup': 'Session de réglages',
 
@@ -507,9 +520,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.statusCleanupPending': 'Nettoyage en attente',
 
-  'session.stageWith': 'Étape : {stage}',
-
-  'session.launchFailedWith': 'Échec du démarrage : {stage}',
+  'session.failedStepWith': 'Étape en échec : {stage}',
 
   'session.stageExe': 'lancement de l’exécutable',
 

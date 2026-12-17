@@ -419,6 +419,8 @@ export const messages = {
   'sessions.diagnosticsEmptyHelp':
     'After you start a project, its resolution chain and real launch arguments are recorded here.',
 
+  'sessions.groupEnded': 'Ended',
+
   'sessions.clearRecords': 'Clear records',
 
   'sessions.clearRecordsTitle': 'Clear session records?',
@@ -486,7 +488,18 @@ export const messages = {
 
   'session.quickSwitchHint': '↑↓ to choose · Enter to switch · Esc to close',
 
-  'session.statusExited': 'Exited',
+  'session.statusStarting': 'Starting',
+
+  'session.statusNormalExit': 'Exited normally',
+
+  'session.statusAbnormalExit': 'Exited abnormally',
+
+  'session.statusExitUnknown': 'Exit code unknown',
+
+  'session.statusExitUnknownHint':
+    'The launcher could not read the exit code when the process ended, for example after a restart.',
+
+  'session.statusLaunchFailed': 'Launch failed',
 
   'session.statusSetup': 'Settings session',
 
@@ -494,9 +507,7 @@ export const messages = {
 
   'session.statusCleanupPending': 'Cleanup pending',
 
-  'session.stageWith': 'Stage: {stage}',
-
-  'session.launchFailedWith': 'Launch failed: {stage}',
+  'session.failedStepWith': 'Failed step: {stage}',
 
   'session.stageExe': 'launch executable',
 

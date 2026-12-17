@@ -5,12 +5,12 @@ import type { Chain, SessionLog } from '../api'
 import { makeSession, makeView } from '../test/fixtures'
 import { renderApp } from '../test/harness'
 
-it('row_shows_stage_and_exit_code', async () => {
+it('row_shows_the_abnormal_exit_chip_and_its_exit_code', async () => {
   const user = userEvent.setup()
   renderApp(
     makeView({
       sessions: [
-        makeSession({ id: 's1', name: '项目 A', status: 'exited', exitCode: 5, stage: 'spawn' }),
+        makeSession({ id: 's1', name: '项目 A', status: 'exited', exitCode: 5, stage: 'started' }),
       ],
     }),
   )
@@ -19,12 +19,12 @@ it('row_shows_stage_and_exit_code', async () => {
   await user.click(within(navigation).getByRole('button', { name: '会话诊断' }))
 
   expect(await screen.findByText('项目 A')).toBeInTheDocument()
-  expect(screen.getByText('已退出')).toBeInTheDocument()
-  expect(screen.getByText('启动失败：创建进程')).toBeInTheDocument()
+  expect(screen.getByText('异常退出')).toBeInTheDocument()
   expect(screen.getByText('退出码 5')).toBeInTheDocument()
+  expect(screen.queryByText(/阶段|已启动|已退出/)).toBeNull()
 })
 
-it('an_exited_session_that_started_shows_only_its_status_and_exit_code', async () => {
+it('row_shows_a_normal_exit_without_exit_code_zero', async () => {
   const user = userEvent.setup()
   renderApp(
     makeView({
@@ -38,9 +38,32 @@ it('an_exited_session_that_started_shows_only_its_status_and_exit_code', async (
   await user.click(within(navigation).getByRole('button', { name: '会话诊断' }))
 
   expect(await screen.findByText('项目 A')).toBeInTheDocument()
-  expect(screen.getByText('已退出')).toBeInTheDocument()
-  expect(screen.getByText('退出码 0')).toBeInTheDocument()
-  expect(screen.queryByText(/已启动/)).toBeNull()
+  expect(screen.getByText('正常退出')).toBeInTheDocument()
+  expect(screen.queryByText(/退出码|阶段|已启动/)).toBeNull()
+})
+
+it('row_labels_an_unobserved_exit_code_as_unknown_with_a_hover_hint', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      sessions: [
+        makeSession({
+          id: 's1',
+          name: '项目 A',
+          status: 'exited',
+          stage: 'started',
+          exitCode: null,
+        }),
+      ],
+    }),
+  )
+
+  const navigation = await screen.findByRole('navigation', { name: '主导航' })
+  await user.click(within(navigation).getByRole('button', { name: '会话诊断' }))
+
+  const chip = await screen.findByText('退出码未知')
+  expect(chip).toHaveAttribute('title', '启动器在进程结束时未能读取退出码，例如中途重启过。')
+  expect(screen.queryByText(/未记录|阶段/)).toBeNull()
 })
 
 it('chain_lists_thin_factory_and_effective_options', async () => {
@@ -150,9 +173,11 @@ it('a_failed_launch_shows_its_stage_and_reason', async () => {
 
   const navigation = await screen.findByRole('navigation', { name: '主导航' })
   await user.click(within(navigation).getByRole('button', { name: '会话诊断' }))
-  expect(await screen.findByText('启动失败：读取配置')).toBeInTheDocument()
+  expect(await screen.findByText('启动失败')).toBeInTheDocument()
+  expect(screen.queryByText(/失败步骤/)).toBeNull()
 
   await user.click(screen.getByRole('button', { name: '展开 项目 A 的详情' }))
+  expect(screen.getByText('失败步骤：读取配置')).toBeInTheDocument()
   expect(screen.getByText(/启动配置文件不可用/)).toBeInTheDocument()
 })
 
@@ -381,7 +406,7 @@ it('the_page_splits_sessions_into_running_and_exited_with_counts', async () => {
   await openDiagnostics()
 
   expect(await screen.findByRole('heading', { name: '运行中 · 1' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '已退出 · 2' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: '已结束 · 2' })).toBeInTheDocument()
 })
 
 it('a_running_session_renders_above_a_newer_exited_one', async () => {
@@ -414,7 +439,7 @@ it('an_empty_group_has_no_heading_at_all', async () => {
   renderApp(makeView({ sessions: [makeSession({ id: 's1', name: '项目 A', status: 'exited' })] }))
   await openDiagnostics()
 
-  expect(await screen.findByRole('heading', { name: '已退出 · 1' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: '已结束 · 1' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: /^运行中/ })).not.toBeInTheDocument()
 })
 
