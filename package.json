@@ -14,6 +14,7 @@
     "prepare": "husky",
     "test": "vitest run",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "screenshots": "node scripts/screenshots/index.mjs",
     "i18n:coverage": "node scripts/i18n-coverage.mjs",
     "anonymise:add": "node scripts/anonymised.mjs --add",
     "typecheck": "tsc --noEmit",

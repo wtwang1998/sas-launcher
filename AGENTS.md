@@ -14,6 +14,7 @@ npm run check             # every gate (format, lint, clippy, types, both test s
 npm run test              # vitest, ~25s         npm run test:rust   # cargo test, ~1s incremental
 npm run version:check -- v0.2.0   # pre-release: tag matches all three version fields
 npm run i18n:coverage             # per-language coverage; `-- --update` accepts a drop
+npm run screenshots               # README images; Windows + SAS 9.4 + built debug exe; docs/design/screenshots.md
 ```
 
 - Rust and Node are pinned (`rust-toolchain.toml` 1.99.1 + clippy/rustfmt, `.nvmrc` 24.22.3, `engines`); bumping either is its own commit.
