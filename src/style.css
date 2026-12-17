@@ -1184,9 +1184,9 @@ details[open] .disclosure {
   gap: 7px;
 }
 .path-control input {
-  flex: 1 1 300px;
+  flex: 1 0 32em;
   min-width: 0;
-  max-width: 460px;
+  max-width: min(100%, 460px);
   font-family: "Cascadia Mono", Consolas, monospace;
   font-size: 12px;
 }
@@ -2445,6 +2445,7 @@ details[open] .disclosure {
      only the box may move. Without this the inherited 1.55 line height left the label 4
      above and 5 below its own pill. */
   line-height: 1;
+  white-space: nowrap;
   padding: 3px 6px;
   font-size: var(--fs-label);
   font-weight: 640;

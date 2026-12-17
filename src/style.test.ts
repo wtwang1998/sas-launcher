@@ -439,4 +439,20 @@ describe('the style contract', () => {
     expect(declared('font-size', '.quick-switch-hint')).toBe('var(--fs-label)')
     expect(declared('font-size', '.setting-state')).toBe('var(--fs-evidence)')
   })
+
+  it('the_session_status_never_wraps_its_own_label', () => {
+    // French and Spanish running states are two words; in the diagnostics row they wrapped
+    // inside the pill ("En / cours") once the action buttons took their share of the line.
+    expect(declarations('.session-status')).toContain('white-space: nowrap')
+  })
+
+  it('the_sas_path_field_keeps_room_for_the_full_path_before_buttons_wrap', () => {
+    // The shipped path needs 352 px at 12 px Cascadia Mono. A shrinkable 300 px basis let
+    // the button row squeeze it below that, clipping the end to "sas.e" in Korean and
+    // Spanish. The field holds its 32em basis and the buttons move to the next line instead.
+    const input = declarations('.path-control input')
+    expect(input).toContain('flex: 1 0 32em')
+    expect(input).toContain('max-width: min(100%, 460px)')
+    expect(declarations('.path-control')).toContain('flex-wrap: wrap')
+  })
 })
