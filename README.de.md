@@ -21,7 +21,7 @@ Mehrere SAS-9.4-Projekte gleichzeitig auf einem Rechner ausführen – jedes mit
 
 Ein Launcher für SAS 9.4 unter Windows. Jedes Projekt hat seine eigene Konfiguration, und jeder Start bekommt ein eigenes, beschreibbares `SASUSER`-Verzeichnis, das am Ende der Sitzung gelöscht wird. Mehrere Projekte laufen gleichzeitig und erzeugen ihre Tabellen, ohne die Einstellungen der anderen anzutasten.
 
-![Projektseite: drei Projekte mit ihren Konfigurations-Chips](docs/images/overview-projects.png)
+![Projektseite: drei Projekte mit ihren Konfigurations-Chips](docs/images/de/overview-projects.png)
 
 ## Warum
 
@@ -50,7 +50,7 @@ Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\
 
 **Eine Konfiguration pro Projekt.** Der mitgelieferten Standardkonfiguration folgen, eine der ausgelieferten NLS-Konfigurationen wählen (`zh`, `u8`, `en` … – je eine pro `nls\<code>\sasv9.cfg`, meist über 20), oder daraus eine Benutzerkonfiguration ableiten. Eine Benutzerkonfiguration ist eine dünne `sasv9.cfg` mit drei Zeilen (`-CONFIG` zeigt auf die ausgelieferte Datei, dazu Kodierung und Locale) und führt optional die vier gespeicherten SAS-Einstellungsdateien mit. Der Inhalt der ausgelieferten Datei wird nicht kopiert, ein SAS-Upgrade wird also automatisch übernommen statt einzeln nachgepflegt. Kodierung und Locale lassen sich im Formular ändern, oder man öffnet eine eigene SAS-Sitzung und speichert den Katalog beim Beenden zurück.
 
-![Konfigurationsseite: eine aus `es` abgeleitete Benutzerkonfiguration über den ausgelieferten Konfigurationen](docs/images/overview-configurations.png)
+![Konfigurationsseite: eine aus `es` abgeleitete Benutzerkonfiguration über den ausgelieferten Konfigurationen](docs/images/de/overview-configurations.png)
 
 **Eine Umgebung pro Fenster.** Jeder Start erhält ein eigenes, beschreibbares `-SASUSER`-Verzeichnis. Projekte nehmen standardmäßig Oberflächen- und Umgebungseinstellungen mit (Fensterlayout, Funktionstasten, Menüs, Explorer-Optionen, Bibliothekszuordnungen) und holen Änderungen beim Beenden zurück, unabhängig vom Exit-Code; ODS-Templates bleiben opt-in. Häufig genutzte Projekte lassen sich gesammelt starten, bereits laufende werden übersprungen.
 
@@ -58,7 +58,7 @@ Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\
 
 **Diagnose.** Jeder Datensatz behält die Auflösungskette (dünne cfg → ausgelieferte cfg → wirksame Kodierung, Locale und `SASUSER`), die echten Startargumente, die fehlgeschlagene Phase und den Exit-Code. Das SAS-Log wird über `-ALTLOG` als Kopie mitgeschrieben, das Log-Fenster bleibt also nutzbar, und aufbewahrt werden die letzten 20 Einträge.
 
-![Sitzungsdiagnose: laufende Sitzungen zuerst, dann die beendeten mit der erreichten Phase](docs/images/overview-diagnostics.png)
+![Sitzungsdiagnose: laufende Sitzungen zuerst, dann die beendeten mit der erreichten Phase](docs/images/de/overview-diagnostics.png)
 
 ## Einstellungen
 
@@ -74,7 +74,7 @@ Die Einstellungen wirken sofort, es gibt keinen Speichern-Knopf.
 | **Beim Start in den Infobereich minimieren** | nur der Autostart bei der Anmeldung startet still; die Zeile erscheint erst mit „Beim Anmelden automatisch starten“, ihr Wert bleibt beim Ausschalten des Autostarts erhalten und wirkt beim Wiedereinschalten wieder. |
 | **Beim Schließen in den Infobereich minimieren** | standardmäßig an: Schließen blendet nur aus, das Symbol im Infobereich bietet „Fenster anzeigen“ und „Beenden“. Ausgeschaltet beendet Schließen die Anwendung, laufen noch SAS-Sitzungen, wird vorher nachgefragt; ein erneuter Start holt das ausgeblendete Fenster zurück. |
 
-![Einstellungsseite: Thema, Farbschema und Sprache über dem SAS-Pfad und den Fenster-Schaltern](docs/images/overview-settings.png)
+![Einstellungsseite: Thema, Farbschema und Sprache über dem SAS-Pfad und den Fenster-Schaltern](docs/images/de/overview-settings.png)
 
 ## Bekannte Einschränkungen
 

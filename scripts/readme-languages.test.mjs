@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   checkReadmes,
+  checkScreenshots,
   checkShape,
   fences,
   headingCounts,
@@ -10,6 +11,7 @@ import {
   parseLogo,
   parseSwitcher,
   relativeLinks,
+  SCREENSHOTS,
   sectionBlocks,
   topBlock,
 } from './readme-languages.mjs'
@@ -259,6 +261,44 @@ describe('sectionBlocks', () => {
   })
 })
 
+describe('checkScreenshots', () => {
+  const screenshot = (page, tag) => `docs/images/${tag}/overview-${page}.png`
+  const shots = (tag) =>
+    `## Shots\n\n${SCREENSHOTS.map((page) => `![${page}](${screenshot(page, tag)})`).join('\n\n')}\n`
+  const complete = () =>
+    Object.fromEntries(LANGUAGES.map((language) => [language.file, shots(language.tag)]))
+  const onDisk = (missing) => (path) => path !== missing
+
+  it('accepts each readme showing its own language and files that exist', () => {
+    expect(checkScreenshots(complete(), () => true)).toEqual([])
+  })
+
+  it('reports a readme that shows another language screenshots', () => {
+    const files = complete()
+    files['README.fr.md'] = shots('de')
+    expect(checkScreenshots(files, () => true).join('\n')).toContain(
+      'README.fr.md shows docs/images/de/overview-projects.png',
+    )
+  })
+
+  it('reports an incomplete screenshot set', () => {
+    const files = complete()
+    files['README.zh-Hant.md'] = shots('zh-Hant').replace(
+      '\n\n![settings](docs/images/zh-Hant/overview-settings.png)',
+      '',
+    )
+    expect(checkScreenshots(files, () => true).join('\n')).toContain(
+      'README.zh-Hant.md shows docs/images/zh-Hant/overview-projects.png',
+    )
+  })
+
+  it('reports a screenshot file that is missing from disk', () => {
+    expect(checkScreenshots(complete(), onDisk(screenshot('settings', 'ja'))).join('\n')).toContain(
+      'docs/images/ja/overview-settings.png is missing',
+    )
+  })
+})
+
 describe('checkShape', () => {
   const section = (body) => `## One\n\n${body}\n`
   const files = (body) => ({
@@ -286,6 +326,16 @@ describe('checkShape', () => {
     const broken = files('prose\n')
     broken['README.md'] = section('prose\n\n![shot](docs/images/a.png)\n')
     expect(checkShape(broken).join('\n')).toContain('README.ja.md section 1 shows no image')
+  })
+
+  it('accepts localized screenshots under each language folder', () => {
+    const localized = Object.fromEntries(
+      LANGUAGES.map((language) => [
+        language.file,
+        section(`prose\n\n![shot](docs/images/${language.tag}/a.png)\n`),
+      ]),
+    )
+    expect(checkShape(localized)).toEqual([])
   })
 
   it('reports an extra section', () => {
@@ -316,5 +366,9 @@ describe('the readmes in this repository', () => {
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it('shows screenshots in its own interface language', () => {
+    expect(checkScreenshots(files)).toEqual([])
   })
 })

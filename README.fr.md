@@ -21,7 +21,7 @@ Exécuter plusieurs projets SAS 9.4 en parallèle sur une même machine, chacun 
 
 Un lanceur de SAS 9.4 pour Windows. Chaque projet garde sa propre configuration, et chaque lancement reçoit un répertoire `SASUSER` privé et inscriptible, supprimé à la fin de la session. Plusieurs projets tournent en même temps et produisent chacun leurs tableaux sans toucher aux réglages des autres.
 
-![Page Projets : trois projets et leurs pastilles de configuration](docs/images/overview-projects.png)
+![Page Projets : trois projets et leurs pastilles de configuration](docs/images/fr/overview-projects.png)
 
 ## Pourquoi
 
@@ -49,7 +49,7 @@ Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\c
 
 **Une configuration par projet.** Suivre la configuration par défaut de l’installation, choisir l’une des configurations NLS d’usine (`zh`, `u8`, `en`…, une par `nls\<code>\sasv9.cfg`, souvent plus de vingt), ou en dériver une configuration utilisateur. Une configuration utilisateur est une fine coquille `sasv9.cfg` de trois lignes (`-CONFIG` pointe vers le fichier d’usine, plus l’encodage et la locale) qui peut emporter les quatre fichiers de réglages SAS qu’elle a enregistrés. Le contenu du fichier d’usine n’est pas recopié : une montée de version de SAS est donc héritée automatiquement, sans retouche fichier par fichier. L’encodage et la locale se modifient dans le formulaire, ou en ouvrant une session SAS dédiée dont le catalogue est sauvegardé à la sortie.
 
-![Page Configurations : une configuration utilisateur dérivée de `es`, au-dessus des configurations d’usine](docs/images/overview-configurations.png)
+![Page Configurations : une configuration utilisateur dérivée de `es`, au-dessus des configurations d’usine](docs/images/fr/overview-configurations.png)
 
 **Un environnement par fenêtre.** Chaque lancement dispose d’un dossier `-SASUSER` distinct et inscriptible. Par défaut, un projet emporte les réglages d’interface et d’environnement (disposition des fenêtres, touches de fonction, menus, options de l’Explorateur, affectations de bibliothèques) et récupère les modifications à la fermeture, quel que soit le code de sortie ; les modèles ODS restent à cocher à la main. Les projets habituels se lancent d’un coup, ceux déjà en cours sont ignorés.
 
@@ -57,7 +57,7 @@ Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\c
 
 **Diagnostics.** Chaque entrée conserve la chaîne de résolution (coquille cfg → cfg d’usine → encodage, locale et `SASUSER` réellement appliqués), les arguments de lancement réels, l’étape en échec et le code de sortie. Le journal SAS est capté via `-ALTLOG` sous forme de copie, la fenêtre Log reste donc utilisable, et seules les 20 dernières entrées sont conservées.
 
-![Page Diagnostics de session : les sessions en cours d’abord, puis les terminées avec l’étape atteinte](docs/images/overview-diagnostics.png)
+![Page Diagnostics de session : les sessions en cours d’abord, puis les terminées avec l’étape atteinte](docs/images/fr/overview-diagnostics.png)
 
 ## Paramètres
 
@@ -73,7 +73,7 @@ Les réglages s’appliquent immédiatement, sans bouton d’enregistrement.
 | **Réduire dans la zone de notification au démarrage** | seul le lancement automatique à l’ouverture de session démarre en silence ; la ligne n’apparaît qu’une fois « Lancer automatiquement à l’ouverture de session » activé, sa valeur est conservée quand on le désactive et revient au réactivé. |
 | **Réduire dans la zone de notification à la fermeture** | activé par défaut : fermer la fenêtre la masque simplement, l’icône propose « Afficher la fenêtre » et « Quitter ». Désactivé, fermer quitte l’application, après confirmation s’il reste des sessions SAS ; relancer le programme ramène la fenêtre masquée. |
 
-![Page Paramètres : thème, palette et langue au-dessus du chemin SAS et des interrupteurs de fenêtre](docs/images/overview-settings.png)
+![Page Paramètres : thème, palette et langue au-dessus du chemin SAS et des interrupteurs de fenêtre](docs/images/fr/overview-settings.png)
 
 ## Limites connues
 

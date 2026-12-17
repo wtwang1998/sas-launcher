@@ -21,7 +21,7 @@ Run several SAS 9.4 projects side by side, each with its own session environment
 
 A Windows launcher for SAS 9.4. Each project keeps its own configuration, and every launch gets a private, writable `SASUSER` directory that is deleted when the session ends. Run several projects at the same time and they still produce tables without touching each other's settings.
 
-![The projects page: three projects, the first one running, each with its configuration chips](docs/images/overview-projects.png)
+![The projects page: three projects, the first one running, each with its configuration chips](docs/images/en/overview-projects.png)
 
 ## Why
 
@@ -50,7 +50,7 @@ Projects, configurations and diagnostics live in `%LOCALAPPDATA%\com.saslauncher
 
 **A configuration per project.** Follow the installation default, pick one of the factory NLS configurations (`zh`, `u8`, `en`, … — one per `nls\<code>\sasv9.cfg`, typically 20 or more), or derive a user configuration from either. A user configuration is a three-line thin `sasv9.cfg` (`-CONFIG` pointing at the factory file, an encoding, a locale) with the four SAS settings files it saved, optionally. No factory text is copied, so a SAS upgrade is inherited rather than repaired. The encoding and locale can be changed from a form, or from a dedicated SAS session whose catalogs are saved back.
 
-![The configurations page: a user configuration derived from `es`, above the factory tiles](docs/images/overview-configurations.png)
+![The configurations page: a user configuration derived from `es`, above the factory tiles](docs/images/en/overview-configurations.png)
 
 **A private environment per window.** Every launch gets its own writable `-SASUSER` directory. A project carries your interface and environment settings by default (window layout, function keys, menus, Explorer options, library assignments) and takes back whatever the session changed when it exits, whatever the exit code; ODS templates stay opt-in. The projects you use daily can be started in one go, and projects that are already running are skipped.
 
@@ -58,7 +58,7 @@ Projects, configurations and diagnostics live in `%LOCALAPPDATA%\com.saslauncher
 
 **Diagnostics.** Each record keeps the resolution chain (thin cfg → factory cfg → effective encoding, locale and `SASUSER`), the exact argv, the stage that failed and the exit code. The SAS log is captured with `-ALTLOG` as a copy, so the Log window behaves as usual, and the latest 20 records are kept.
 
-![The diagnostics page: running sessions first, then the exited ones with the stage they reached](docs/images/overview-diagnostics.png)
+![The diagnostics page: running sessions first, then the exited ones with the stage they reached](docs/images/en/overview-diagnostics.png)
 
 ## Settings
 
@@ -74,7 +74,7 @@ Settings apply immediately, without a save button.
 | **Start minimized in the tray** | Only the login launch starts hidden. The row appears once **Start at login** is on, and its value survives turning that switch off, so re-enabling restores the old behaviour. |
 | **Minimize to the tray on close** | On by default: closing hides the window, and the tray icon offers *show window* and *quit*. Turned off, closing quits, but asks first while SAS sessions still run; launching the app again reveals a hidden window. |
 
-![The settings page: theme, palette and language above the SAS path and the window switches](docs/images/overview-settings.png)
+![The settings page: theme, palette and language above the SAS path and the window switches](docs/images/en/overview-settings.png)
 
 ## Known limitations
 

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+
 const LANGUAGES = [
   { tag: 'en', file: 'README.md', label: 'English' },
   { tag: 'zh-Hans', file: 'README.zh-CN.md', label: '简体中文' },
@@ -10,6 +12,8 @@ const LANGUAGES = [
 ]
 
 const newlines = /\r\n/g
+
+const SCREENSHOTS = ['projects', 'configurations', 'diagnostics', 'settings']
 
 const LOGO = {
   light: 'docs/design/logo/svg/sas-launcher-horizontal.svg',
@@ -270,10 +274,11 @@ function checkShape(files) {
           `${file} section ${index + 1} is ${section.blocks || '(empty)'}, README.md is ${expected.blocks || '(empty)'}`,
         )
       }
-      if (section.images.join(',') !== expected.images.join(',')) {
-        problems.push(
-          `${file} section ${index + 1} shows ${section.images.join(',') || 'no image'}, README.md shows ${expected.images.join(',') || 'no image'}`,
-        )
+      if (section.images.length !== expected.images.length) {
+        const shown = section.images.length === 0 ? 'no image' : `${section.images.length} images`
+        const wanted =
+          expected.images.length === 0 ? 'no image' : `${expected.images.length} images`
+        problems.push(`${file} section ${index + 1} shows ${shown}, README.md shows ${wanted}`)
       }
     })
   }
@@ -281,8 +286,33 @@ function checkShape(files) {
   return problems
 }
 
+/**
+ * Every readme shows the four reference screenshots in its own interface
+ * language. The shared set used to show Simplified Chinese everywhere, so a
+ * translation could ship screenshots that spoke a different language.
+ */
+function checkScreenshots(files, exists = existsSync) {
+  const problems = []
+  for (const { tag, file } of LANGUAGES) {
+    const markdown = files[file]
+    if (markdown === undefined) continue
+    const expected = SCREENSHOTS.map((page) => `docs/images/${tag}/overview-${page}.png`)
+    const shown = sectionBlocks(markdown).flatMap((section) => section.images)
+    if (shown.join(',') !== expected.join(',')) {
+      problems.push(
+        `${file} shows ${shown.join(', ') || 'no screenshots'}, not ${expected.join(', ')}`,
+      )
+    }
+    for (const path of expected) {
+      if (!exists(path)) problems.push(`${path} is missing`)
+    }
+  }
+  return problems
+}
+
 export {
   checkReadmes,
+  checkScreenshots,
   checkShape,
   fences,
   headingCounts,
@@ -291,6 +321,7 @@ export {
   parseLogo,
   parseSwitcher,
   relativeLinks,
+  SCREENSHOTS,
   sectionBlocks,
   topBlock,
 }

@@ -21,7 +21,7 @@ Ejecutar varios proyectos SAS 9.4 en paralelo en la misma máquina, cada uno con
 
 Un lanzador de SAS 9.4 para Windows. Cada proyecto conserva su propia configuración, y cada ejecución recibe un directorio `SASUSER` privado y con permiso de escritura que se elimina al terminar la sesión. Varios proyectos se ejecutan a la vez y generan sus tablas sin tocar la configuración de los demás.
 
-![Página de proyectos: tres proyectos y sus etiquetas de configuración](docs/images/overview-projects.png)
+![Página de proyectos: tres proyectos y sus etiquetas de configuración](docs/images/es/overview-projects.png)
 
 ## Por qué
 
@@ -49,7 +49,7 @@ Los proyectos, las configuraciones y los diagnósticos se guardan en `%LOCALAPPD
 
 **Una configuración por proyecto.** Seguir la configuración predeterminada de la instalación, elegir una configuración NLS de fábrica (`zh`, `u8`, `en`…, una por cada `nls\<code>\sasv9.cfg`, normalmente más de veinte), o derivar de cualquiera de ellas una configuración de usuario. Una configuración de usuario es un `sasv9.cfg` fino de tres líneas (`-CONFIG` apunta al archivo de fábrica, más codificación y configuración regional) que puede llevar los cuatro archivos de ajustes de SAS que guardó. El contenido del archivo de fábrica no se copia, así que una actualización de SAS se hereda de forma automática en lugar de repasarse archivo por archivo. La codificación y la configuración regional se cambian en el formulario, o abriendo una sesión SAS dedicada cuyo catálogo se guarda al salir.
 
-![Página de configuraciones: una configuración de usuario derivada de `es`, sobre las de fábrica](docs/images/overview-configurations.png)
+![Página de configuraciones: una configuración de usuario derivada de `es`, sobre las de fábrica](docs/images/es/overview-configurations.png)
 
 **Un entorno por ventana.** Cada arranque tiene su propia carpeta `-SASUSER` independiente y escribible. De forma predeterminada el proyecto se lleva los ajustes de interfaz y de entorno (disposición de ventanas, teclas de función, menús, opciones del Explorador, asignaciones de bibliotecas) y recupera los cambios al salir, sea cual sea el código de salida; las plantillas ODS siguen marcándose a mano. Los proyectos habituales se lanzan de una vez y los que ya están en marcha se omiten.
 
@@ -57,7 +57,7 @@ Los proyectos, las configuraciones y los diagnósticos se guardan en `%LOCALAPPD
 
 **Diagnóstico.** Cada registro conserva la cadena de resolución (cfg fino → cfg de fábrica → codificación, configuración regional y `SASUSER` realmente aplicados), los argumentos de arranque reales, la fase que falló y el código de salida. El registro de SAS se captura con `-ALTLOG` como copia, la ventana Log sigue disponible y solo se conservan los últimos 20 registros.
 
-![Página de diagnóstico de sesión: primero las sesiones en marcha, después las terminadas con la fase alcanzada](docs/images/overview-diagnostics.png)
+![Página de diagnóstico de sesión: primero las sesiones en marcha, después las terminadas con la fase alcanzada](docs/images/es/overview-diagnostics.png)
 
 ## Ajustes
 
@@ -73,7 +73,7 @@ Los ajustes se aplican al instante, sin botón de guardar.
 | **Minimizar a la bandeja del sistema al iniciar** | solo el arranque automático de la sesión inicia en silencio; la fila aparece al activar «Iniciar automáticamente al iniciar sesión», su valor se conserva al desactivarlo y vuelve a aplicarse al reactivarlo. |
 | **Minimizar a la bandeja del sistema al cerrar** | activado de forma predeterminada: cerrar la ventana solo la oculta (el icono ofrece «Mostrar ventana» y «Salir»). Desactivado, cerrar sale de la aplicación, aunque pregunta antes si hay sesiones SAS en marcha; al volver a iniciar el programa, la ventana oculta regresa. |
 
-![Página de ajustes: tema, paleta e idioma sobre la ruta de SAS y los interruptores de ventana](docs/images/overview-settings.png)
+![Página de ajustes: tema, paleta e idioma sobre la ruta de SAS y los interruptores de ventana](docs/images/es/overview-settings.png)
 
 ## Limitaciones conocidas
 
