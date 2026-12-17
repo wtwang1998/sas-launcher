@@ -493,7 +493,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.stageWith': '단계: {stage}',
 
-  'session.failedStageWith': '{stage}에서 실패',
+  'session.launchFailedWith': '시작 실패: {stage}',
 
   'session.stageExe': '실행 파일 시작',
 

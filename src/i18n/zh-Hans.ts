@@ -481,7 +481,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.stageWith': '阶段：{stage}',
 
-  'session.failedStageWith': '失败阶段：{stage}',
+  'session.launchFailedWith': '启动失败：{stage}',
 
   'session.stageExe': '启动程序',
 

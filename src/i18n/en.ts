@@ -496,7 +496,7 @@ export const messages = {
 
   'session.stageWith': 'Stage: {stage}',
 
-  'session.failedStageWith': 'Failed at {stage}',
+  'session.launchFailedWith': 'Launch failed: {stage}',
 
   'session.stageExe': 'launch executable',
 

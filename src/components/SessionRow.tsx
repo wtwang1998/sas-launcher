@@ -172,9 +172,15 @@ export function SessionRow({
           <span className={`session-status ${session.status}`}>
             {t(statusKeys[session.status])}
           </span>
-          <span className="session-stage">
-            {failed ? t('session.failedStageWith', { stage }) : t('session.stageWith', { stage })}
-          </span>
+          {/* A started stage stays sticky after exit; beside the status chip it would
+              repeat the running state or contradict the exited one. */}
+          {session.stage !== 'started' && (
+            <span className="session-stage">
+              {failed
+                ? t('session.launchFailedWith', { stage })
+                : t('session.stageWith', { stage })}
+            </span>
+          )}
           {session.exitCode !== null && (
             <span className="session-exit">
               {t('session.exitCodeValue', { code: session.exitCode })}

@@ -508,7 +508,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.stageWith': 'Phase: {stage}',
 
-  'session.failedStageWith': 'Fehlgeschlagen bei {stage}',
+  'session.launchFailedWith': 'Start fehlgeschlagen: {stage}',
 
   'session.stageExe': 'Programmdatei starten',
 

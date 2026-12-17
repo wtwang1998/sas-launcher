@@ -20,8 +20,27 @@ it('row_shows_stage_and_exit_code', async () => {
 
   expect(await screen.findByText('项目 A')).toBeInTheDocument()
   expect(screen.getByText('已退出')).toBeInTheDocument()
-  expect(screen.getByText('失败阶段：创建进程')).toBeInTheDocument()
+  expect(screen.getByText('启动失败：创建进程')).toBeInTheDocument()
   expect(screen.getByText('退出码 5')).toBeInTheDocument()
+})
+
+it('an_exited_session_that_started_shows_only_its_status_and_exit_code', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      sessions: [
+        makeSession({ id: 's1', name: '项目 A', status: 'exited', stage: 'started', exitCode: 0 }),
+      ],
+    }),
+  )
+
+  const navigation = await screen.findByRole('navigation', { name: '主导航' })
+  await user.click(within(navigation).getByRole('button', { name: '会话诊断' }))
+
+  expect(await screen.findByText('项目 A')).toBeInTheDocument()
+  expect(screen.getByText('已退出')).toBeInTheDocument()
+  expect(screen.getByText('退出码 0')).toBeInTheDocument()
+  expect(screen.queryByText(/已启动/)).toBeNull()
 })
 
 it('chain_lists_thin_factory_and_effective_options', async () => {
@@ -131,7 +150,7 @@ it('a_failed_launch_shows_its_stage_and_reason', async () => {
 
   const navigation = await screen.findByRole('navigation', { name: '主导航' })
   await user.click(within(navigation).getByRole('button', { name: '会话诊断' }))
-  expect(await screen.findByText('失败阶段：读取配置')).toBeInTheDocument()
+  expect(await screen.findByText('启动失败：读取配置')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: '展开 项目 A 的详情' }))
   expect(screen.getByText(/启动配置文件不可用/)).toBeInTheDocument()
