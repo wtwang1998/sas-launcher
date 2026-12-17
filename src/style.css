@@ -2441,8 +2441,9 @@ details[open] .disclosure {
 .session-status {
   border-radius: 5px;
   /* One line, equal padding: the diagnostics chip already sits on the neighbours' baseline
-     (measured 0.0px against the 11px stage text), so only the box may move. Without this
-     the inherited 1.55 line height left the label 4 above and 5 below its own pill. */
+     (measured 0.0px against the 11px stage text, the same size as the exit-code detail), so
+     only the box may move. Without this the inherited 1.55 line height left the label 4
+     above and 5 below its own pill. */
   line-height: 1;
   padding: 3px 6px;
   font-size: var(--fs-label);
@@ -2450,11 +2451,17 @@ details[open] .disclosure {
   color: var(--muted);
   background: var(--chip-bg);
 }
-.session-status.running {
+.session-status.running,
+.session-status.starting {
   color: var(--ok-text);
   background: var(--ok-bg);
 }
-.session-status.exited {
+.session-status.abnormal,
+.session-status.launchFailed {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+.session-status.exitUnknown {
   color: var(--warn-text);
   background: var(--warn-chip);
 }
@@ -2496,7 +2503,6 @@ details[open] .disclosure {
   color: var(--warn-text);
   background: var(--danger-bg);
 }
-.session-stage,
 .session-exit {
   color: var(--muted);
   font-size: var(--fs-label);

@@ -418,6 +418,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'sessions.diagnosticsEmptyHelp':
     'プロジェクトを起動すると、その解決チェーンと実際の起動引数がここに記録されます。',
 
+  'sessions.groupEnded': '終了済み',
+
   'sessions.clearRecords': '記録を消去',
 
   'sessions.clearRecordsTitle': 'セッション記録を消去しますか？',
@@ -486,7 +488,18 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchHint': '↑↓ 選択 · Enter 切り替え · Esc 閉じる',
 
-  'session.statusExited': '終了',
+  'session.statusStarting': '起動中',
+
+  'session.statusNormalExit': '正常終了',
+
+  'session.statusAbnormalExit': '異常終了',
+
+  'session.statusExitUnknown': '終了コード不明',
+
+  'session.statusExitUnknownHint':
+    'プロセス終了時に起動ツールが終了コードを取得できませんでした（途中で再起動した場合など）。',
+
+  'session.statusLaunchFailed': '起動失敗',
 
   'session.statusSetup': '設定セッション',
 
@@ -494,9 +507,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.statusCleanupPending': 'クリーンアップ待ち',
 
-  'session.stageWith': '段階: {stage}',
-
-  'session.failedStageWith': '{stage} で失敗',
+  'session.failedStepWith': '失敗した段階: {stage}',
 
   'session.stageExe': '実行ファイルの起動',
 

@@ -1,13 +1,6 @@
 import { Check, ChevronRight, CircleAlert, Copy } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type {
-  LogEntry,
-  LogSeverity,
-  Session,
-  SessionLog,
-  SessionStage,
-  SessionStatus,
-} from '../api'
+import type { LogEntry, LogSeverity, Session, SessionLog, SessionStage } from '../api'
 import { LOG_ENTRY_CAP } from '../api'
 import type { MessageKey } from '../i18n'
 import { issueText } from '../i18n'
@@ -16,12 +9,37 @@ import { formatArgv, formatStartedAt } from '../lib/format'
 import { useI18n } from '../i18n/provider'
 import { Collapsible } from './Collapsible'
 
-const statusKeys: Record<SessionStatus, MessageKey> = {
+type SessionOutcome =
+  | 'running'
+  | 'starting'
+  | 'normal'
+  | 'abnormal'
+  | 'exitUnknown'
+  | 'launchFailed'
+  | 'setup'
+  | 'cleanupPending'
+  | 'unknown'
+
+const outcomeKeys: Record<SessionOutcome, MessageKey> = {
   running: 'session.statusRunning',
-  exited: 'session.statusExited',
+  starting: 'session.statusStarting',
+  normal: 'session.statusNormalExit',
+  abnormal: 'session.statusAbnormalExit',
+  exitUnknown: 'session.statusExitUnknown',
+  launchFailed: 'session.statusLaunchFailed',
   setup: 'session.statusSetup',
   cleanupPending: 'session.statusCleanupPending',
   unknown: 'session.statusUnknown',
+}
+
+// The chip is the row's one outcome; the lifecycle status alone cannot tell a clean
+// exit from a failed launch or an exit code the launcher never observed.
+function sessionOutcome(session: Session): SessionOutcome {
+  if (session.status === 'running') return session.stage === 'started' ? 'running' : 'starting'
+  if (session.status !== 'exited') return session.status
+  if (session.stage !== 'started') return 'launchFailed'
+  if (session.exitCode === null) return 'exitUnknown'
+  return session.exitCode === 0 ? 'normal' : 'abnormal'
 }
 
 const stageKeys: Record<SessionStage, MessageKey> = {
@@ -67,7 +85,8 @@ export function SessionRow({
   const copiedOk = copied?.ok === true
   const closedRef = useRef<LogSeverity | null>(null)
   const stage = t(stageKeys[session.stage])
-  const failed = session.status === 'exited' && session.stage !== 'started'
+  const outcome = sessionOutcome(session)
+  const failed = outcome === 'launchFailed'
   const report = log === 'loading' ? null : (log ?? null)
   const hasFindings = session.errors + session.warnings > 0
   // Once the panel has its own report, the chips quote that scan: the list
@@ -169,13 +188,13 @@ export function SessionRow({
             aria-hidden="true"
           />
           <span className="session-name">{session.name}</span>
-          <span className={`session-status ${session.status}`}>
-            {t(statusKeys[session.status])}
+          <span
+            className={`session-status ${outcome}`}
+            title={outcome === 'exitUnknown' ? t('session.statusExitUnknownHint') : undefined}
+          >
+            {t(outcomeKeys[outcome])}
           </span>
-          <span className="session-stage">
-            {failed ? t('session.failedStageWith', { stage }) : t('session.stageWith', { stage })}
-          </span>
-          {session.exitCode !== null && (
+          {session.exitCode !== null && session.exitCode !== 0 && !failed && (
             <span className="session-exit">
               {t('session.exitCodeValue', { code: session.exitCode })}
             </span>
@@ -223,6 +242,7 @@ export function SessionRow({
             ) : (
               <p className="muted">{t('session.noArgv')}</p>
             )}
+            {failed && <p className="session-meta">{t('session.failedStepWith', { stage })}</p>}
             {session.failure && (
               <p className="session-failure" role="status">
                 {issueText(language, session.failure)}

@@ -427,6 +427,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'sessions.diagnosticsEmptyHelp':
     'Cuando abra un proyecto, aquí se registran su cadena de resolución y los argumentos de inicio reales.',
 
+  'sessions.groupEnded': 'Finalizadas',
+
   'sessions.clearRecords': 'Borrar registros',
 
   'sessions.clearRecordsTitle': '¿Borrar los registros de sesión?',
@@ -494,7 +496,18 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchHint': '↑↓ elegir · Enter cambiar · Esc cerrar',
 
-  'session.statusExited': 'Finalizada',
+  'session.statusStarting': 'Iniciando',
+
+  'session.statusNormalExit': 'Salida normal',
+
+  'session.statusAbnormalExit': 'Salida anormal',
+
+  'session.statusExitUnknown': 'Código de salida desconocido',
+
+  'session.statusExitUnknownHint':
+    'El lanzador no pudo leer el código de salida al terminar el proceso, por ejemplo tras reiniciarse.',
+
+  'session.statusLaunchFailed': 'Falló el inicio',
 
   'session.statusSetup': 'Sesión de ajustes',
 
@@ -502,9 +515,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.statusCleanupPending': 'Limpieza pendiente',
 
-  'session.stageWith': 'Etapa: {stage}',
-
-  'session.failedStageWith': 'Falló en {stage}',
+  'session.failedStepWith': 'Paso fallido: {stage}',
 
   'session.stageExe': 'iniciar el ejecutable',
 

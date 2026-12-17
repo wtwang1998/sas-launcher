@@ -416,6 +416,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'sessions.diagnosticsEmptyHelp':
     '프로젝트를 시작하면 해석 체인과 실제 시작 인수가 여기에 기록됩니다.',
 
+  'sessions.groupEnded': '종료됨',
+
   'sessions.clearRecords': '기록 지우기',
 
   'sessions.clearRecordsTitle': '세션 기록을 지울까요?',
@@ -483,7 +485,18 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchHint': '↑↓ 선택 · Enter 전환 · Esc 닫기',
 
-  'session.statusExited': '종료됨',
+  'session.statusStarting': '시작 중',
+
+  'session.statusNormalExit': '정상 종료',
+
+  'session.statusAbnormalExit': '비정상 종료',
+
+  'session.statusExitUnknown': '종료 코드 알 수 없음',
+
+  'session.statusExitUnknownHint':
+    '프로세스가 종료될 때 시작 관리자가 종료 코드를 읽지 못했습니다(예: 도중에 다시 시작한 경우).',
+
+  'session.statusLaunchFailed': '시작 실패',
 
   'session.statusSetup': '설정 세션',
 
@@ -491,9 +504,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.statusCleanupPending': '정리 대기',
 
-  'session.stageWith': '단계: {stage}',
-
-  'session.failedStageWith': '{stage}에서 실패',
+  'session.failedStepWith': '실패한 단계: {stage}',
 
   'session.stageExe': '실행 파일 시작',
 

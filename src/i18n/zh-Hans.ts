@@ -405,6 +405,8 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'sessions.diagnosticsEmptyHelp': '启动项目后，会话的解析链与真实启动参数会记录在这里。',
 
+  'sessions.groupEnded': '已结束',
+
   'sessions.clearRecords': '清空记录',
 
   'sessions.clearRecordsTitle': '清空会话记录？',
@@ -471,7 +473,17 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.quickSwitchHint': '↑↓ 选择 · Enter 切换 · Esc 关闭',
 
-  'session.statusExited': '已退出',
+  'session.statusStarting': '启动中',
+
+  'session.statusNormalExit': '正常退出',
+
+  'session.statusAbnormalExit': '异常退出',
+
+  'session.statusExitUnknown': '退出码未知',
+
+  'session.statusExitUnknownHint': '启动器在进程结束时未能读取退出码，例如中途重启过。',
+
+  'session.statusLaunchFailed': '启动失败',
 
   'session.statusSetup': '设置会话',
 
@@ -479,9 +491,7 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'session.statusCleanupPending': '等待回收',
 
-  'session.stageWith': '阶段：{stage}',
-
-  'session.failedStageWith': '失败阶段：{stage}',
+  'session.failedStepWith': '失败步骤：{stage}',
 
   'session.stageExe': '启动程序',
 
