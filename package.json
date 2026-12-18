@@ -8,6 +8,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "predev": "node scripts/check-dev-deps.mjs",
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
