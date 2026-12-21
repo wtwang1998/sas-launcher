@@ -316,17 +316,26 @@ it('reopens_from_the_current_frame_when_toggled_mid_close', async () => {
     frames: Keyframe[]
     options: KeyframeAnimationOptions | undefined
     playState: string
+    finish(): void
     cancel(): void
   }[] = []
   Object.defineProperty(Element.prototype, 'animate', {
     configurable: true,
     value: (frames: Keyframe[], options?: KeyframeAnimationOptions) => {
+      let resolveFinished = () => {}
+      const finished = new Promise<void>((resolve) => {
+        resolveFinished = resolve
+      })
       const animation = {
         currentTime: 0,
         playState: 'running',
-        finished: new Promise<void>(() => {}),
+        finished,
         frames,
         options,
+        finish() {
+          this.playState = 'finished'
+          resolveFinished()
+        },
         play() {
           this.playState = 'running'
         },
@@ -400,6 +409,25 @@ it('reopens_from_the_current_frame_when_toggled_mid_close', async () => {
       'data-reveal',
       'opening',
     )
+
+    cardHeight = 180
+    await act(async () => {
+      surfaceReopen.finish()
+      bodyReopen.finish()
+      await Promise.resolve()
+    })
+    await waitFor(() =>
+      expect(container.querySelector('.quick-switch-backdrop')).not.toHaveAttribute(
+        'data-reveal',
+        'opening',
+      ),
+    )
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+    await waitFor(() => expect(animations).toHaveLength(8))
+    await waitFor(
+      () => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1),
+      { timeout: 600 },
+    )
   } finally {
     unmount()
     if (originalAnimate) Object.defineProperty(Element.prototype, 'animate', originalAnimate)
@@ -409,6 +437,22 @@ it('reopens_from_the_current_frame_when_toggled_mid_close', async () => {
     else delete (document as { fonts?: unknown }).fonts
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
+})
+
+it('ignores_a_toggle_belonging_to_an_older_press', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls, 2)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+
+  await act(async () => {
+    await emit('overlay:toggle', 1)
+  })
+  await new Promise((resolve) => setTimeout(resolve, 220))
+  expect(backdrop).not.toHaveAttribute('data-reveal', 'closing')
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
 it('closes_mid_opening_from_the_current_bottom_aligned_frame', async () => {

@@ -1944,6 +1944,7 @@ struct PendingOverlay {
 struct OverlayRevealState {
     issued: u64,
     pending: Option<PendingOverlay>,
+    showing: Option<u64>,
 }
 
 /// One hotkey press waiting for the measurement that decides its final width.
@@ -1962,6 +1963,7 @@ impl OverlayReveal {
             rows,
             screen,
         });
+        state.showing = None;
         press
     }
 
@@ -1970,15 +1972,24 @@ impl OverlayReveal {
         if state.pending.as_ref().map(|pending| pending.press) != Some(press) {
             return None;
         }
-        state.pending.take()
+        let pending = state.pending.take()?;
+        state.showing = Some(press);
+        Some(pending)
     }
 
-    fn is_current(&self, press: u64) -> bool {
+    fn is_showing(&self, press: u64) -> bool {
         self.state
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .issued
-            == press
+            .showing
+            == Some(press)
+    }
+
+    fn shown(&self, press: u64) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if state.showing == Some(press) {
+            state.showing = None;
+        }
     }
 
     fn current(&self) -> u64 {
@@ -1989,11 +2000,14 @@ impl OverlayReveal {
     }
 
     fn cancel_pending(&self) -> Option<PendingOverlay> {
-        self.state
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .pending
-            .take()
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.showing = None;
+        state.pending.take()
+    }
+
+    fn is_awaiting_show(&self) -> bool {
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.pending.is_some() || state.showing == Some(state.issued)
     }
 }
 
@@ -2185,18 +2199,14 @@ fn toggle_quick_switch(app: &AppHandle) {
     };
     let reveal = app.state::<OverlayReveal>();
     let visible = window.is_visible().unwrap_or(false);
-    let pending = reveal
-        .state
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .pending
-        .is_some();
-    match quick_switch_toggle(visible, pending, reveal.current()) {
+    let awaiting = reveal.is_awaiting_show();
+    match quick_switch_toggle(visible, awaiting, reveal.current()) {
         QuickSwitchToggle::Open => show_quick_switch(app),
         QuickSwitchToggle::CancelPending => {
             let _ = reveal.cancel_pending();
         }
         QuickSwitchToggle::Notify(press) => {
+            let _ = window.set_focus();
             let _ = window.emit("overlay:toggle", press);
         }
     }
@@ -2233,6 +2243,7 @@ fn reveal_overlay_now(app: &AppHandle, press: u64, measured: f64) {
     }
     let _ = window.show();
     let _ = window.set_focus();
+    app.state::<OverlayReveal>().shown(press);
     let _ = window.emit("overlay:shown", press);
 }
 
@@ -2242,7 +2253,7 @@ fn finish_after_dpi(app: AppHandle, press: u64, width: u32, height: u32, scale: 
         std::thread::sleep(OVERLAY_DPI_WAIT);
         let fallback = app.clone();
         let _ = app.run_on_main_thread(move || {
-            if !fallback.state::<OverlayReveal>().is_current(press) {
+            if !fallback.state::<OverlayReveal>().is_showing(press) {
                 return;
             }
             let Some(window) = fallback.get_webview_window(OVERLAY_WINDOW) else {
@@ -2259,6 +2270,7 @@ fn finish_after_dpi(app: AppHandle, press: u64, width: u32, height: u32, scale: 
             let _ = window.set_size(tauri::PhysicalSize::new(width, height));
             let _ = window.show();
             let _ = window.set_focus();
+            fallback.state::<OverlayReveal>().shown(press);
             let _ = window.emit("overlay:shown", press);
         });
     });
@@ -4080,6 +4092,20 @@ mod tests {
         assert_eq!(cancelled.press, 1);
         assert!(reveal.take(1).is_none());
         assert!(reveal.cancel_pending().is_none());
+
+        let pressed = reveal.arm(2, None);
+        assert!(reveal.take(pressed).is_some());
+        assert!(reveal.is_awaiting_show());
+        assert!(reveal.is_showing(pressed));
+        assert!(reveal.cancel_pending().is_none());
+        assert!(!reveal.is_awaiting_show());
+        assert!(!reveal.is_showing(pressed));
+
+        let shown_press = reveal.arm(2, None);
+        assert!(reveal.take(shown_press).is_some());
+        reveal.shown(shown_press);
+        assert!(!reveal.is_awaiting_show());
+        assert!(!reveal.is_showing(shown_press));
     }
 
     #[test]
@@ -4087,8 +4113,7 @@ mod tests {
         let reveal = OverlayReveal::default();
         let first = reveal.arm(2, None);
         let second = reveal.arm(3, None);
-        assert!(!reveal.is_current(first));
-        assert!(reveal.is_current(second));
+        assert_eq!(reveal.current(), second);
         assert!(reveal.take(first).is_none());
         let pending = reveal.take(second).unwrap();
         assert_eq!(pending.rows, 3);
