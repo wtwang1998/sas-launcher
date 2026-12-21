@@ -604,7 +604,7 @@ h2 {
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  opacity: 0.55;
+  opacity: 0.75;
   cursor: grab;
   /* A drag on the handle must not scroll the page or start a text selection. */
   touch-action: none;
