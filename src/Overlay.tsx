@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event'
-import { useEffect, useState } from 'react'
-import type { OverlayPayload } from './api'
+import { useCallback, useEffect, useState } from 'react'
+import { api, type OverlayPayload } from './api'
 import { browserLanguage } from './i18n'
 import { I18nProvider } from './i18n/provider'
 import { paletteAttribute, themeAttribute } from './lib/settings'
@@ -13,6 +13,8 @@ const IDLE: OverlayPayload = {
   language: browserLanguage(),
   themePreference: 'system',
   palette: 'teal',
+  press: 0,
+  scale: 1,
 }
 
 /** contract: The panel window's root. It holds no app state of its own: each hotkey
@@ -20,13 +22,18 @@ const IDLE: OverlayPayload = {
  * the first frame is already drawn the way the user set the app up. */
 export function Overlay() {
   const [current, setCurrent] = useState(IDLE)
-  // Each press is a new panel: the query and the selection start over, or the
-  // second press reopens whatever the first one filtered down to.
-  const [press, setPress] = useState(0)
+  const [shownPress, setShownPress] = useState(0)
   useEffect(() => {
     const unlisten = listen<OverlayPayload>('overlay:open', (event) => {
       setCurrent(event.payload)
-      setPress((count) => count + 1)
+    })
+    return () => {
+      void unlisten.then((off) => off())
+    }
+  }, [])
+  useEffect(() => {
+    const unlisten = listen<number>('overlay:shown', (event) => {
+      setShownPress(event.payload)
     })
     return () => {
       void unlisten.then((off) => off())
@@ -45,9 +52,25 @@ export function Overlay() {
     else delete root.dataset.palette
   }, [language, themePreference, palette])
 
+  const reportWidth = useCallback(
+    (width: number) => {
+      void api.revealOverlay(current.press, width)
+    },
+    [current.press],
+  )
+
   return (
     <I18nProvider language={language}>
-      <QuickSwitch key={press} entries={current.entries} />
+      {/* Each press is a new panel: the query and selection start over, and an idle
+          mount warms the dictionary without reporting a measurement of its own. */}
+      <QuickSwitch
+        key={current.press}
+        entries={current.entries}
+        onMeasured={current.press === 0 ? undefined : reportWidth}
+        targetScale={current.press === 0 ? undefined : current.scale}
+        press={current.press === 0 ? undefined : current.press}
+        shownPress={current.press === 0 ? undefined : shownPress}
+      />
     </I18nProvider>
   )
 }

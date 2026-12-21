@@ -1666,6 +1666,14 @@ fn hide_overlay(app: tauri::AppHandle) -> Result<(), Issue> {
     Ok(())
 }
 
+/// Reveal the hidden panel once its React tree has measured the card. The press
+/// token makes a late reply from an older press harmless.
+#[tauri::command]
+fn reveal_overlay(app: tauri::AppHandle, press: u64, width: f64) {
+    let target = app.clone();
+    let _ = app.run_on_main_thread(move || reveal_overlay_now(&target, press, width));
+}
+
 #[tauri::command]
 async fn open_archive(state: State<'_, AppState>) -> Result<(), Issue> {
     with_app(&state, |app| {
@@ -1838,8 +1846,19 @@ async fn discard_downloaded_update(app: AppHandle, version: String) -> Result<()
 /// The quick switch panel window, created hidden at start-up so the hotkey never
 /// waits for a webview to boot.
 const OVERLAY_WINDOW: &str = "overlay";
-/// The card is 460 wide; the window adds the shadow band on both sides.
-const PANEL_WIDTH: f64 = 460.0 + 56.0 * 2.0;
+/// A narrow list stays at the card width the panel shipped with.
+const OVERLAY_CARD_MIN: f64 = 460.0;
+/// Names longer than this truncate: the panel must not span the whole display.
+const OVERLAY_CARD_MAX: f64 = 640.0;
+/// Transparent room on each side for the widest shadow layer in `style.css`.
+const OVERLAY_SHADOW_BAND: f64 = 56.0;
+/// If the webview never confirms the display scale and measurement, show at the
+/// floor without waiting long enough for the hotkey to feel broken. A late answer
+/// cannot resize the panel.
+const OVERLAY_REVEAL_FALLBACK: Duration = Duration::from_millis(400);
+/// Tao applies a monitor's DPI change one event-loop turn after the hidden window
+/// moves. Sizing before that turn lets Windows rescale the final window afterwards.
+const OVERLAY_DPI_WAIT: Duration = Duration::from_millis(20);
 /// What one row of the panel needs; the frontend type is `OverlayEntry`.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1858,6 +1877,8 @@ struct OverlayPayload {
     language: &'static str,
     theme_preference: ThemePreference,
     palette: Palette,
+    press: u64,
+    scale: f64,
 }
 
 /// Whether a focus event should hide the panel.
@@ -1871,11 +1892,122 @@ struct BlurGate {
 }
 
 impl BlurGate {
-    /// Feed one focus event; `true` means hide the panel now.
-    fn on_focus(&mut self, gained: bool) -> bool {
-        let hide = self.held && !gained;
+    /// Feed one focus event with whether the panel is still visible; `true`
+    /// means dismiss it. A blur after our own hide is not a dismissal.
+    fn on_focus(&mut self, gained: bool, visible: bool) -> bool {
+        let hide = self.held && !gained && visible;
         self.held = gained;
         hide
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum QuickSwitchToggle {
+    Open,
+    CancelPending,
+    Notify(u64),
+}
+
+fn quick_switch_toggle(visible: bool, pending: bool, press: u64) -> QuickSwitchToggle {
+    if visible {
+        QuickSwitchToggle::Notify(press)
+    } else if pending {
+        QuickSwitchToggle::CancelPending
+    } else {
+        QuickSwitchToggle::Open
+    }
+}
+
+#[derive(Clone, Copy)]
+struct OverlayScreen {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    scale: f64,
+}
+
+impl OverlayScreen {
+    fn logical_width(self) -> f64 {
+        self.width as f64 / self.scale
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PendingOverlay {
+    press: u64,
+    rows: usize,
+    screen: Option<OverlayScreen>,
+}
+
+#[derive(Default)]
+struct OverlayRevealState {
+    issued: u64,
+    pending: Option<PendingOverlay>,
+    showing: Option<u64>,
+}
+
+/// One hotkey press waiting for the measurement that decides its final width.
+#[derive(Default)]
+struct OverlayReveal {
+    state: Mutex<OverlayRevealState>,
+}
+
+impl OverlayReveal {
+    fn arm(&self, rows: usize, screen: Option<OverlayScreen>) -> u64 {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.issued = state.issued.wrapping_add(1);
+        let press = state.issued;
+        state.pending = Some(PendingOverlay {
+            press,
+            rows,
+            screen,
+        });
+        state.showing = None;
+        press
+    }
+
+    fn take(&self, press: u64) -> Option<PendingOverlay> {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if state.pending.as_ref().map(|pending| pending.press) != Some(press) {
+            return None;
+        }
+        let pending = state.pending.take()?;
+        state.showing = Some(press);
+        Some(pending)
+    }
+
+    fn is_showing(&self, press: u64) -> bool {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .showing
+            == Some(press)
+    }
+
+    fn shown(&self, press: u64) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if state.showing == Some(press) {
+            state.showing = None;
+        }
+    }
+
+    fn current(&self) -> u64 {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .issued
+    }
+
+    fn cancel_pending(&self) -> Option<PendingOverlay> {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.showing = None;
+        state.pending.take()
+    }
+
+    fn is_awaiting_show(&self) -> bool {
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.pending.is_some() || state.showing == Some(state.issued)
     }
 }
 
@@ -1900,27 +2032,25 @@ fn overlay_payload(app: &mut App) -> OverlayPayload {
         language: view.language,
         theme_preference: view.theme_preference,
         palette: view.palette,
+        press: 0,
+        scale: 1.0,
     }
 }
 
-/// Strip the frame Windows draws around every top-level window.
+/// Apply the overlay's DWM attributes: no frame and no show/hide transition.
 ///
 /// The overlay is a transparent, undecorated window, so what DWM adds — a rounded
 /// corner mask and a one-pixel border — is all that stays visible: the card is
 /// smaller than the window, and the frame looked like a second container around it.
-fn strip_window_frame(window: &tauri::WebviewWindow) {
+/// `DWMWA_TRANSITIONS_FORCEDISABLED` stops DWM scaling or fading its first frame.
+fn apply_overlay_window_attributes(window_handle: windows_sys::Win32::Foundation::HWND) -> i32 {
     use windows_sys::Win32::Graphics::Dwm::{
-        DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
-        DwmSetWindowAttribute,
+        DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_TRANSITIONS_FORCEDISABLED,
+        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DwmSetWindowAttribute,
     };
-    // Tauri hands back the `windows` crate's newtype; DWM here comes from
-    // `windows-sys`, whose handle is the raw pointer.
-    let Ok(handle) = window.hwnd() else {
-        return;
-    };
-    let window_handle = handle.0 as windows_sys::Win32::Foundation::HWND;
     let corner: i32 = DWMWCP_DONOTROUND;
     let none: u32 = DWMWA_COLOR_NONE;
+    let transitions: i32 = 1;
     unsafe {
         let _ = DwmSetWindowAttribute(
             window_handle,
@@ -1934,7 +2064,44 @@ fn strip_window_frame(window: &tauri::WebviewWindow) {
             (&raw const none).cast(),
             std::mem::size_of_val(&none) as u32,
         );
+        DwmSetWindowAttribute(
+            window_handle,
+            DWMWA_TRANSITIONS_FORCEDISABLED as u32,
+            (&raw const transitions).cast(),
+            std::mem::size_of_val(&transitions) as u32,
+        )
     }
+}
+
+/// Strip the frame and first-show transition Windows draws around the overlay.
+fn strip_window_frame(window: &tauri::WebviewWindow) {
+    // Tauri hands back the `windows` crate's newtype; DWM here comes from
+    // `windows-sys`, whose handle is the raw pointer.
+    let Ok(handle) = window.hwnd() else {
+        return;
+    };
+    let _ = apply_overlay_window_attributes(handle.0 as windows_sys::Win32::Foundation::HWND);
+}
+
+/// The display under the pointer, falling back to the window's own display.
+fn overlay_screen(app: &AppHandle, window: &tauri::WebviewWindow) -> Option<OverlayScreen> {
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|position| {
+            app.monitor_from_point(position.x, position.y)
+                .ok()
+                .flatten()
+        })
+        .or_else(|| window.current_monitor().ok().flatten())
+        .or_else(|| window.primary_monitor().ok().flatten())?;
+    Some(OverlayScreen {
+        x: monitor.position().x,
+        y: monitor.position().y,
+        width: monitor.size().width,
+        height: monitor.size().height,
+        scale: monitor.scale_factor(),
+    })
 }
 
 /// The panel's height for `rows` sessions.
@@ -1960,29 +2127,153 @@ fn overlay_height(rows: usize) -> f64 {
     CHROME + list + BAND_TOP + BAND_BOTTOM
 }
 
-/// Show the panel on the display the pointer is on, with the list it must draw.
+/// The card width for a measured content width, bounded for both short and long
+/// lists and then tightened to the logical width of the monitor the pointer is on.
+/// A non-finite report is a failed measurement and falls back to the floor.
+fn overlay_card_width(measured: f64, monitor_width: Option<f64>) -> f64 {
+    let measured = if measured.is_finite() {
+        measured
+    } else {
+        OVERLAY_CARD_MIN
+    };
+    let preferred = measured.clamp(OVERLAY_CARD_MIN, OVERLAY_CARD_MAX);
+    match monitor_width {
+        Some(width) if width.is_finite() => {
+            preferred.min((width - OVERLAY_SHADOW_BAND * 2.0).max(0.0))
+        }
+        _ => preferred,
+    }
+}
+
+/// The window adds the transparent shadow band on both sides of the card.
+fn overlay_window_width(card_width: f64) -> f64 {
+    card_width + OVERLAY_SHADOW_BAND * 2.0
+}
+
+/// Arm one press: move the hidden window to the pointer's display so WebView2 can
+/// adopt its DPR, send the rows, then let the confirmed measurement reveal it.
 fn show_quick_switch(app: &AppHandle) {
     let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
         return;
     };
-    let Ok(payload) = with_app(&app.state::<AppState>(), |app| Ok(overlay_payload(app))) else {
+    let Ok(mut payload) = with_app(&app.state::<AppState>(), |app| Ok(overlay_payload(app))) else {
         return;
     };
     let rows = payload.entries.len();
-    let _ = window.set_size(tauri::LogicalSize::new(PANEL_WIDTH, overlay_height(rows)));
+    let screen = overlay_screen(app, &window);
+    let press = app.state::<OverlayReveal>().arm(rows, screen);
+    payload.press = press;
+    payload.scale = screen
+        .map(|screen| screen.scale)
+        .unwrap_or_else(|| window.scale_factor().unwrap_or(1.0));
+    // A second press while the panel is up measures a fresh list: hide first so
+    // the old width is never resized in front of the user.
+    let _ = window.hide();
+    if let Some(screen) = screen {
+        let current_scale = window.scale_factor().unwrap_or(screen.scale);
+        if (current_scale - screen.scale).abs() > 0.001 {
+            let size = window
+                .outer_size()
+                .unwrap_or(tauri::PhysicalSize::new(screen.width, screen.height));
+            let x = screen.x + (screen.width as i32 - size.width as i32) / 2;
+            let y = screen.y + (screen.height as i32 - size.height as i32) / 3;
+            let _ = window.set_position(PhysicalPosition::new(x, y));
+        }
+    }
     let _ = window.emit("overlay:open", payload);
-    if let Ok(position) = app.cursor_position()
-        && let Ok(Some(monitor)) = app.monitor_from_point(position.x, position.y)
-        && let Ok(size) = window.outer_size()
-    {
-        let at = monitor.position();
-        let area = monitor.size();
-        let x = at.x + (area.width as i32 - size.width as i32) / 2;
-        let y = at.y + (area.height as i32 - size.height as i32) / 3;
+    let fallback = app.clone();
+    let target = fallback.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(OVERLAY_REVEAL_FALLBACK);
+        let _ = fallback.run_on_main_thread(move || {
+            reveal_overlay_now(&target, press, OVERLAY_CARD_MIN);
+        });
+    });
+}
+
+/// The hotkey toggles a visible panel, cancels a still-hidden pending reveal,
+/// and opens only when there is neither.
+fn toggle_quick_switch(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
+        return;
+    };
+    let reveal = app.state::<OverlayReveal>();
+    let visible = window.is_visible().unwrap_or(false);
+    let awaiting = reveal.is_awaiting_show();
+    match quick_switch_toggle(visible, awaiting, reveal.current()) {
+        QuickSwitchToggle::Open => show_quick_switch(app),
+        QuickSwitchToggle::CancelPending => {
+            let _ = reveal.cancel_pending();
+        }
+        QuickSwitchToggle::Notify(press) => {
+            let _ = window.set_focus();
+            let _ = window.emit("overlay:toggle", press);
+        }
+    }
+}
+
+/// Size the hidden panel to its measured width, position it on the pointer's
+/// display and only then make it visible so the first frame is already final.
+fn reveal_overlay_now(app: &AppHandle, press: u64, measured: f64) {
+    let Some(pending) = app.state::<OverlayReveal>().take(press) else {
+        return;
+    };
+    let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
+        return;
+    };
+    let screen = pending.screen.or_else(|| overlay_screen(app, &window));
+    let card_width = overlay_card_width(measured, screen.map(OverlayScreen::logical_width));
+    let window_width = overlay_window_width(card_width);
+    let window_height = overlay_height(pending.rows);
+    if let Some(screen) = screen {
+        let scale = screen.scale;
+        let width = (window_width * scale).round().max(1.0) as u32;
+        let height = (window_height * scale).round().max(1.0) as u32;
+        let x = screen.x + ((screen.width as f64 - width as f64) / 2.0).round() as i32;
+        let y = screen.y + ((screen.height as f64 - height as f64) / 3.0).round() as i32;
         let _ = window.set_position(PhysicalPosition::new(x, y));
+        let current_scale = window.scale_factor().unwrap_or(scale);
+        if (current_scale - scale).abs() > 0.001 {
+            finish_after_dpi(app.clone(), press, width, height, scale, 0);
+            return;
+        }
+        let _ = window.set_size(tauri::PhysicalSize::new(width, height));
+    } else {
+        let _ = window.set_size(tauri::LogicalSize::new(window_width, window_height));
     }
     let _ = window.show();
     let _ = window.set_focus();
+    app.state::<OverlayReveal>().shown(press);
+    let _ = window.emit("overlay:shown", press);
+}
+
+/// Finish revealing once the hidden window has adopted the target monitor's DPI.
+fn finish_after_dpi(app: AppHandle, press: u64, width: u32, height: u32, scale: f64, attempts: u8) {
+    std::thread::spawn(move || {
+        std::thread::sleep(OVERLAY_DPI_WAIT);
+        let fallback = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if !fallback.state::<OverlayReveal>().is_showing(press) {
+                return;
+            }
+            let Some(window) = fallback.get_webview_window(OVERLAY_WINDOW) else {
+                return;
+            };
+            if attempts < 5
+                && let Ok(current) = window.scale_factor()
+                && (current - scale).abs() > 0.001
+            {
+                // Windows usually finishes by now; give a slower hand-off one more turn.
+                finish_after_dpi(fallback.clone(), press, width, height, scale, attempts + 1);
+                return;
+            }
+            let _ = window.set_size(tauri::PhysicalSize::new(width, height));
+            let _ = window.show();
+            let _ = window.set_focus();
+            fallback.state::<OverlayReveal>().shown(press);
+            let _ = window.emit("overlay:shown", press);
+        });
+    });
 }
 
 /// The one tray icon this app owns.
@@ -2107,6 +2398,7 @@ fn main() {
     tauri::Builder::default()
         .manage(initial_app_state())
         .manage(Arc::new(update::Downloads::default()))
+        .manage(OverlayReveal::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             show_main_window(app);
         }))
@@ -2123,15 +2415,21 @@ fn main() {
             if let Some(overlay) = app.get_webview_window(OVERLAY_WINDOW) {
                 strip_window_frame(&overlay);
                 let gate = Arc::new(Mutex::new(BlurGate::default()));
-                let hide_on_blur = overlay.clone();
+                let dismiss_on_blur = overlay.clone();
                 overlay.clone().on_window_event(move |event| {
                     if let WindowEvent::Focused(gained) = event
-                        && gate
-                            .lock()
-                            .unwrap_or_else(|error| error.into_inner())
-                            .on_focus(*gained)
+                        && {
+                            let visible = dismiss_on_blur.is_visible().unwrap_or(false);
+                            gate.lock()
+                                .unwrap_or_else(|error| error.into_inner())
+                                .on_focus(*gained, visible)
+                        }
                     {
-                        let _ = hide_on_blur.hide();
+                        let press = dismiss_on_blur
+                            .app_handle()
+                            .state::<OverlayReveal>()
+                            .current();
+                        let _ = dismiss_on_blur.emit("overlay:dismiss", press);
                     }
                 });
             }
@@ -2155,7 +2453,7 @@ fn main() {
             // registration and the message loop.
             let registration = hotkey::spawn(chord, move || {
                 let inner = pressed.clone();
-                let _ = pressed.run_on_main_thread(move || show_quick_switch(&inner));
+                let _ = pressed.run_on_main_thread(move || toggle_quick_switch(&inner));
             });
             let taken = enabled && registration.initial() != hotkey::State::Registered;
             if !enabled {
@@ -2273,6 +2571,7 @@ fn main() {
             session_log,
             focus_session,
             hide_overlay,
+            reveal_overlay,
             set_shortcut,
             set_shortcut_enabled,
             open_sasuser,
@@ -3679,5 +3978,145 @@ mod tests {
         );
         assert_eq!(local_data_root(None), None);
         assert_eq!(local_data_root(Some(std::ffi::OsString::new())), None);
+    }
+
+    #[test]
+    fn overlay_card_width_keeps_short_content_at_the_minimum() {
+        assert_eq!(overlay_card_width(320.0, Some(1920.0)), 460.0);
+    }
+
+    #[test]
+    fn overlay_card_width_uses_the_measured_width_inside_the_bounds() {
+        assert_eq!(overlay_card_width(520.0, Some(1920.0)), 520.0);
+    }
+
+    #[test]
+    fn overlay_card_width_caps_long_names() {
+        assert_eq!(overlay_card_width(900.0, Some(1920.0)), 640.0);
+    }
+
+    #[test]
+    fn overlay_card_width_tightens_to_the_monitor_even_below_the_minimum() {
+        assert_eq!(overlay_card_width(900.0, Some(700.0)), 588.0);
+        assert_eq!(overlay_card_width(900.0, Some(500.0)), 388.0);
+    }
+
+    #[test]
+    fn overlay_card_width_falls_back_for_non_finite_measurements() {
+        assert_eq!(overlay_card_width(f64::NAN, Some(1920.0)), 460.0);
+        assert_eq!(overlay_card_width(f64::INFINITY, Some(1920.0)), 460.0);
+    }
+
+    #[test]
+    fn overlay_window_width_adds_both_shadow_bands() {
+        assert_eq!(overlay_window_width(460.0), 572.0);
+        assert_eq!(overlay_window_width(640.0), 752.0);
+    }
+
+    #[test]
+    fn overlay_window_disables_dwm_transitions() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, WS_OVERLAPPED,
+        };
+
+        let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+        let title: Vec<u16> = "overlay-attribute-fixture\0".encode_utf16().collect();
+        let hwnd = unsafe {
+            CreateWindowExW(
+                0,
+                class.as_ptr(),
+                title.as_ptr(),
+                WS_OVERLAPPED,
+                0,
+                0,
+                120,
+                80,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            )
+        };
+        assert!(
+            !hwnd.is_null(),
+            "CreateWindowExW failed: {}",
+            std::io::Error::last_os_error()
+        );
+
+        // DWM documents this attribute as set-only, so its S_OK for a real
+        // top-level window is the strongest automated readback available.
+        let result = apply_overlay_window_attributes(hwnd);
+        unsafe {
+            DestroyWindow(hwnd);
+        }
+        assert!(
+            result >= 0,
+            "DwmSetWindowAttribute rejected the overlay transitions: {result:#x}"
+        );
+    }
+
+    #[test]
+    fn blur_gate_only_dismisses_a_visible_panel_that_held_focus() {
+        let mut gate = BlurGate::default();
+        assert!(!gate.on_focus(false, true));
+        assert!(!gate.on_focus(true, true));
+        assert!(!gate.on_focus(false, false));
+        assert!(!gate.on_focus(false, true));
+        assert!(!gate.on_focus(true, true));
+        assert!(gate.on_focus(false, true));
+        assert!(!gate.on_focus(false, true));
+    }
+
+    #[test]
+    fn quick_switch_hotkey_toggles_or_cancels_a_pending_show() {
+        assert_eq!(
+            quick_switch_toggle(true, false, 7),
+            QuickSwitchToggle::Notify(7)
+        );
+        assert_eq!(
+            quick_switch_toggle(true, true, 7),
+            QuickSwitchToggle::Notify(7)
+        );
+        assert_eq!(
+            quick_switch_toggle(false, true, 7),
+            QuickSwitchToggle::CancelPending
+        );
+        assert_eq!(
+            quick_switch_toggle(false, false, 7),
+            QuickSwitchToggle::Open
+        );
+
+        let reveal = OverlayReveal::default();
+        assert_eq!(reveal.arm(1, None), 1);
+        let cancelled = reveal.cancel_pending().expect("the pending reveal");
+        assert_eq!(cancelled.press, 1);
+        assert!(reveal.take(1).is_none());
+        assert!(reveal.cancel_pending().is_none());
+
+        let pressed = reveal.arm(2, None);
+        assert!(reveal.take(pressed).is_some());
+        assert!(reveal.is_awaiting_show());
+        assert!(reveal.is_showing(pressed));
+        assert!(reveal.cancel_pending().is_none());
+        assert!(!reveal.is_awaiting_show());
+        assert!(!reveal.is_showing(pressed));
+
+        let shown_press = reveal.arm(2, None);
+        assert!(reveal.take(shown_press).is_some());
+        reveal.shown(shown_press);
+        assert!(!reveal.is_awaiting_show());
+        assert!(!reveal.is_showing(shown_press));
+    }
+
+    #[test]
+    fn overlay_reveal_accepts_only_the_latest_press() {
+        let reveal = OverlayReveal::default();
+        let first = reveal.arm(2, None);
+        let second = reveal.arm(3, None);
+        assert_eq!(reveal.current(), second);
+        assert!(reveal.take(first).is_none());
+        let pending = reveal.take(second).unwrap();
+        assert_eq!(pending.rows, 3);
+        assert!(reveal.take(second).is_none());
     }
 }
