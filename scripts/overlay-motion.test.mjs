@@ -71,7 +71,7 @@ const PROBE = [
   '      transform,',
   '    }',
   '  }',
-  '  const probe = { fullHeight, reduced }',
+  '  const probe = { fullHeight, reduced, showFallbackMs: OverlayMotion.OVERLAY_MOTION.showFallbackMs }',
   '  const open = OverlayMotion.revealOverlayMotion(surface, content, fullHeight, reduced)',
   '  probe.open = Boolean(open)',
   '  if (open) {',
@@ -96,7 +96,7 @@ const PROBE = [
   '    open.cancel()',
   '    probe.afterCancel = state()',
   '  }',
-  '  const close = OverlayMotion.concealOverlayMotion(surface, content, fullHeight, fullHeight, 1, reduced)',
+  '  const close = OverlayMotion.concealOverlayMotion(surface, content, fullHeight, 1, reduced)',
   '  probe.close = Boolean(close)',
   '  if (close) {',
   '    close.pause()',
@@ -105,6 +105,16 @@ const PROBE = [
   '    close.seek(70); probe.close70 = state()',
   '    close.seek(140); probe.close140 = state()',
   '    close.cancel()',
+  '  }',
+  '  const shortHeight = Math.round(fullHeight * 0.4)',
+  '  const short = OverlayMotion.concealOverlayMotion(surface, content, shortHeight, 1, reduced)',
+  '  probe.short = Boolean(short)',
+  '  if (short) {',
+  '    short.pause()',
+  '    short.seek(0); probe.short0 = state()',
+  '    short.seek(70); probe.short70 = state()',
+  '    short.seek(140); probe.short140 = state()',
+  '    short.cancel()',
   '  }',
   "  document.getElementById('out').textContent = JSON.stringify(probe)",
   '})',
@@ -171,6 +181,7 @@ it(
     expect(result.reduced).toBe(false)
     const full = result.fullHeight
     expect(result.open).toBe(true)
+    expect(result.showFallbackMs).toBeGreaterThan(520)
     expect(result.openDuration).toBe(400)
     expect(result.contentDuration).toBe(400)
 
@@ -211,6 +222,14 @@ it(
     expect(result.close70.opacity).toBeCloseTo(0.25, 2)
     expect(result.close140.height).toBeCloseTo(full * 0.85, 0)
     expect(result.close140.opacity).toBeCloseTo(0, 2)
+    expect(result.short).toBe(true)
+    const short = Math.round(full * 0.4)
+    expect(result.short0.height).toBeCloseTo(short, 0)
+    expect(result.short0.contentY).toBeCloseTo(0, 0)
+    expect(result.short70.height).toBeCloseTo(short * 0.9625, 0)
+    expect(result.short70.height).toBeLessThanOrEqual(short)
+    expect(result.short70.contentY).toBeCloseTo(result.short70.height - short, 0)
+    expect(result.short140.height).toBeCloseTo(short * 0.85, 0)
   },
   TIMEOUT_MS + 10_000,
 )

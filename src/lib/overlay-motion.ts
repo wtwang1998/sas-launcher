@@ -12,7 +12,9 @@ export const OVERLAY_MOTION = {
   frequency: 9.5,
   fadeFraction: 0.4,
   samples: 48,
-  showFallbackMs: 120,
+  // Rust may wait 6 x 20 ms for DPI plus show/focus scheduling; only start
+  // without `overlay:shown` after that legitimate reveal budget has elapsed.
+  showFallbackMs: 600,
   closeFallbackMs: 60,
 } as const
 
@@ -106,23 +108,21 @@ export function revealOverlayMotion(
   )
 }
 
-/** contract: Fold the surface back to 85% and fade it out from wherever it currently is. */
+/** contract: Fold the current surface height to 85% and fade it out. */
 export function concealOverlayMotion(
   surface: HTMLElement,
   content: HTMLElement,
-  fullHeight: number,
-  fromHeight: number,
+  currentHeight: number,
   fromOpacity: number,
   reducedMotion: boolean,
 ): DrawerMotion | null {
   if (reducedMotion || typeof surface.animate !== 'function') return null
-  const safeHeight = Math.max(1, fullHeight)
-  const fromRatio = Math.max(0, fromHeight) / safeHeight
+  const safeHeight = Math.max(1, currentHeight)
   const surfaceFrames: Keyframe[] = []
   const contentFrames: Keyframe[] = []
   for (let index = 0; index <= OVERLAY_MOTION.samples; index += 1) {
     const t = index / OVERLAY_MOTION.samples
-    const ratio = fromRatio + (OVERLAY_MOTION.hideEndHeightRatio - fromRatio) * easeInQuad(t)
+    const ratio = 1 - (1 - OVERLAY_MOTION.hideEndHeightRatio) * easeInQuad(t)
     surfaceFrames.push({
       offset: t,
       height: `${safeHeight * ratio}px`,

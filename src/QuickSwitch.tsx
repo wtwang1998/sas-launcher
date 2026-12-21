@@ -79,15 +79,21 @@ export function QuickSwitch({
   const [revealPhase, setRevealPhase] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle')
   const opening = useRef<DrawerMotion | null>(null)
   const closing = useRef<DrawerMotion | null>(null)
-  const fullHeight = useRef(0)
   const closingRef = useRef(false)
   const closedRef = useRef(false)
   const closeTimer = useRef<number | null>(null)
   const openTimer = useRef<number | null>(null)
-  const drawer = useRef<{ surface: HTMLElement; body: HTMLElement; height: number } | null>(null)
+  const drawer = useRef<{
+    surface: HTMLElement
+    body: HTMLElement
+    height: number
+    bodyHeight: number
+  } | null>(null)
   const startedRef = useRef(false)
   const requestCloseRef = useRef<() => void>(() => {})
   const startOpeningRef = useRef<() => void>(() => {})
+  const shownPressRef = useRef(shownPress)
+  shownPressRef.current = shownPress
   const animated = onMeasured !== undefined
 
   const startOpening = () => {
@@ -126,8 +132,6 @@ export function QuickSwitch({
     closingRef.current = true
     opening.current?.cancel()
     opening.current = null
-    closing.current?.cancel()
-    closing.current = null
     if (closeTimer.current !== null) {
       window.clearTimeout(closeTimer.current)
       closeTimer.current = null
@@ -153,9 +157,11 @@ export function QuickSwitch({
     }
     const surface = card.current
     const body = content.current
-    const full = fullHeight.current
     const fromHeight = surface ? surface.getBoundingClientRect().height : 0
-    const fromOpacity = surface ? Number(window.getComputedStyle(surface).opacity) || 1 : 1
+    const computedOpacity = surface
+      ? Number.parseFloat(window.getComputedStyle(surface).opacity)
+      : 1
+    const fromOpacity = Number.isFinite(computedOpacity) ? computedOpacity : 1
     if (opening.current) {
       opening.current.cancel()
       opening.current = null
@@ -167,8 +173,8 @@ export function QuickSwitch({
       return
     }
     const animation =
-      surface && body && full > 0
-        ? concealOverlayMotion(surface, body, full, fromHeight || full, fromOpacity, false)
+      surface && body && fromHeight > 0
+        ? concealOverlayMotion(surface, body, fromHeight, fromOpacity, false)
         : null
     closing.current = animation
     closeTimer.current = window.setTimeout(
@@ -241,7 +247,7 @@ export function QuickSwitch({
           }
         })
       }
-      if (!alive || !card.current) return
+      if (!alive || !card.current || closingRef.current || closedRef.current) return
       const width = Math.ceil(card.current.getBoundingClientRect().width)
       const surface = card.current
       const body = content.current
@@ -253,8 +259,8 @@ export function QuickSwitch({
         height > 0 &&
         typeof surface.animate === 'function'
       if (animateOpen && body) {
-        fullHeight.current = height
-        drawer.current = { surface, body, height }
+        const bodyHeight = body.getBoundingClientRect().height
+        drawer.current = { surface, body, height, bodyHeight }
         startedRef.current = false
         backdrop.current?.setAttribute('data-reveal', 'opening')
         setRevealPhase('opening')
@@ -262,6 +268,9 @@ export function QuickSwitch({
           () => startOpeningRef.current(),
           OVERLAY_MOTION.showFallbackMs,
         )
+        if (press !== undefined && shownPressRef.current === press) {
+          startOpeningRef.current()
+        }
       } else {
         setRevealPhase('open')
       }
@@ -272,7 +281,7 @@ export function QuickSwitch({
     return () => {
       alive = false
     }
-  }, [measuring, onMeasured, targetScale, animated])
+  }, [measuring, onMeasured, targetScale, animated, press])
 
   useEffect(() => {
     // A press outside the card closes the panel, the way a click anywhere outside a
@@ -287,6 +296,32 @@ export function QuickSwitch({
     document.addEventListener('mousedown', onPress)
     return () => document.removeEventListener('mousedown', onPress)
   }, [])
+
+  useEffect(() => {
+    if (!animated || typeof ResizeObserver === 'undefined' || !content.current) return
+    const body = content.current
+    const observer = new ResizeObserver(() => {
+      const spec = drawer.current
+      if (
+        !spec ||
+        spec.body !== body ||
+        !opening.current ||
+        closingRef.current ||
+        closedRef.current
+      ) {
+        return
+      }
+      const nextHeight = body.getBoundingClientRect().height
+      if (Math.abs(nextHeight - spec.bodyHeight) < 0.5) return
+      opening.current.cancel()
+      opening.current = null
+      drawer.current = { ...spec, bodyHeight: nextHeight }
+      backdrop.current?.removeAttribute('data-reveal')
+      setRevealPhase('open')
+    })
+    observer.observe(body)
+    return () => observer.disconnect()
+  }, [animated])
   const { language, t } = useI18n()
   const [failure, setFailure] = useState<unknown>(null)
   const [query, setQuery] = useState('')
