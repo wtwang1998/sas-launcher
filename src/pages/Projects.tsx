@@ -1,4 +1,4 @@
-import { FolderPlus, Play, Plus, Search, X } from 'lucide-react'
+import { FolderPlus, Play, Plus } from 'lucide-react'
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
@@ -15,6 +15,7 @@ import { NoticeArea } from '../components/NoticeArea'
 import { PresenceRow } from '../components/PresenceRow'
 import { ProjectCard } from '../components/ProjectCard'
 import { projectDraft, type ProjectDraft, ProjectForm } from '../components/ProjectForm'
+import { ProjectSearch } from '../components/ProjectSearch'
 import { configsByRef } from '../lib/config'
 import {
   clampEdgeScrollStep,
@@ -500,27 +501,7 @@ export function Projects({
       </NoticeArea>
 
       {view.projects.length > 0 && (
-        <div className="project-search">
-          <Search className="project-search-icon" size={15} aria-hidden="true" />
-          <input
-            type="search"
-            className="project-search-field"
-            aria-label={t('project.search')}
-            placeholder={t('project.search')}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {query !== '' && (
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={t('common.clear')}
-              onClick={() => setQuery('')}
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        <ProjectSearch query={query} onChange={setQuery} onClear={() => setQuery('')} />
       )}
 
       <Collapsible open={newProjectOpen} className="new-project-slot">

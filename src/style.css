@@ -530,6 +530,22 @@ h2 {
   background: var(--danger-bg);
   border-color: var(--danger-border);
 }
+/* The clear control of a compact search field floats in the trailing gutter. In flow it
+   set the row height from 34 to 46px on the first keystroke; out of flow its 24px chip
+   keeps the field's height, and the pseudo-element widens the hit area back to 32px. */
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+}
+.search-clear::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
 
 .panel {
   border: 1px solid var(--line);
@@ -1245,6 +1261,7 @@ details[open] .disclosure {
    inside it draws none: one box, one focus ring, and a clear button the page draws
    itself rather than the webview. */
 .project-search {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1264,7 +1281,7 @@ details[open] .disclosure {
 .project-search-field {
   flex: 1;
   min-width: 0;
-  padding: 0;
+  padding: 0 32px 0 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -3002,6 +3019,7 @@ body[data-view="overlay"] #root {
    the list. Focus is said once, on the shell: the panel focuses the field every time it
    opens, and a second accent rectangle would sit beside the selected row. */
 .quick-switch-field {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3023,7 +3041,7 @@ body[data-view="overlay"] #root {
 .quick-switch-search {
   flex: 1;
   min-width: 0;
-  padding: 0;
+  padding: 0 32px 0 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -3032,10 +3050,6 @@ body[data-view="overlay"] #root {
 
 .quick-switch-search:focus {
   outline: none;
-}
-
-.quick-switch-clear {
-  flex: 0 0 auto;
 }
 
 .quick-switch-list {
