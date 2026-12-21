@@ -554,7 +554,7 @@ export function QuickSwitch({
             {query !== '' && (
               <button
                 type="button"
-                className="icon-button quick-switch-clear"
+                className="icon-button search-clear"
                 aria-label={t('common.clear')}
                 onClick={() => {
                   setQuery('')

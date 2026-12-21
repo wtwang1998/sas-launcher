@@ -1766,3 +1766,21 @@ it('selects_only_the_rows_the_filter_leaves_on_screen', async () => {
   // argue with the list the reader is looking at.
   expect(screen.getByRole('button', { name: /启动所选（1）/ })).toBeEnabled()
 })
+
+it('clearing_the_search_returns_focus_to_the_field', async () => {
+  const user = userEvent.setup()
+  renderApp(
+    makeView({
+      configs: [builtIn('u8', 'UTF-8', 'zh_CN')],
+      projects: [projectRow('p1', '项目 A')],
+    }),
+  )
+  const search = await screen.findByRole('searchbox', { name: '搜索项目' })
+  await user.type(search, 'yd')
+  const clear = await screen.findByRole('button', { name: '清除' })
+
+  await user.click(clear)
+
+  expect(search).toHaveFocus()
+  expect(screen.queryByRole('button', { name: '清除' })).not.toBeInTheDocument()
+})
