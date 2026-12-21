@@ -415,6 +415,24 @@ describe('the style contract', () => {
     expect(Number(declared('opacity', '.drag-handle'))).toBeGreaterThanOrEqual(0.5)
   })
 
+  it('the_resting_reorder_handle_clears_the_non_text_contrast_floor', () => {
+    // The grip is the pointer path to reordering; dimming it at rest must not take it below
+    // the 3:1 non-text floor the rest of the controls already hold in every palette.
+    const opacity = Number(declared('opacity', '.drag-handle'))
+    const rootPaper = lightDark('--paper', ':root')
+    const rootMuted = lightDark('--muted', ':root')
+    for (const palette of PALETTES) {
+      const paper = palette.surfaces?.['--paper'] ?? rootPaper
+      const muted = palette.surfaces?.['--muted'] ?? rootMuted
+      for (const scheme of ['light', 'dark'] as const) {
+        expect(
+          ratio(srgbMix(muted[scheme], paper[scheme], opacity * 100), paper[scheme]),
+          `${palette.id}/${scheme} resting drag handle`,
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
   it('a_narrow_viewport_wraps_the_row_actions_instead_of_pushing_them_out', () => {
     // At the interface scale's 200 percent step the content column is roughly 306 CSS px.
     // The fixed parts of a row then leave the title no width at all, so it breaks one glyph
