@@ -104,14 +104,14 @@ Maintainers only. A release starts with a tag:
 1. Bump the version everywhere it is written — `package.json`,
    `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and
    `src-tauri/tauri.conf.json` — in one commit on `main`.
-2. Write `docs/release-notes/v<version>.md` from
-   `docs/release-notes-template.md` and commit it with the bump. The workflow
-   publishes that body as the draft, and the file name must match the tag.
+2. Write `docs/release-notes/v<version>.md` following
+   `docs/release-notes-template.md` and the eight-language structure in
+   `docs/release-notes/README.md`, and commit it with the bump. The workflow
+   uploads that body verbatim as the draft, and the file name must match the tag.
 3. Tag that commit `v<version>` and push the tag.
 4. The `Release` workflow refuses to build unless the tag matches every
-   version source, then uploads the installer to a **draft** release. A tag without a
-   notes file still builds: it falls back to `--generate-notes`, which lists
-   pull requests, and `main` receives none, so that body is empty.
+   version source, fails before creating the draft when the notes file is
+   missing, and otherwise uploads the installer to a **draft** release.
 5. Install the draft on a clean Windows machine, check the upgrade from the
    previous version, then publish.
 
