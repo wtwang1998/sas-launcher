@@ -1,4 +1,12 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import {
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import type { Config, ConfigRef, Issue, Project, SasuserCandidate } from '../api'
 import { configReady } from '../lib/config'
 import {
@@ -116,10 +124,20 @@ export function ProjectForm({
   const [nameMissing, setNameMissing] = useState(false)
   const [startupIssue, setStartupIssue] = useState<Issue | null>(null)
   const startupField = useRef<HTMLInputElement>(null)
+  const checkSequence = useRef(0)
   // The check is a function the page hands in; keeping the latest one in a ref
   // keeps a new identity every render from restarting the debounce.
   const check = useRef(onCheckStartupFile)
   check.current = onCheckStartupFile
+  const ask = useCallback(async (path: string, exposed: boolean) => {
+    const sequence = ++checkSequence.current
+    try {
+      const issue = (await check.current?.(path, exposed)) ?? null
+      if (checkSequence.current === sequence) setStartupIssue(issue)
+    } catch {
+      // A check that cannot run reports nothing; the save says the truth.
+    }
+  }, [])
 
   // Ask about the path once typing pauses: the answer saving and launching would
   // give, shown while the form is still open instead of after a refused submit.
@@ -129,22 +147,12 @@ export function ProjectForm({
       setStartupIssue(null)
       return
     }
-    let alive = true
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const issue = (await check.current?.(path, draft.startupExposesPath)) ?? null
-          if (alive) setStartupIssue(issue)
-        } catch {
-          // A check that cannot run reports nothing; the save says the truth.
-        }
-      })()
-    }, 400)
+    const timer = window.setTimeout(() => void ask(path, draft.startupExposesPath), 400)
     return () => {
-      alive = false
       window.clearTimeout(timer)
+      checkSequence.current += 1
     }
-  }, [draft.startupFile, draft.startupExposesPath])
+  }, [draft.startupFile, draft.startupExposesPath, ask])
 
   /**
    * why: Codes that keep the save from succeeding, so they read as errors. Reading
@@ -186,7 +194,12 @@ export function ProjectForm({
   async function migrateScript() {
     if (!onMigrateStartup) return
     const migrated = await onMigrateStartup(draft.startupFile.trim())
-    if (migrated) onChange({ ...draft, startupExposesPath: true })
+    if (migrated) {
+      setStartupIssue(null)
+      onChange({ ...draft, startupExposesPath: true })
+      // Rewriting changes neither the path nor necessarily the switch, so ask again explicitly.
+      void ask(draft.startupFile.trim(), true)
+    }
   }
 
   return (

@@ -437,6 +437,91 @@ it('migrating_the_startup_script_asks_about_the_path_and_turns_the_switch_on', a
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
 })
 
+it('migrating_clears_the_warning_when_the_path_switch_is_already_on', async () => {
+  const user = userEvent.setup()
+  let migrated = false
+  const { backend } = renderApp(
+    makeView({
+      projects: [
+        {
+          id: 'p1',
+          name: '项目 A',
+          note: null,
+          config: null,
+          profile: null,
+          folder: null,
+          startupFile: 'D:/项目/setup.sas',
+          startupExposesPath: true,
+        },
+      ],
+    }),
+    {
+      sasuser_candidates: () => [],
+      check_startup_file: () =>
+        migrated ? null : { code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' },
+      migrate_startup_file: () => {
+        migrated = true
+        return null
+      },
+    },
+  )
+
+  await user.click(await screen.findByLabelText('展开 项目 A'))
+  const alert = await screen.findByRole('alert')
+  const field = alert.closest('.field') as HTMLElement
+  await user.click(within(field).getByRole('button', { name: '迁移启动文件' }))
+
+  await waitFor(() =>
+    expect(backend.calls.filter((call) => call.cmd === 'migrate_startup_file')).toHaveLength(1),
+  )
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  expect(screen.getByRole('switch', { name: '向会话提供启动文件路径' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})
+
+it('migration_rechecks_the_script_instead_of_only_hiding_the_warning', async () => {
+  const user = userEvent.setup()
+  let migrated = false
+  renderApp(
+    makeView({
+      projects: [
+        {
+          id: 'p1',
+          name: '项目 A',
+          note: null,
+          config: null,
+          profile: null,
+          folder: null,
+          startupFile: 'D:/项目/setup.sas',
+          startupExposesPath: true,
+        },
+      ],
+    }),
+    {
+      sasuser_candidates: () => [],
+      check_startup_file: () =>
+        migrated
+          ? { code: 'startupFileMissing', detail: 'D:/项目/setup.sas' }
+          : { code: 'startupNeedsMacro', detail: 'D:/项目/setup.sas' },
+      migrate_startup_file: () => {
+        migrated = true
+        return null
+      },
+    },
+  )
+
+  await user.click(await screen.findByLabelText('展开 项目 A'))
+  const alert = await screen.findByRole('alert')
+  const field = alert.closest('.field') as HTMLElement
+  await user.click(within(field).getByRole('button', { name: '迁移启动文件' }))
+
+  await waitFor(() =>
+    expect(screen.getByRole('alert')).toHaveTextContent('项目的启动代码文件不存在'),
+  )
+})
+
 it('a_startup_file_that_locates_itself_is_reported_beside_the_field', async () => {
   const user = userEvent.setup()
   const { backend } = renderApp(makeView({ configs: [builtIn('u8', 'UTF-8', 'zh_CN')] }), {
