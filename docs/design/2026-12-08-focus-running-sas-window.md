@@ -63,7 +63,7 @@
 - `overlay` 与 `main` 一样**写在 `tauri.conf.json` 里**：`visible: false`、无边框、透明、置顶、`skip_taskbar`、不可缩放。预建的理由是不在热键路径上等 JS 冷启动。
 - 为什么不是运行时用 `WebviewWindowBuilder` 建：在本机上它必然失败，WebView2 报 `0x8007139F`（Tauri 维护者的解释是「不同的 `additional_browser_args` 需要不同的 `data_directory`，否则就是 not in the correct state」），而失败发生在 `setup` 里时会把整个应用拖垮。配置声明的窗口与主窗口走同一条创建路径、同一套参数，这个失败模式从结构上消失。
 - `main.tsx` 按 `location.hash === '#overlay'` 分流渲染浮层，主界面不初始化、不轮询。用同一个 bundle 而不是第二个 Vite 入口：少一个入口就少一处要维护的构建、knip、样式测试配置。
-- 热键按下时 Rust 先 `emit` 一份精简列表（`id`、`name`、`encoding`、`startedAt`、`errors`），再 `show` + 定位。浮层首帧就有数据，不多一次 `invoke('view')` 往返。
+- 热键按下时 Rust 先 `emit` 一份精简列表（`id`、`name`、`startedAt`）与本次 `press` 令牌，此时窗口仍隐藏；前端按内容量出卡片宽度后回传 `reveal_overlay`，Rust 收紧宽度、完成定位与 DPI 交接后才 `show` + `focus`。取舍见 `2026-12-21-overlay-content-width.md`；浮层首帧就有数据与最终尺寸，不多一次 `invoke('view')` 往返。
 - 位置：光标所在显示器的中央。你把 SAS 放在第二块屏时，浮层不该跑到主屏。
 - 失焦即隐藏；`Esc` 永远关闭（不做「先清空搜索」这种第二语义）。
 - **面板是不透明的**。第一版用了半透明 + `backdrop-filter`，真机上项目名和背后的文档互相干扰；根本原因是 `backdrop-filter` 只模糊页面内容，永远看不到透明窗口后面的桌面，CSS 里无解。要真正模糊桌面只能用 DWM 的 Mica/亚克力（Win11 22H2+，Win10 回退），留作以后单独的开关，不做默认。

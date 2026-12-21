@@ -128,6 +128,8 @@ export type OverlayPayload = {
   language: Language
   themePreference: ThemePreference
   palette: PaletteId
+  /** contract: The press this payload belongs to; its width reply carries it back. */
+  press: number
 }
 
 export type Session = {
@@ -292,6 +294,8 @@ export const api = {
   sessionLog: (id: string) => invoke<SessionLog>('session_log', { id }),
   focusSession: (id: string) => invoke<void>('focus_session', { id }),
   hideOverlay: () => invoke<void>('hide_overlay'),
+  /** contract: The measured card width, unlocking the panel only after it is laid out. */
+  revealOverlay: (press: number, width: number) => invoke<void>('reveal_overlay', { press, width }),
   openSasuser: (id: string) => invoke<void>('open_sasuser', { id }),
   openArchive: () => invoke<void>('open_archive'),
   openRepository: () => invoke<void>('open_repository'),

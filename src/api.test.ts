@@ -211,6 +211,12 @@ it('commands_match_the_rust_handler_names', async () => {
       args: { id: 's1' },
     },
     {
+      name: 'revealOverlay',
+      run: () => api.revealOverlay(7, 520),
+      cmd: 'reveal_overlay',
+      args: { press: 7, width: 520 },
+    },
+    {
       name: 'openSasuser',
       run: () => api.openSasuser('s1'),
       cmd: 'open_sasuser',
@@ -338,6 +344,7 @@ it('commands_match_the_rust_handler_names', async () => {
     'openLog',
     'sessionLog',
     'focusSession',
+    'revealOverlay',
     'hideOverlay',
     'setShortcut',
     'setShortcutEnabled',

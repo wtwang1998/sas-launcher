@@ -15,10 +15,18 @@ const payload: OverlayPayload = {
   language: 'en',
   themePreference: 'dark',
   palette: 'ruby',
+  press: 1,
 }
 
 it('draws_a_press_in_the_language_and_look_it_carries', async () => {
-  mockIPC(() => null, { shouldMockEvents: true })
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  mockIPC(
+    (cmd, args) => {
+      calls.push({ cmd, args: args as Record<string, unknown> | undefined })
+      return null
+    },
+    { shouldMockEvents: true },
+  )
   const { unmount } = render(<Overlay />)
 
   // The listener registers asynchronously, so the press is repeated until it lands.
@@ -33,6 +41,13 @@ it('draws_a_press_in_the_language_and_look_it_carries', async () => {
     expect(document.documentElement.lang).toBe('en')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.dataset.palette).toBe('ruby')
+  })
+  // The hidden panel reports its measured card width with the press token, never
+  // resizing the visible window on its own.
+  await waitFor(() => {
+    expect(calls.filter((call) => call.cmd === 'reveal_overlay')).toEqual([
+      { cmd: 'reveal_overlay', args: { press: 1, width: 0 } },
+    ])
   })
 
   // Unlistening is asynchronous: let it finish while the event mock still exists.

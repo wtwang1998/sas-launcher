@@ -1666,6 +1666,14 @@ fn hide_overlay(app: tauri::AppHandle) -> Result<(), Issue> {
     Ok(())
 }
 
+/// Reveal the hidden panel once its React tree has measured the card. The press
+/// token makes a late reply from an older press harmless.
+#[tauri::command]
+fn reveal_overlay(app: tauri::AppHandle, press: u64, width: f64) {
+    let target = app.clone();
+    let _ = app.run_on_main_thread(move || reveal_overlay_now(&target, press, width));
+}
+
 #[tauri::command]
 async fn open_archive(state: State<'_, AppState>) -> Result<(), Issue> {
     with_app(&state, |app| {
@@ -1838,8 +1846,18 @@ async fn discard_downloaded_update(app: AppHandle, version: String) -> Result<()
 /// The quick switch panel window, created hidden at start-up so the hotkey never
 /// waits for a webview to boot.
 const OVERLAY_WINDOW: &str = "overlay";
-/// The card is 460 wide; the window adds the shadow band on both sides.
-const PANEL_WIDTH: f64 = 460.0 + 56.0 * 2.0;
+/// A narrow list stays at the card width the panel shipped with.
+const OVERLAY_CARD_MIN: f64 = 460.0;
+/// Names longer than this truncate: the panel must not span the whole display.
+const OVERLAY_CARD_MAX: f64 = 640.0;
+/// Transparent room on each side for the widest shadow layer in `style.css`.
+const OVERLAY_SHADOW_BAND: f64 = 56.0;
+/// If the webview never answers the measurement, show at the floor without waiting
+/// long enough for the hotkey to feel broken. A late answer cannot resize the panel.
+const OVERLAY_REVEAL_FALLBACK: Duration = Duration::from_millis(120);
+/// Tao applies a monitor's DPI change one event-loop turn after the hidden window
+/// moves. Sizing before that turn lets Windows rescale the final window afterwards.
+const OVERLAY_DPI_WAIT: Duration = Duration::from_millis(20);
 /// What one row of the panel needs; the frontend type is `OverlayEntry`.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1858,6 +1876,7 @@ struct OverlayPayload {
     language: &'static str,
     theme_preference: ThemePreference,
     palette: Palette,
+    press: u64,
 }
 
 /// Whether a focus event should hide the panel.
@@ -1876,6 +1895,50 @@ impl BlurGate {
         let hide = self.held && !gained;
         self.held = gained;
         hide
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PendingOverlay {
+    press: u64,
+    rows: usize,
+}
+
+#[derive(Default)]
+struct OverlayRevealState {
+    issued: u64,
+    pending: Option<PendingOverlay>,
+}
+
+/// One hotkey press waiting for the measurement that decides its final width.
+#[derive(Default)]
+struct OverlayReveal {
+    state: Mutex<OverlayRevealState>,
+}
+
+impl OverlayReveal {
+    fn arm(&self, rows: usize) -> u64 {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.issued = state.issued.wrapping_add(1);
+        let press = state.issued;
+        state.pending = Some(PendingOverlay { press, rows });
+        press
+    }
+
+    fn take(&self, press: u64) -> Option<PendingOverlay> {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if state.pending.as_ref().map(|pending| pending.press) != Some(press) {
+            return None;
+        }
+        state.pending.take()
+    }
+
+    fn is_current(&self, press: u64) -> bool {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .issued
+            == press
     }
 }
 
@@ -1900,6 +1963,7 @@ fn overlay_payload(app: &mut App) -> OverlayPayload {
         language: view.language,
         theme_preference: view.theme_preference,
         palette: view.palette,
+        press: 0,
     }
 }
 
@@ -1960,29 +2024,126 @@ fn overlay_height(rows: usize) -> f64 {
     CHROME + list + BAND_TOP + BAND_BOTTOM
 }
 
-/// Show the panel on the display the pointer is on, with the list it must draw.
+/// The card width for a measured content width, bounded for both short and long
+/// lists and then tightened to the logical width of the monitor the pointer is on.
+/// A non-finite report is a failed measurement and falls back to the floor.
+fn overlay_card_width(measured: f64, monitor_width: Option<f64>) -> f64 {
+    let measured = if measured.is_finite() {
+        measured
+    } else {
+        OVERLAY_CARD_MIN
+    };
+    let preferred = measured.clamp(OVERLAY_CARD_MIN, OVERLAY_CARD_MAX);
+    match monitor_width {
+        Some(width) if width.is_finite() => {
+            preferred.min((width - OVERLAY_SHADOW_BAND * 2.0).max(0.0))
+        }
+        _ => preferred,
+    }
+}
+
+/// The window adds the transparent shadow band on both sides of the card.
+fn overlay_window_width(card_width: f64) -> f64 {
+    card_width + OVERLAY_SHADOW_BAND * 2.0
+}
+
+/// Arm one press: send the rows while hidden, then let the measured width reveal it.
 fn show_quick_switch(app: &AppHandle) {
     let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
         return;
     };
-    let Ok(payload) = with_app(&app.state::<AppState>(), |app| Ok(overlay_payload(app))) else {
+    let Ok(mut payload) = with_app(&app.state::<AppState>(), |app| Ok(overlay_payload(app))) else {
         return;
     };
     let rows = payload.entries.len();
-    let _ = window.set_size(tauri::LogicalSize::new(PANEL_WIDTH, overlay_height(rows)));
+    let press = app.state::<OverlayReveal>().arm(rows);
+    payload.press = press;
+    // A second press while the panel is up measures a fresh list: hide first so
+    // the old width is never resized in front of the user.
+    let _ = window.hide();
     let _ = window.emit("overlay:open", payload);
-    if let Ok(position) = app.cursor_position()
-        && let Ok(Some(monitor)) = app.monitor_from_point(position.x, position.y)
-        && let Ok(size) = window.outer_size()
-    {
-        let at = monitor.position();
-        let area = monitor.size();
-        let x = at.x + (area.width as i32 - size.width as i32) / 2;
-        let y = at.y + (area.height as i32 - size.height as i32) / 3;
+    let fallback = app.clone();
+    let target = fallback.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(OVERLAY_REVEAL_FALLBACK);
+        let _ = fallback.run_on_main_thread(move || {
+            reveal_overlay_now(&target, press, OVERLAY_CARD_MIN);
+        });
+    });
+}
+
+/// Size the hidden panel to its measured width, position it on the pointer's
+/// display and only then make it visible so the first frame is already final.
+fn reveal_overlay_now(app: &AppHandle, press: u64, measured: f64) {
+    let Some(pending) = app.state::<OverlayReveal>().take(press) else {
+        return;
+    };
+    let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
+        return;
+    };
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|position| {
+            app.monitor_from_point(position.x, position.y)
+                .ok()
+                .flatten()
+        })
+        .or_else(|| window.current_monitor().ok().flatten())
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let monitor_width = monitor
+        .as_ref()
+        .map(|screen| screen.size().width as f64 / screen.scale_factor());
+    let card_width = overlay_card_width(measured, monitor_width);
+    let window_width = overlay_window_width(card_width);
+    let window_height = overlay_height(pending.rows);
+    if let Some(screen) = monitor {
+        let scale = screen.scale_factor();
+        let at = screen.position();
+        let area = screen.size();
+        let width = (window_width * scale).round().max(1.0) as u32;
+        let height = (window_height * scale).round().max(1.0) as u32;
+        let x = at.x + ((area.width as f64 - width as f64) / 2.0).round() as i32;
+        let y = at.y + ((area.height as f64 - height as f64) / 3.0).round() as i32;
         let _ = window.set_position(PhysicalPosition::new(x, y));
+        let current_scale = window.scale_factor().unwrap_or(scale);
+        if (current_scale - scale).abs() > 0.001 {
+            finish_after_dpi(app.clone(), press, width, height, scale, 0);
+            return;
+        }
+        let _ = window.set_size(tauri::PhysicalSize::new(width, height));
+    } else {
+        let _ = window.set_size(tauri::LogicalSize::new(window_width, window_height));
     }
     let _ = window.show();
     let _ = window.set_focus();
+}
+
+/// Finish revealing once the hidden window has adopted the target monitor's DPI.
+fn finish_after_dpi(app: AppHandle, press: u64, width: u32, height: u32, scale: f64, attempts: u8) {
+    std::thread::spawn(move || {
+        std::thread::sleep(OVERLAY_DPI_WAIT);
+        let fallback = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if !fallback.state::<OverlayReveal>().is_current(press) {
+                return;
+            }
+            let Some(window) = fallback.get_webview_window(OVERLAY_WINDOW) else {
+                return;
+            };
+            if attempts < 5
+                && let Ok(current) = window.scale_factor()
+                && (current - scale).abs() > 0.001
+            {
+                // Windows usually finishes by now; give a slower hand-off one more turn.
+                finish_after_dpi(fallback.clone(), press, width, height, scale, attempts + 1);
+                return;
+            }
+            let _ = window.set_size(tauri::PhysicalSize::new(width, height));
+            let _ = window.show();
+            let _ = window.set_focus();
+        });
+    });
 }
 
 /// The one tray icon this app owns.
@@ -2107,6 +2268,7 @@ fn main() {
     tauri::Builder::default()
         .manage(initial_app_state())
         .manage(Arc::new(update::Downloads::default()))
+        .manage(OverlayReveal::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             show_main_window(app);
         }))
@@ -2273,6 +2435,7 @@ fn main() {
             session_log,
             focus_session,
             hide_overlay,
+            reveal_overlay,
             set_shortcut,
             set_shortcut_enabled,
             open_sasuser,
@@ -3679,5 +3842,51 @@ mod tests {
         );
         assert_eq!(local_data_root(None), None);
         assert_eq!(local_data_root(Some(std::ffi::OsString::new())), None);
+    }
+
+    #[test]
+    fn overlay_card_width_keeps_short_content_at_the_minimum() {
+        assert_eq!(overlay_card_width(320.0, Some(1920.0)), 460.0);
+    }
+
+    #[test]
+    fn overlay_card_width_uses_the_measured_width_inside_the_bounds() {
+        assert_eq!(overlay_card_width(520.0, Some(1920.0)), 520.0);
+    }
+
+    #[test]
+    fn overlay_card_width_caps_long_names() {
+        assert_eq!(overlay_card_width(900.0, Some(1920.0)), 640.0);
+    }
+
+    #[test]
+    fn overlay_card_width_tightens_to_the_monitor_even_below_the_minimum() {
+        assert_eq!(overlay_card_width(900.0, Some(700.0)), 588.0);
+        assert_eq!(overlay_card_width(900.0, Some(500.0)), 388.0);
+    }
+
+    #[test]
+    fn overlay_card_width_falls_back_for_non_finite_measurements() {
+        assert_eq!(overlay_card_width(f64::NAN, Some(1920.0)), 460.0);
+        assert_eq!(overlay_card_width(f64::INFINITY, Some(1920.0)), 460.0);
+    }
+
+    #[test]
+    fn overlay_window_width_adds_both_shadow_bands() {
+        assert_eq!(overlay_window_width(460.0), 572.0);
+        assert_eq!(overlay_window_width(640.0), 752.0);
+    }
+
+    #[test]
+    fn overlay_reveal_accepts_only_the_latest_press() {
+        let reveal = OverlayReveal::default();
+        let first = reveal.arm(2);
+        let second = reveal.arm(3);
+        assert!(!reveal.is_current(first));
+        assert!(reveal.is_current(second));
+        assert!(reveal.take(first).is_none());
+        let pending = reveal.take(second).unwrap();
+        assert_eq!(pending.rows, 3);
+        assert!(reveal.take(second).is_none());
     }
 }

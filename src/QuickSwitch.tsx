@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import type { OverlayEntry } from './api'
 import { issueText } from './i18n'
@@ -52,11 +52,31 @@ function marked(name: string, span: Hit['span']) {
 export function QuickSwitch({
   entries,
   now = Date.now(),
+  onMeasured,
 }: {
   entries: readonly OverlayEntry[]
   now?: number
+  onMeasured?: (width: number) => void
 }) {
   const card = useRef<HTMLDivElement>(null)
+  const [measuring, setMeasuring] = useState(onMeasured !== undefined)
+
+  useLayoutEffect(() => {
+    if (!onMeasured || !measuring) return
+    let alive = true
+    const report = () => {
+      if (!alive || !card.current) return
+      const width = Math.ceil(card.current.getBoundingClientRect().width)
+      setMeasuring(false)
+      onMeasured(width)
+    }
+    const fonts = document.fonts
+    if (fonts) void fonts.ready.then(report)
+    else report()
+    return () => {
+      alive = false
+    }
+  }, [measuring, onMeasured])
 
   useEffect(() => {
     // A press outside the card closes the panel, the way a click anywhere outside a
@@ -150,6 +170,7 @@ export function QuickSwitch({
       <div
         ref={card}
         className="quick-switch"
+        data-measuring={measuring ? '' : undefined}
         role="dialog"
         aria-modal="true"
         aria-label={t('session.quickSwitchTitle')}
