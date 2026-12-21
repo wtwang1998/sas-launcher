@@ -81,9 +81,9 @@ npm run check        # 格式、lint、clippy、类型、两套测试
 仅维护者。一次发布从一个 tag 开始：
 
 1. 在 `main` 上用一次提交把版本号改全：`package.json`、`package-lock.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json`。
-2. 按 `docs/release-notes-template.md` 写 `docs/release-notes/v<version>.md`，和版本号一起提交；workflow 直接把这份正文用作 draft 内容，文件名必须与 tag 一致。
+2. 按 `docs/release-notes-template.md` 与其中指向的 `docs/release-notes/README.md` 八语结构写 `docs/release-notes/v<version>.md`，和版本号一起提交；workflow 直接把这份正文用作 draft 内容，文件名必须与 tag 一致。
 3. 给那个提交打 `v<version>` tag 并推送。
-4. `Release` workflow 会先校验 tag 与每一处版本来源一致，不符就不构建；通过后把安装包传到 **draft** release。没有留下正文文件的 tag 仍会构建，退回 `--generate-notes`，而它只列 PR、`main` 不收 PR，所以正文是空的。
+4. `Release` workflow 会先校验 tag 与每一处版本来源一致，不符就不构建；缺少发布说明文件时会在创建草稿前直接失败；通过后把安装包传到 **draft** release。
 5. 在一台干净的 Windows 机器上安装这个 draft，检查从上一版本的升级路径，再手动发布。
 
 安装包没有代码签名，运行前 SmartScreen 会警告，release 说明里已经写明。
