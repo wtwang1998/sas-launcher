@@ -53,6 +53,26 @@ function marked(name: string, span: Hit['span']) {
   )
 }
 
+function naturalCardHeight(
+  surface: HTMLElement,
+  body: HTMLElement,
+  fallbackHeight: number,
+  fallbackBodyHeight: number,
+) {
+  const bodyHeight = body.getBoundingClientRect().height
+  const style = window.getComputedStyle(surface)
+  const chrome = [
+    style.paddingTop,
+    style.paddingBottom,
+    style.borderTopWidth,
+    style.borderBottomWidth,
+  ].map((value) => Number.parseFloat(value))
+  if (chrome.every((value) => Number.isFinite(value))) {
+    return bodyHeight + chrome.reduce((sum, value) => sum + value, 0)
+  }
+  return Math.abs(bodyHeight - fallbackBodyHeight) < 0.5 ? fallbackHeight : bodyHeight
+}
+
 /** contract: The hotkey panel lists only running sessions, filtered by a syllable
  * query, in an order that does not depend on how the list arrived. The dictionary
  * loads after the first paint, so opening the panel never waits on it; until it
@@ -158,6 +178,16 @@ export function QuickSwitch({
     const surface = card.current
     const body = content.current
     const fromHeight = surface ? surface.getBoundingClientRect().height : 0
+    const openingNow = opening.current !== null
+    const naturalHeight =
+      openingNow && surface && body
+        ? naturalCardHeight(
+            surface,
+            body,
+            drawer.current?.height ?? fromHeight,
+            drawer.current?.bodyHeight ?? 0,
+          )
+        : fromHeight
     const computedOpacity = surface
       ? Number.parseFloat(window.getComputedStyle(surface).opacity)
       : 1
@@ -174,7 +204,14 @@ export function QuickSwitch({
     }
     const animation =
       surface && body && fromHeight > 0
-        ? concealOverlayMotion(surface, body, fromHeight, fromOpacity, false)
+        ? concealOverlayMotion(
+            surface,
+            body,
+            naturalHeight || fromHeight,
+            fromHeight,
+            fromOpacity,
+            false,
+          )
         : null
     closing.current = animation
     closeTimer.current = window.setTimeout(
@@ -315,7 +352,11 @@ export function QuickSwitch({
       if (Math.abs(nextHeight - spec.bodyHeight) < 0.5) return
       opening.current.cancel()
       opening.current = null
-      drawer.current = { ...spec, bodyHeight: nextHeight }
+      drawer.current = {
+        ...spec,
+        height: spec.surface.getBoundingClientRect().height,
+        bodyHeight: nextHeight,
+      }
       backdrop.current?.removeAttribute('data-reveal')
       setRevealPhase('open')
     })

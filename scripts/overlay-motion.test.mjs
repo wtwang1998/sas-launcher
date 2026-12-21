@@ -96,7 +96,7 @@ const PROBE = [
   '    open.cancel()',
   '    probe.afterCancel = state()',
   '  }',
-  '  const close = OverlayMotion.concealOverlayMotion(surface, content, fullHeight, 1, reduced)',
+  '  const close = OverlayMotion.concealOverlayMotion(surface, content, fullHeight, fullHeight, 1, reduced)',
   '  probe.close = Boolean(close)',
   '  if (close) {',
   '    close.pause()',
@@ -107,7 +107,7 @@ const PROBE = [
   '    close.cancel()',
   '  }',
   '  const shortHeight = Math.round(fullHeight * 0.4)',
-  '  const short = OverlayMotion.concealOverlayMotion(surface, content, shortHeight, 1, reduced)',
+  '  const short = OverlayMotion.concealOverlayMotion(surface, content, shortHeight, shortHeight, 1, reduced)',
   '  probe.short = Boolean(short)',
   '  if (short) {',
   '    short.pause()',
@@ -115,6 +115,15 @@ const PROBE = [
   '    short.seek(70); probe.short70 = state()',
   '    short.seek(140); probe.short140 = state()',
   '    short.cancel()',
+  '  }',
+  '  const partialHeight = Math.round(fullHeight * 0.8)',
+  '  const mid = OverlayMotion.concealOverlayMotion(surface, content, fullHeight, partialHeight, 1, reduced)',
+  '  probe.mid = Boolean(mid)',
+  '  if (mid) {',
+  '    mid.pause()',
+  '    mid.seek(0); probe.mid0 = state()',
+  '    mid.seek(140); probe.mid140 = state()',
+  '    mid.cancel()',
   '  }',
   "  document.getElementById('out').textContent = JSON.stringify(probe)",
   '})',
@@ -230,6 +239,11 @@ it(
     expect(result.short70.height).toBeLessThanOrEqual(short)
     expect(result.short70.contentY).toBeCloseTo(result.short70.height - short, 0)
     expect(result.short140.height).toBeCloseTo(short * 0.85, 0)
+    expect(result.mid).toBe(true)
+    const partial = Math.round(full * 0.8)
+    expect(result.mid0.height).toBeCloseTo(partial, 0)
+    expect(result.mid0.contentY).toBeCloseTo(partial - full, 0)
+    expect(result.mid140.height).toBeCloseTo(full * 0.85, 0)
   },
   TIMEOUT_MS + 10_000,
 )
