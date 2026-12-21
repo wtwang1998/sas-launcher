@@ -204,14 +204,14 @@ export function QuickSwitch({
   useEffect(() => {
     if (!animated) return
     let alive = true
-    const unlisten = listen('overlay:dismiss', () => {
-      if (alive) requestCloseRef.current()
+    const unlisten = listen<number>('overlay:dismiss', (event) => {
+      if (alive && event.payload === press) requestCloseRef.current()
     })
     return () => {
       alive = false
       void unlisten.then((off) => off())
     }
-  }, [animated])
+  }, [animated, press])
 
   useEffect(() => {
     if (animated && press !== undefined && shownPress === press) startOpeningRef.current()

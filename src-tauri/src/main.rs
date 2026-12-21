@@ -1892,9 +1892,10 @@ struct BlurGate {
 }
 
 impl BlurGate {
-    /// Feed one focus event; `true` means hide the panel now.
-    fn on_focus(&mut self, gained: bool) -> bool {
-        let hide = self.held && !gained;
+    /// Feed one focus event with whether the panel is still visible; `true`
+    /// means dismiss it. A blur after our own hide is not a dismissal.
+    fn on_focus(&mut self, gained: bool, visible: bool) -> bool {
+        let hide = self.held && !gained && visible;
         self.held = gained;
         hide
     }
@@ -1961,6 +1962,13 @@ impl OverlayReveal {
             .unwrap_or_else(|error| error.into_inner())
             .issued
             == press
+    }
+
+    fn current(&self) -> u64 {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .issued
     }
 }
 
@@ -2348,12 +2356,18 @@ fn main() {
                 let dismiss_on_blur = overlay.clone();
                 overlay.clone().on_window_event(move |event| {
                     if let WindowEvent::Focused(gained) = event
-                        && gate
-                            .lock()
-                            .unwrap_or_else(|error| error.into_inner())
-                            .on_focus(*gained)
+                        && {
+                            let visible = dismiss_on_blur.is_visible().unwrap_or(false);
+                            gate.lock()
+                                .unwrap_or_else(|error| error.into_inner())
+                                .on_focus(*gained, visible)
+                        }
                     {
-                        let _ = dismiss_on_blur.emit("overlay:dismiss", ());
+                        let press = dismiss_on_blur
+                            .app_handle()
+                            .state::<OverlayReveal>()
+                            .current();
+                        let _ = dismiss_on_blur.emit("overlay:dismiss", press);
                     }
                 });
             }
@@ -3977,6 +3991,18 @@ mod tests {
             result >= 0,
             "DwmSetWindowAttribute rejected the overlay transitions: {result:#x}"
         );
+    }
+
+    #[test]
+    fn blur_gate_only_dismisses_a_visible_panel_that_held_focus() {
+        let mut gate = BlurGate::default();
+        assert!(!gate.on_focus(false, true));
+        assert!(!gate.on_focus(true, true));
+        assert!(!gate.on_focus(false, false));
+        assert!(!gate.on_focus(false, true));
+        assert!(!gate.on_focus(true, true));
+        assert!(gate.on_focus(false, true));
+        assert!(!gate.on_focus(false, true));
     }
 
     #[test]

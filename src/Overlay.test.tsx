@@ -1,6 +1,6 @@
 import { emit } from '@tauri-apps/api/event'
 import { mockIPC } from '@tauri-apps/api/mocks'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import type { OverlayPayload } from './api'
 import { Overlay } from './Overlay'
@@ -161,6 +161,30 @@ it('cancels_a_pending_close_when_a_new_press_reopens_the_panel', async () => {
   })
   await new Promise((resolve) => setTimeout(resolve, 280))
   expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('ignores_a_dismiss_belonging_to_an_older_press', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls, 2)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+
+  await act(async () => {
+    await emit('overlay:dismiss', 1)
+  })
+  await new Promise((resolve) => setTimeout(resolve, 220))
+  expect(backdrop).not.toHaveAttribute('data-reveal', 'closing')
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+
+  await act(async () => {
+    await emit('overlay:dismiss', 2)
+  })
+  expect(backdrop).toHaveAttribute('data-reveal', 'closing')
+  await waitFor(() => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1), {
+    timeout: 600,
+  })
 
   unmount()
   await new Promise((resolve) => setTimeout(resolve, 0))

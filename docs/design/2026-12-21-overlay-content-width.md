@@ -52,14 +52,15 @@
 - `.quick-switch` 是抽屉可见表面，`overflow: hidden`，阴影与圆角跟着其高度变化；`.quick-switch-body` 按最终完整高度排版。`src/lib/overlay-motion.ts` 按弹簧函数采样 48 帧：表面高度 `H × ratio(t)`，内容 `translateY((ratio(t) - 1) × H)`，透明度取 `easeOutQuad(t / 0.4)`。过冲时表面短暂超过最终高度、内容整体向下越过终点，再回落静止。结束或取消后无 `height/opacity/transform` 残留。
 - 动画不能在隐藏预热期间提前跑掉：测量完成时先给遮罩设 `data-reveal="opening"` 并把表面 `opacity: 0`；Rust 在 `window.show()`、`set_focus()` 后发出 `overlay:shown(press)`，父级 `Overlay` 把该 `press` 传回，`QuickSwitch` 才创建并播放 WAAPI；120 ms 没收到确认时作为异常兜底直接启动。这样第一个可见帧是接近 0 透明度的抽屉，而不是已经播完的终态。
 - 关闭统一经 `requestClose()`：Esc、回车选择、点击外部、以及 Rust 在失焦时发出的 `overlay:dismiss` 都进入同一关闭态。若打开动画尚未播完，就读取当前高度和透明度，从当前状态在 140 ms 内 ease-in 收到最终高度 85% 并淡出；动画结束（或 60 ms 安全兜底）才调用 `hide_overlay`。新热键会卸载旧组件、取消旧动画与计时器，旧关闭不会隐藏新面板。
+- `overlay:dismiss` 只能代表“仍可见的面板被用户切走焦点”：`hide_overlay` 主动隐藏窗口时也会产生 `Focused(false)`，若照样发事件，它会在隐藏的 WebView 中排队，等下一次热键显示后被新组件误当成当前失焦而立即关闭。因此 Rust 的 `BlurGate.on_focus(gained, visible)` 对隐藏窗口返回不关闭，只有 `held && !gained && visible` 才发事件，并附上当前 `press`；前端只接受 `event.payload === press` 的 dismiss。旧 press 的迟到事件被直接忽略，第二次及以后的热键能稳定重新展开。
 - `prefersReducedMotion()` 为真时完全不创建 WAAPI，不等待 400/140 ms，直接显示或调用 `hide_overlay`。
 
 ## 测试放在哪
 
 - **Rust 纯函数与真实窗口**：`overlay_card_width`、`overlay_window_width` 覆盖短、中、长、显示器收紧到低于最小值、NaN/Infinity；`OverlayReveal` 覆盖旧 `press` 被忽略且只能取走一次；真实 `CreateWindowExW` 顶层窗口验证 `DWMWA_TRANSITIONS_FORCEDISABLED` 被 DWM 接受。
-- **IPC 契约与页面**：`reveal_overlay` 的命令名与 `{ press, width }` 参数键由 `src/api.test.ts` 和 Rust handler 对齐；`Overlay.test.tsx` 固定住“事件 → 等目标 DPR → 测量 → 带本次 `press` 回报”，DPR 未对齐时不得提前调用命令；关闭必须先进入 `data-reveal="closing"`，Esc/选择/外部点击都等到动画时间后才调用一次 `hide_overlay`，快速重开取消旧关闭。
+- **IPC 契约与页面**：`reveal_overlay` 的命令名与 `{ press, width }` 参数键由 `src/api.test.ts` 和 Rust handler 对齐；`Overlay.test.tsx` 固定住“事件 → 等目标 DPR → 测量 → 带本次 `press` 回报”，DPR 未对齐时不得提前调用命令；关闭必须先进入 `data-reveal="closing"`，Esc/选择/外部点击都等到动画时间后才调用一次 `hide_overlay`，快速重开取消旧关闭，旧 press 的 `overlay:dismiss` 不改变当前面板、当前 press 的才进入关闭。
 - **真实 Chromium**：`scripts/overlay-width.test.mjs` 用真实 `QuickSwitch` 与 `style.css` 验证 460 下限、自然宽度、640 上限，以及最终态铺满窗口、过滤后短列表宽度不变；`scripts/overlay-motion.test.mjs` 用真实布局与 WAAPI 验证起始高度 75%、内容位移等于高度减最终高度、松开后过冲约为行程 5–9%、400 ms 回落到 100% 且透明度到 1、取消后无残留；关闭 140 ms 在 70 ms 时高度为 96.25%、透明度 0.25，终点 85% 与 0；`--force-prefers-reduced-motion` 下不创建动画。jsdom 没有排版，不在那里假装测试。
-- **真机**：Windows 2880×1800 主屏（200%）与 2560×1440 副屏（100%）之间，用 Win32 轮询隐藏/可见窗口矩形并高帧率抓取可见帧。修复前 200%→100% 的第一可见帧仍是放大裁切的卡片，下一帧才正常；加入 DPR 门控后，首次出现即正常 DPR 的卡片。加入抽屉后，跨屏打开的可见帧依次为：顶边固定在最终位置、卡片从低透明度开始，底边约 `142 → 187 → 222 → 227`px（相对裁剪坐标，越过最终约 230px 后回落），随后稳定；按下 Esc 后底边从约 230px 快速收到约 155px 并淡出消失，顶边保持不动，没有圆形扩散。
+- **真机**：Windows 2880×1800 主屏（200%）与 2560×1440 副屏（100%）之间，用 Win32 轮询隐藏/可见窗口矩形并高帧率抓取可见帧。修复前 200%→100% 的第一可见帧仍是放大裁切的卡片，下一帧才正常；加入 DPR 门控后，首次出现即正常 DPR 的卡片。加入抽屉后，跨屏打开的可见帧依次为：顶边固定在最终位置、卡片从低透明度开始，底边约 `142 → 187 → 222 → 227`px（相对裁剪坐标，越过最终约 230px 后回落），随后稳定；按下 Esc 后底边从约 230px 快速收到约 155px 并淡出消失，顶边保持不动，没有圆形扩散。重复热键验收中连续按 Esc 关闭后再次热键都能在约 170–250 ms 内重新打开并重新聚焦，原先“第二次打开约 150 ms 后被自动关闭”的时间线消失；桌面有其他程序主动抢走焦点时仍按设计播放关闭动画，不把这种情况误判为重复打开失败。
 
 ## 代价与边界
 
