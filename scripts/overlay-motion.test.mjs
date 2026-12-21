@@ -56,7 +56,7 @@ const PROBE = [
   "  const surface = document.querySelector('.quick-switch')",
   "  const content = document.querySelector('.quick-switch-body')",
   '  const fullHeight = surface.getBoundingClientRect().height',
-  "  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches",
+  '  const reduced = __REDUCED_MOTION__',
   '  const state = () => {',
   '    const style = getComputedStyle(surface)',
   '    const transform = getComputedStyle(content).transform',
@@ -134,7 +134,7 @@ function probe(reducedMotion) {
 <link rel="stylesheet" href="sheet.css">
 <style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style>
 </head><body data-view="overlay"><div id="root">${markup()}</div><pre id="out">pending</pre>
-<script src="motion.js"></script><script>${PROBE}</script></body></html>`
+<script src="motion.js"></script><script>${PROBE.replace('__REDUCED_MOTION__', String(reducedMotion))}</script></body></html>`
     writeFileSync(join(dir, 'page.html'), html)
     const args = [
       '--headless=new',
