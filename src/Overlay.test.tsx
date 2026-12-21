@@ -1,6 +1,7 @@
 import { emit } from '@tauri-apps/api/event'
 import { mockIPC } from '@tauri-apps/api/mocks'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, expect, it } from 'vitest'
 import type { OverlayPayload } from './api'
 import { Overlay } from './Overlay'
@@ -188,6 +189,103 @@ it('ignores_a_dismiss_belonging_to_an_older_press', async () => {
 
   unmount()
   await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('starts_the_drawer_again_after_a_strict_mode_effect_replay', async () => {
+  const originalAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  const originalFonts = Object.getOwnPropertyDescriptor(document, 'fonts')
+  const animations: { playState: string; play: () => void }[] = []
+  class FakeAnimation {
+    currentTime = 0
+    playState = 'running'
+    finished = new Promise<void>(() => {})
+    play() {
+      this.playState = 'running'
+    }
+    pause() {
+      this.playState = 'paused'
+    }
+    cancel() {
+      this.playState = 'idle'
+    }
+  }
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    value: () => {
+      const animation = new FakeAnimation()
+      animations.push(animation)
+      return animation
+    },
+  })
+  HTMLElement.prototype.getBoundingClientRect = () =>
+    ({ width: 500, height: 180, top: 0, left: 0, right: 500, bottom: 180 }) as DOMRect
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  })
+
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  mockIPC(
+    (cmd, args) => {
+      calls.push({ cmd, args: args as Record<string, unknown> | undefined })
+      return null
+    },
+    { shouldMockEvents: true },
+  )
+  const { unmount } = render(
+    <StrictMode>
+      <Overlay />
+    </StrictMode>,
+  )
+
+  try {
+    await waitFor(async () => {
+      await emit('overlay:open', { ...payload, press: 1 })
+      expect(screen.getByRole('option', { name: /Cardio study/ })).toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(calls.some((call) => call.cmd === 'reveal_overlay' && call.args?.press === 1)).toBe(
+        true,
+      )
+    })
+    await act(async () => {
+      await emit('overlay:shown', 1)
+    })
+    await waitFor(() => expect(animations).toHaveLength(2))
+    expect(animations.every((animation) => animation.playState === 'running')).toBe(true)
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+    await waitFor(
+      () => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1),
+      { timeout: 700 },
+    )
+    const afterFirstClose = animations.length
+
+    await act(async () => {
+      await emit('overlay:open', { ...payload, press: 2 })
+    })
+    await waitFor(() => {
+      expect(calls.some((call) => call.cmd === 'reveal_overlay' && call.args?.press === 2)).toBe(
+        true,
+      )
+    })
+    await act(async () => {
+      await emit('overlay:shown', 2)
+    })
+    await waitFor(() => expect(animations.length).toBe(afterFirstClose + 2))
+    expect(
+      animations.slice(afterFirstClose).every((animation) => animation.playState === 'running'),
+    ).toBe(true)
+  } finally {
+    unmount()
+    if (originalAnimate) Object.defineProperty(Element.prototype, 'animate', originalAnimate)
+    else delete (Element.prototype as { animate?: unknown }).animate
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+    if (originalFonts) Object.defineProperty(document, 'fonts', originalFonts)
+    else delete (document as { fonts?: unknown }).fonts
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
 })
 
 it('waits_for_the_target_display_scale_before_reporting_the_width', async () => {

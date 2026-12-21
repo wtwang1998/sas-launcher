@@ -185,7 +185,6 @@ export function QuickSwitch({
     return () => {
       closedRef.current = true
       closingRef.current = true
-      drawer.current = null
       opening.current?.cancel()
       opening.current = null
       closing.current?.cancel()
