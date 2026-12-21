@@ -1901,6 +1901,23 @@ impl BlurGate {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum QuickSwitchToggle {
+    Open,
+    CancelPending,
+    Notify(u64),
+}
+
+fn quick_switch_toggle(visible: bool, pending: bool, press: u64) -> QuickSwitchToggle {
+    if visible {
+        QuickSwitchToggle::Notify(press)
+    } else if pending {
+        QuickSwitchToggle::CancelPending
+    } else {
+        QuickSwitchToggle::Open
+    }
+}
+
 #[derive(Clone, Copy)]
 struct OverlayScreen {
     x: i32,
@@ -1969,6 +1986,14 @@ impl OverlayReveal {
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .issued
+    }
+
+    fn cancel_pending(&self) -> Option<PendingOverlay> {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .pending
+            .take()
     }
 }
 
@@ -2150,6 +2175,31 @@ fn show_quick_switch(app: &AppHandle) {
             reveal_overlay_now(&target, press, OVERLAY_CARD_MIN);
         });
     });
+}
+
+/// The hotkey toggles a visible panel, cancels a still-hidden pending reveal,
+/// and opens only when there is neither.
+fn toggle_quick_switch(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(OVERLAY_WINDOW) else {
+        return;
+    };
+    let reveal = app.state::<OverlayReveal>();
+    let visible = window.is_visible().unwrap_or(false);
+    let pending = reveal
+        .state
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .pending
+        .is_some();
+    match quick_switch_toggle(visible, pending, reveal.current()) {
+        QuickSwitchToggle::Open => show_quick_switch(app),
+        QuickSwitchToggle::CancelPending => {
+            let _ = reveal.cancel_pending();
+        }
+        QuickSwitchToggle::Notify(press) => {
+            let _ = window.emit("overlay:toggle", press);
+        }
+    }
 }
 
 /// Size the hidden panel to its measured width, position it on the pointer's
@@ -2391,7 +2441,7 @@ fn main() {
             // registration and the message loop.
             let registration = hotkey::spawn(chord, move || {
                 let inner = pressed.clone();
-                let _ = pressed.run_on_main_thread(move || show_quick_switch(&inner));
+                let _ = pressed.run_on_main_thread(move || toggle_quick_switch(&inner));
             });
             let taken = enabled && registration.initial() != hotkey::State::Registered;
             if !enabled {
@@ -4003,6 +4053,33 @@ mod tests {
         assert!(!gate.on_focus(true, true));
         assert!(gate.on_focus(false, true));
         assert!(!gate.on_focus(false, true));
+    }
+
+    #[test]
+    fn quick_switch_hotkey_toggles_or_cancels_a_pending_show() {
+        assert_eq!(
+            quick_switch_toggle(true, false, 7),
+            QuickSwitchToggle::Notify(7)
+        );
+        assert_eq!(
+            quick_switch_toggle(true, true, 7),
+            QuickSwitchToggle::Notify(7)
+        );
+        assert_eq!(
+            quick_switch_toggle(false, true, 7),
+            QuickSwitchToggle::CancelPending
+        );
+        assert_eq!(
+            quick_switch_toggle(false, false, 7),
+            QuickSwitchToggle::Open
+        );
+
+        let reveal = OverlayReveal::default();
+        assert_eq!(reveal.arm(1, None), 1);
+        let cancelled = reveal.cancel_pending().expect("the pending reveal");
+        assert_eq!(cancelled.press, 1);
+        assert!(reveal.take(1).is_none());
+        assert!(reveal.cancel_pending().is_none());
     }
 
     #[test]

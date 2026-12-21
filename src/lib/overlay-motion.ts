@@ -108,6 +108,46 @@ export function revealOverlayMotion(
   )
 }
 
+/** contract: Continue from a closing frame back to the natural card height. */
+export function reopenOverlayMotion(
+  surface: HTMLElement,
+  content: HTMLElement,
+  naturalHeight: number,
+  renderedHeight: number,
+  fromOpacity: number,
+  reducedMotion: boolean,
+): DrawerMotion | null {
+  if (reducedMotion || typeof surface.animate !== 'function') return null
+  const safeHeight = Math.max(1, naturalHeight)
+  const fromRatio = Math.max(0, renderedHeight) / safeHeight
+  const opacity = Math.max(0, Math.min(1, fromOpacity))
+  const surfaceFrames: Keyframe[] = []
+  const contentFrames: Keyframe[] = []
+  for (let index = 0; index <= OVERLAY_MOTION.samples; index += 1) {
+    const t = index / OVERLAY_MOTION.samples
+    const spring = springProgress(t)
+    const ratio = fromRatio + (1 - fromRatio) * spring
+    surfaceFrames.push({
+      offset: t,
+      height: `${safeHeight * ratio}px`,
+      opacity: opacity + (1 - opacity) * easeOutQuad(t / OVERLAY_MOTION.fadeFraction),
+    })
+    contentFrames.push({
+      offset: t,
+      transform: `translateY(${(ratio - 1) * safeHeight}px)`,
+    })
+  }
+  const options: KeyframeAnimationOptions = {
+    duration: OVERLAY_MOTION.revealMs,
+    easing: 'linear',
+    fill: 'none',
+  }
+  return controller(
+    surface.animate(surfaceFrames, options),
+    content.animate(contentFrames, options),
+  )
+}
+
 /** contract: Fold the rendered surface toward 85% of its natural height and fade it out. */
 export function concealOverlayMotion(
   surface: HTMLElement,

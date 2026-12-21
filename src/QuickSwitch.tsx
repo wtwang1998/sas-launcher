@@ -11,6 +11,7 @@ import {
   OVERLAY_MOTION,
   type DrawerMotion,
   concealOverlayMotion,
+  reopenOverlayMotion,
   revealOverlayMotion,
 } from './lib/overlay-motion'
 import { type Hit, type SearchKey, rankSessions } from './lib/search'
@@ -99,6 +100,7 @@ export function QuickSwitch({
   const [revealPhase, setRevealPhase] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle')
   const opening = useRef<DrawerMotion | null>(null)
   const closing = useRef<DrawerMotion | null>(null)
+  const closingNatural = useRef(0)
   const closingRef = useRef(false)
   const closedRef = useRef(false)
   const closeTimer = useRef<number | null>(null)
@@ -111,6 +113,7 @@ export function QuickSwitch({
   } | null>(null)
   const startedRef = useRef(false)
   const requestCloseRef = useRef<() => void>(() => {})
+  const toggleRef = useRef<() => void>(() => {})
   const startOpeningRef = useRef<() => void>(() => {})
   const shownPressRef = useRef(shownPress)
   shownPressRef.current = shownPress
@@ -192,6 +195,15 @@ export function QuickSwitch({
       ? Number.parseFloat(window.getComputedStyle(surface).opacity)
       : 1
     const fromOpacity = Number.isFinite(computedOpacity) ? computedOpacity : 1
+    closingNatural.current = naturalHeight || fromHeight
+    if (drawer.current && surface && body) {
+      drawer.current = {
+        surface,
+        body,
+        height: closingNatural.current,
+        bodyHeight: body.getBoundingClientRect().height,
+      }
+    }
     if (opening.current) {
       opening.current.cancel()
       opening.current = null
@@ -222,6 +234,66 @@ export function QuickSwitch({
   }
   requestCloseRef.current = requestClose
 
+  function reopenFromClose() {
+    if (!animated || closedRef.current) return
+    const surface = card.current
+    const body = content.current
+    if (!surface || !body) return
+    const naturalHeight =
+      closingNatural.current || drawer.current?.height || surface.getBoundingClientRect().height
+    const renderedHeight = surface.getBoundingClientRect().height
+    const opacityValue = Number.parseFloat(window.getComputedStyle(surface).opacity)
+    const fromOpacity = Number.isFinite(opacityValue) ? opacityValue : 1
+    closingRef.current = false
+    if (closing.current) {
+      closing.current.cancel()
+      closing.current = null
+    }
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current)
+      closeTimer.current = null
+    }
+    const bodyHeight = body.getBoundingClientRect().height
+    drawer.current = { surface, body, height: naturalHeight, bodyHeight }
+    backdrop.current?.setAttribute('data-reveal', 'opening')
+    setRevealPhase('opening')
+    const animation = reopenOverlayMotion(
+      surface,
+      body,
+      naturalHeight,
+      renderedHeight,
+      fromOpacity,
+      false,
+    )
+    opening.current = animation
+    if (!animation) {
+      backdrop.current?.removeAttribute('data-reveal')
+      setRevealPhase('open')
+      return
+    }
+    animation.finished.then(
+      () => {
+        if (opening.current !== animation) return
+        opening.current = null
+        if (!closingRef.current && !closedRef.current) {
+          backdrop.current?.removeAttribute('data-reveal')
+          setRevealPhase('open')
+        }
+      },
+      () => {},
+    )
+  }
+
+  function toggle() {
+    if (!animated || closedRef.current) return
+    if (closingRef.current) {
+      reopenFromClose()
+      return
+    }
+    requestClose()
+  }
+  toggleRef.current = toggle
+
   useEffect(() => {
     closedRef.current = false
     closingRef.current = false
@@ -249,9 +321,13 @@ export function QuickSwitch({
     const unlisten = listen<number>('overlay:dismiss', (event) => {
       if (alive && event.payload === press) requestCloseRef.current()
     })
+    const unlistenToggle = listen<number>('overlay:toggle', (event) => {
+      if (alive && event.payload === press) toggleRef.current()
+    })
     return () => {
       alive = false
       void unlisten.then((off) => off())
+      void unlistenToggle.then((off) => off())
     }
   }, [animated, press])
 

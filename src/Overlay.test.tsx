@@ -191,6 +191,24 @@ it('ignores_a_dismiss_belonging_to_an_older_press', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
+it('toggles_closed_from_a_fully_open_panel_after_the_close_motion', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls, 1)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+
+  await act(async () => {
+    await emit('overlay:toggle', 1)
+  })
+  expect(backdrop).toHaveAttribute('data-reveal', 'closing')
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+  await waitFor(() => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1), {
+    timeout: 600,
+  })
+
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
 it('starts_the_drawer_again_after_a_strict_mode_effect_replay', async () => {
   const originalAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
   const originalRect = HTMLElement.prototype.getBoundingClientRect
@@ -277,6 +295,111 @@ it('starts_the_drawer_again_after_a_strict_mode_effect_replay', async () => {
     expect(
       animations.slice(afterFirstClose).every((animation) => animation.playState === 'running'),
     ).toBe(true)
+  } finally {
+    unmount()
+    if (originalAnimate) Object.defineProperty(Element.prototype, 'animate', originalAnimate)
+    else delete (Element.prototype as { animate?: unknown }).animate
+    HTMLElement.prototype.getBoundingClientRect = originalRect
+    if (originalFonts) Object.defineProperty(document, 'fonts', originalFonts)
+    else delete (document as { fonts?: unknown }).fonts
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+})
+
+it('reopens_from_the_current_frame_when_toggled_mid_close', async () => {
+  const originalAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+  const originalRect = HTMLElement.prototype.getBoundingClientRect
+  const originalFonts = Object.getOwnPropertyDescriptor(document, 'fonts')
+  let cardHeight = 180
+  const bodyHeight = 154
+  const animations: {
+    frames: Keyframe[]
+    options: KeyframeAnimationOptions | undefined
+    playState: string
+    cancel(): void
+  }[] = []
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    value: (frames: Keyframe[], options?: KeyframeAnimationOptions) => {
+      const animation = {
+        currentTime: 0,
+        playState: 'running',
+        finished: new Promise<void>(() => {}),
+        frames,
+        options,
+        play() {
+          this.playState = 'running'
+        },
+        pause() {
+          this.playState = 'paused'
+        },
+        cancel() {
+          this.playState = 'idle'
+        },
+      }
+      animations.push(animation)
+      return animation
+    },
+  })
+  HTMLElement.prototype.getBoundingClientRect = function () {
+    const height = this.classList?.contains('quick-switch-body') ? bodyHeight : cardHeight
+    const width = this.classList?.contains('quick-switch-body') ? 476 : 500
+    return { width, height, top: 0, left: 0, right: width, bottom: height } as DOMRect
+  }
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  })
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  mockIPC(
+    (cmd, args) => {
+      calls.push({ cmd, args: args as Record<string, unknown> | undefined })
+      return null
+    },
+    { shouldMockEvents: true },
+  )
+  const { container, unmount } = render(<Overlay />)
+
+  try {
+    await waitFor(async () => {
+      await emit('overlay:open', { ...payload, press: 1 })
+      expect(screen.getByRole('option', { name: /Cardio study/ })).toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(calls.some((call) => call.cmd === 'reveal_overlay' && call.args?.press === 1)).toBe(
+        true,
+      )
+    })
+    await act(async () => {
+      await emit('overlay:shown', 1)
+    })
+    await waitFor(() => expect(animations).toHaveLength(2))
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+    await waitFor(() => expect(animations).toHaveLength(4))
+    expect(animations[2].frames[0].height).toBe('180px')
+
+    cardHeight = 170
+    await act(async () => {
+      await emit('overlay:toggle', 1)
+    })
+    await waitFor(() => expect(animations).toHaveLength(6))
+    expect(animations[2].playState).toBe('idle')
+    expect(animations[3].playState).toBe('idle')
+    const [surfaceReopen, bodyReopen] = animations.slice(4)
+    expect(surfaceReopen.frames[0].height).toBe('170px')
+    expect(
+      Number.parseFloat(String(bodyReopen.frames[0].transform).replace('translateY(', '')),
+    ).toBeCloseTo(-10, 5)
+    expect(surfaceReopen.frames.at(-1)?.height).toBe('180px')
+    expect(bodyReopen.frames.at(-1)?.transform).toBe('translateY(0px)')
+    expect(surfaceReopen.options?.duration).toBe(400)
+    expect(surfaceReopen.options?.fill).toBe('none')
+    expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+    expect(container.querySelector('.quick-switch-backdrop')).toHaveAttribute(
+      'data-reveal',
+      'opening',
+    )
   } finally {
     unmount()
     if (originalAnimate) Object.defineProperty(Element.prototype, 'animate', originalAnimate)

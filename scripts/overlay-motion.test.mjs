@@ -96,6 +96,21 @@ const PROBE = [
   '    open.cancel()',
   '    probe.afterCancel = state()',
   '  }',
+  '  const reopen = OverlayMotion.reopenOverlayMotion(surface, content, fullHeight, Math.round(fullHeight * 0.9), 0.5, reduced)',
+  '  probe.reopen = Boolean(reopen)',
+  '  if (reopen) {',
+  '    reopen.pause()',
+  '    probe.reopenDuration = reopen.surface.effect.getTiming().duration',
+  '    reopen.seek(0); probe.reopen0 = state()',
+  '    reopen.seek(400); probe.reopen400 = state()',
+  '    let reopenPeak = 0',
+  '    for (let ms = 0; ms <= 400; ms += 4) {',
+  '      reopen.seek(ms)',
+  '      reopenPeak = Math.max(reopenPeak, surface.getBoundingClientRect().height)',
+  '    }',
+  '    probe.reopenPeak = reopenPeak',
+  '    reopen.cancel()',
+  '  }',
   '  const close = OverlayMotion.concealOverlayMotion(surface, content, fullHeight, fullHeight, 1, reduced)',
   '  probe.close = Boolean(close)',
   '  if (close) {',
@@ -213,6 +228,16 @@ it(
     expect(result.afterCancel.height).toBeCloseTo(full, 0)
     expect(result.afterCancel.opacity).toBeCloseTo(1, 2)
     expect(result.afterCancel.transform).toBe('none')
+    expect(result.reopen).toBe(true)
+    expect(result.reopenDuration).toBe(400)
+    expect(result.reopen0.height).toBeCloseTo(full * 0.9, 0)
+    expect(result.reopen0.contentY).toBeCloseTo(-full * 0.1, 0)
+    expect(result.reopen0.opacity).toBeCloseTo(0.5, 2)
+    expect(result.reopen400.height).toBeCloseTo(full, 0)
+    expect(result.reopen400.contentY).toBeCloseTo(0, 0)
+    expect(result.reopen400.opacity).toBeCloseTo(1, 2)
+    expect(result.reopenPeak).toBeGreaterThan(full)
+    expect(result.reopenPeak).toBeLessThan(full * 1.02)
   },
   TIMEOUT_MS + 10_000,
 )
@@ -255,6 +280,7 @@ it(
     expect(result.reduced).toBe(true)
     expect(result.open).toBe(false)
     expect(result.close).toBe(false)
+    expect(result.reopen).toBe(false)
   },
   TIMEOUT_MS + 10_000,
 )

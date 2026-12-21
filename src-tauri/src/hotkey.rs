@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, mpsc};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    MOD_ALT, MOD_CONTROL, MOD_SHIFT, RegisterHotKey, UnregisterHotKey, VK_0, VK_A, VK_ESCAPE,
-    VK_F1, VK_RETURN, VK_SPACE, VK_TAB,
+    MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey, UnregisterHotKey, VK_0, VK_A,
+    VK_ESCAPE, VK_F1, VK_RETURN, VK_SPACE, VK_TAB,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetMessageW, MSG, PostThreadMessageW, TranslateMessage, WM_APP, WM_HOTKEY,
@@ -16,6 +16,10 @@ pub const DEFAULT: &str = "Ctrl+Shift+S";
 pub struct Chord {
     pub modifiers: u32,
     pub key: u32,
+}
+
+fn register_modifiers(chord: Chord) -> u32 {
+    chord.modifiers | MOD_NOREPEAT
 }
 
 fn modifier(name: &str) -> Option<u32> {
@@ -184,7 +188,12 @@ pub fn spawn(chord: Chord, on_press: impl Fn() + Send + 'static) -> Registration
                 .unwrap_or_else(|error| error.into_inner());
             let take = |chord: Chord| -> bool {
                 let registered = unsafe {
-                    RegisterHotKey(std::ptr::null_mut(), HOTKEY_ID, chord.modifiers, chord.key)
+                    RegisterHotKey(
+                        std::ptr::null_mut(),
+                        HOTKEY_ID,
+                        register_modifiers(chord),
+                        chord.key,
+                    )
                 };
                 registered != 0
             };
@@ -273,6 +282,14 @@ mod tests {
                 key: u32::from(VK_S),
             })
         );
+    }
+
+    #[test]
+    fn registration_ignores_keyboard_auto_repeat() {
+        let chord = chord_of(DEFAULT);
+        let modifiers = register_modifiers(chord);
+        assert_ne!(modifiers & MOD_NOREPEAT, 0);
+        assert_eq!(modifiers & !MOD_NOREPEAT, chord.modifiers);
     }
 
     #[test]
