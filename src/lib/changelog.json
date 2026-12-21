@@ -435,6 +435,139 @@
           ]
         }
       }
+    },
+    {
+      "version": "0.11.1",
+      "notes": {
+        "zh-Hans": {
+          "added": [],
+          "improved": [
+            "快速切换浮层改为从顶边滑入展开、关闭时收起淡出；系统减少动态效果时直接显示或隐藏。",
+            "浮层宽度按列表内容一次确定，输入过滤词时不再忽宽忽窄，过长的项目名以省略号收尾。"
+          ],
+          "fixed": [
+            "关闭动画途中再次按热键可重新展开并恢复焦点；连续开关、失焦后重开不再偶发自动关闭。",
+            "跨不同缩放比例的显示器打开浮层时，首帧即为最终尺寸与位置，不再闪现默认大小或跳动。",
+            "项目搜索与快速切换的搜索框在清除按钮出现时不再变高；清空项目搜索后焦点回到输入框。",
+            "会话列表中运行状态不再换行，过长的 SAS 路径可完整显示。",
+            "每个会话行只保留一个退出结果标签，不再重复显示状态。",
+            "启动脚本迁移完成后不再残留失效提示。",
+            "项目拖动把手在未悬停时更清晰，浅色主题下对比度由 2.40:1 提高到 3.55:1。"
+          ]
+        },
+        "en": {
+          "added": [],
+          "improved": [
+            "Quick switch slides in from the top edge and folds away with a fade when closing; Reduce motion shows and hides it directly.",
+            "The panel measures its width once from the list content, keeps it while filtering, and ends long project names with an ellipsis."
+          ],
+          "fixed": [
+            "Pressing the hotkey while the panel closes reopens it with focus; repeated toggles and reopening after focus loss no longer close it on their own.",
+            "Opening the panel on a display with a different scale factor shows the final size and position on its first visible frame.",
+            "The project and quick switch search fields no longer grow taller when the clear button appears; clearing the project search returns focus to the field.",
+            "Session status text no longer wraps, and long SAS paths are shown without clipping.",
+            "Each session row shows one exit outcome chip instead of repeating its state.",
+            "After a startup script migration finishes, no stale warning remains.",
+            "The project reorder grip is clearer at rest, with light-theme contrast up from 2.40:1 to 3.55:1."
+          ]
+        },
+        "zh-Hant": {
+          "added": [],
+          "improved": [
+            "快速切換浮層改為從頂邊滑入展開、關閉時收起淡出；系統減少動態效果時直接顯示或隱藏。",
+            "浮層寬度依清單內容一次量定，輸入篩選字詞時不再忽寬忽窄，過長的專案名稱以省略號結尾。"
+          ],
+          "fixed": [
+            "關閉動畫途中再次按快速鍵可重新展開並還原焦點；連續開關、失焦後重開不再偶發自動關閉。",
+            "跨不同縮放比例的顯示器開啟浮層時，首幀即為最終尺寸與位置，不再閃現預設大小或跳動。",
+            "專案搜尋與快速切換的搜尋框在清除按鈕出現時不再變高；清空專案搜尋後焦點回到輸入框。",
+            "工作階段清單中執行狀態不再換行，過長的 SAS 路徑可完整顯示。",
+            "每個工作階段列只保留一個結束結果標籤，不再重複顯示狀態。",
+            "啟動指令碼遷移完成後不再殘留失效提示。",
+            "專案拖曳把手在未懸停時更清晰，淺色主題下對比度由 2.40:1 提高到 3.55:1。"
+          ]
+        },
+        "ja": {
+          "added": [],
+          "improved": [
+            "クイック切替パネルは上端からスライドして展開し、閉じるときは収縮してフェードアウトします。視覚効果を減らす設定では直接表示・非表示になります。",
+            "パネル幅は一覧の内容から一度だけ決まり、絞り込み中も変わらず、長いプロジェクト名は省略記号で終わります。"
+          ],
+          "fixed": [
+            "閉じるアニメーション中にホットキーを押すと再び展開してフォーカスが戻り、連続開閉やフォーカス喪失後の再表示で勝手に閉じなくなりました。",
+            "表示スケールが異なるディスプレイ間でも、最初の表示フレームから最終的なサイズと位置になります。",
+            "検索欄は文字入力でクリアボタンが現れても高さが変わらず、プロジェクト検索をクリアすると入力欄にフォーカスが戻ります。",
+            "セッション一覧の実行中ステータスが折り返さなくなり、長い SAS パスも途切れずに表示されます。",
+            "各セッション行の終了結果チップが 1 つだけになり、状態の重複がなくなりました。",
+            "起動スクリプトの移行後、古い警告が残らなくなりました。",
+            "並べ替えハンドルが通常時も見やすくなり、ライトテーマのコントラストが 2.40:1 から 3.55:1 に上がりました。"
+          ]
+        },
+        "ko": {
+          "added": [],
+          "improved": [
+            "빠른 전환 패널이 위쪽 가장자리에서 미끄러져 펼쳐지고 닫을 때 접히며 사라집니다. 애니메이션 줄이기 설정에서는 바로 표시하거나 숨깁니다.",
+            "패널 너비는 목록 내용으로 한 번만 정해지고 필터링 중에도 유지되며, 긴 프로젝트 이름은 말줄임표로 끝납니다."
+          ],
+          "fixed": [
+            "닫히는 도중 단축키를 다시 누르면 패널이 펼쳐지고 포커스가 돌아오며, 연속 전환이나 포커스 상실 후 재열기에서 저절로 닫히지 않습니다.",
+            "표시 배율이 다른 디스플레이에서도 첫 표시 프레임부터 최종 크기와 위치로 나타납니다.",
+            "검색 필드는 지우기 버튼이 나타나도 높이가 커지지 않으며, 프로젝트 검색을 지우면 입력 필드로 포커스가 돌아옵니다.",
+            "세션 목록의 실행 중 상태가 줄바꿈되지 않고 긴 SAS 경로도 잘리지 않고 표시됩니다.",
+            "각 세션 행에 종료 결과 칩이 하나만 표시되어 상태가 중복되지 않습니다.",
+            "시작 스크립트 마이그레이션이 끝난 뒤 오래된 경고가 남지 않습니다.",
+            "순서 변경 손잡이가 평소에도 더 잘 보이며, 밝은 테마 대비가 2.40:1에서 3.55:1로 높아졌습니다."
+          ]
+        },
+        "de": {
+          "added": [],
+          "improved": [
+            "Das Schnellwechsel-Fenster gleitet von der Oberkante herein und fährt beim Schließen ausblendend zusammen; mit „Bewegung reduzieren“ erscheint und verschwindet es direkt.",
+            "Die Breite wird einmal aus dem Listeninhalt gemessen, bleibt beim Filtern gleich und lange Projektnamen enden mit einer Auslassung."
+          ],
+          "fixed": [
+            "Ein erneuter Hotkey-Druck während des Schließens öffnet das Fenster mit Fokus wieder; wiederholtes Umschalten und erneutes Öffnen nach Fokusverlust schließen es nicht mehr von selbst.",
+            "Auf Bildschirmen mit anderer Skalierung hat schon das erste sichtbare Bild die endgültige Größe und Position.",
+            "Die Suchfelder werden nicht mehr höher, sobald die Schaltfläche zum Leeren erscheint; nach dem Leeren der Projektsuche liegt der Fokus wieder im Feld.",
+            "Der Status in der Sitzungsliste bricht nicht mehr um, und lange SAS-Pfade werden nicht abgeschnitten.",
+            "Jede Sitzungszeile zeigt nur ein Ergebnis-Etikett statt ihren Zustand doppelt.",
+            "Nach einer abgeschlossenen Startskript-Migration bleibt kein veralteter Hinweis stehen.",
+            "Der Umsortiergriff ist im Ruhezustand deutlicher, mit Kontrast im hellen Thema von 2,40:1 auf 3,55:1."
+          ]
+        },
+        "es": {
+          "added": [],
+          "improved": [
+            "El panel de cambio rápido se desliza desde el borde superior y se recoge con un desvanecido al cerrarse; con Reducir movimiento aparece y desaparece directamente.",
+            "El ancho se mide una vez a partir de la lista, se mantiene al filtrar y los nombres largos terminan en puntos suspensivos."
+          ],
+          "fixed": [
+            "Pulsar el atajo mientras el panel se cierra lo vuelve a desplegar con el foco; abrir y cerrar repetidamente o reabrir tras perder el foco ya no lo cierra solo.",
+            "En pantallas con otra escala, el primer fotograma visible ya tiene el tamaño y la posición finales.",
+            "Los campos de búsqueda no crecen de alto cuando aparece el botón de borrar; al borrar la búsqueda de proyectos el foco vuelve al campo.",
+            "El estado en curso de la lista de sesiones ya no se parte en dos líneas y las rutas de SAS largas se muestran completas.",
+            "Cada fila de sesión muestra una sola etiqueta de resultado final en lugar de repetir su estado.",
+            "Tras completar la migración del script de inicio no queda ningún aviso obsoleto.",
+            "El asa para reordenar se distingue mejor en reposo, con contraste en tema claro de 2,40:1 a 3,55:1."
+          ]
+        },
+        "fr": {
+          "added": [],
+          "improved": [
+            "Le panneau de changement rapide glisse depuis le bord supérieur et se replie en fondu à la fermeture ; avec Réduire les animations, il apparaît et disparaît directement.",
+            "La largeur est mesurée une fois d’après la liste, reste stable pendant le filtrage et les noms longs se terminent par une ellipse."
+          ],
+          "fixed": [
+            "Appuyer sur le raccourci pendant la fermeture rouvre le panneau avec le focus ; enchaîner ouvertures et fermetures ou rouvrir après une perte de focus ne le ferme plus tout seul.",
+            "Sur un écran de mise à l’échelle différente, la première image visible a déjà la taille et la position finales.",
+            "Les champs de recherche ne gagnent plus en hauteur quand le bouton d’effacement apparaît ; effacer la recherche des projets remet le focus dans le champ.",
+            "Le statut en cours de la liste des sessions ne passe plus à la ligne et les longs chemins SAS s’affichent sans troncature.",
+            "Chaque ligne de session n’affiche plus qu’une seule étiquette de résultat final au lieu de répéter son état.",
+            "Une fois la migration du script de démarrage terminée, plus aucun avertissement obsolète ne subsiste.",
+            "La poignée de réorganisation se distingue mieux au repos, avec un contraste en thème clair passant de 2,40:1 à 3,55:1."
+          ]
+        }
+      }
     }
   ]
 }
