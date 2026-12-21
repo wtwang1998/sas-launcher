@@ -1,6 +1,6 @@
-# 快速切换浮层的宽度按内容决定，且首帧即最终尺寸
+# 快速切换浮层：首帧几何、跨 DPI 交接与 QcClip 抽屉动效
 
-> Summary: one hidden measurement and display-scale handoff make every visible frame of the quick switch panel already final.
+> Summary: one hidden measurement and display-scale handoff fix geometry, while a QcClip-style top-anchored spring drawer animates the final panel.
 
 **日期**：2026-12-21  
 **状态**：已实现，真机验收完成
@@ -42,19 +42,32 @@
 
 `apply_overlay_window_attributes` 在浮层启动时除圆角与边框外，还对真实 HWND 调用 `DwmSetWindowAttribute(..., DWMWA_TRANSITIONS_FORCEDISABLED, TRUE)`，让 DWM 不对浮层做显示/隐藏缩放或淡入。该属性按 Microsoft 文档是只写给 `DwmSetWindowAttribute` 的，不能用 `DwmGetWindowAttribute` 读回；自动化测试因此断言真实新建 HWND 的 `DwmSetWindowAttribute` 返回 `S_OK`，实际首帧是否有过渡由真机逐帧验收。
 
+### 6 QcClip 主浮窗的顶边锚定抽屉动效
+
+关掉 DWM 默认过渡后，浮层变得完全瞬时；但用户明确要求保留 QcClip 剪贴板主浮窗那种“从靠近屏幕边缘的一侧向中间滑入并展开”的抽屉感。参考其 `windows/main/window_visibility.rs`：普通显示以靠近指针的窗口边为锚点，顶边锚定时顶边不动，窗口高度从最终高度的 75% 展开；完整内容按最终高度排版并底对齐，所以内容随底边一起向下滑入；打开 400 ms 欠阻尼弹簧（阻尼比 0.65、归一化频率 9.5），过冲约为行程的 6.8% 后回落，透明度在前 40% 时间里 ease-out 到 1；关闭 140 ms，ease-in 收到 85% 高度并淡出到 0；系统减少动态效果时直接显示/隐藏。
+
+我们的浮层比 QcClip 更宽更矮，且最终位置固定在指针显示器中上部，所以采用同一套视觉规律、但不让原生几何重新参与动画：
+
+- 原生窗口仍在显示前完成最终尺寸、位置和正确 DPR，DWM 过渡继续关闭；动画只发生在 WebView 内的卡片。
+- `.quick-switch` 是抽屉可见表面，`overflow: hidden`，阴影与圆角跟着其高度变化；`.quick-switch-body` 按最终完整高度排版。`src/lib/overlay-motion.ts` 按弹簧函数采样 48 帧：表面高度 `H × ratio(t)`，内容 `translateY((ratio(t) - 1) × H)`，透明度取 `easeOutQuad(t / 0.4)`。过冲时表面短暂超过最终高度、内容整体向下越过终点，再回落静止。结束或取消后无 `height/opacity/transform` 残留。
+- 动画不能在隐藏预热期间提前跑掉：测量完成时先给遮罩设 `data-reveal="opening"` 并把表面 `opacity: 0`；Rust 在 `window.show()`、`set_focus()` 后发出 `overlay:shown(press)`，父级 `Overlay` 把该 `press` 传回，`QuickSwitch` 才创建并播放 WAAPI；120 ms 没收到确认时作为异常兜底直接启动。这样第一个可见帧是接近 0 透明度的抽屉，而不是已经播完的终态。
+- 关闭统一经 `requestClose()`：Esc、回车选择、点击外部、以及 Rust 在失焦时发出的 `overlay:dismiss` 都进入同一关闭态。若打开动画尚未播完，就读取当前高度和透明度，从当前状态在 140 ms 内 ease-in 收到最终高度 85% 并淡出；动画结束（或 60 ms 安全兜底）才调用 `hide_overlay`。新热键会卸载旧组件、取消旧动画与计时器，旧关闭不会隐藏新面板。
+- `prefersReducedMotion()` 为真时完全不创建 WAAPI，不等待 400/140 ms，直接显示或调用 `hide_overlay`。
+
 ## 测试放在哪
 
 - **Rust 纯函数与真实窗口**：`overlay_card_width`、`overlay_window_width` 覆盖短、中、长、显示器收紧到低于最小值、NaN/Infinity；`OverlayReveal` 覆盖旧 `press` 被忽略且只能取走一次；真实 `CreateWindowExW` 顶层窗口验证 `DWMWA_TRANSITIONS_FORCEDISABLED` 被 DWM 接受。
-- **IPC 契约与页面**：`reveal_overlay` 的命令名与 `{ press, width }` 参数键由 `src/api.test.ts` 和 Rust handler 对齐；`Overlay.test.tsx` 固定住“事件 → 等目标 DPR → 测量 → 带本次 `press` 回报”，DPR 未对齐时不得提前调用命令。
-- **真实 Chromium**：`scripts/overlay-width.test.mjs` 用真实 `QuickSwitch` 与 `style.css` 验证 460 下限、自然宽度、640 上限，以及最终态铺满窗口、过滤后短列表宽度不变；jsdom 没有排版，不在那里假装测试。
-- **真机**：Windows 2880×1800 主屏（200%）与 2560×1440 副屏（100%）之间，用 Win32 轮询隐藏/可见窗口矩形并抓取可见帧。修复前 200%→100% 的第一可见帧仍是放大裁切的卡片，下一帧才正常；加入 DPR 门控后，首次出现即完整卡片，200%→100% 与 100%→200% 两个方向的第一帧边界都等于最终边界，之后不再放大、裁切或缩放。
+- **IPC 契约与页面**：`reveal_overlay` 的命令名与 `{ press, width }` 参数键由 `src/api.test.ts` 和 Rust handler 对齐；`Overlay.test.tsx` 固定住“事件 → 等目标 DPR → 测量 → 带本次 `press` 回报”，DPR 未对齐时不得提前调用命令；关闭必须先进入 `data-reveal="closing"`，Esc/选择/外部点击都等到动画时间后才调用一次 `hide_overlay`，快速重开取消旧关闭。
+- **真实 Chromium**：`scripts/overlay-width.test.mjs` 用真实 `QuickSwitch` 与 `style.css` 验证 460 下限、自然宽度、640 上限，以及最终态铺满窗口、过滤后短列表宽度不变；`scripts/overlay-motion.test.mjs` 用真实布局与 WAAPI 验证起始高度 75%、内容位移等于高度减最终高度、松开后过冲约为行程 5–9%、400 ms 回落到 100% 且透明度到 1、取消后无残留；关闭 140 ms 在 70 ms 时高度为 96.25%、透明度 0.25，终点 85% 与 0；`--force-prefers-reduced-motion` 下不创建动画。jsdom 没有排版，不在那里假装测试。
+- **真机**：Windows 2880×1800 主屏（200%）与 2560×1440 副屏（100%）之间，用 Win32 轮询隐藏/可见窗口矩形并高帧率抓取可见帧。修复前 200%→100% 的第一可见帧仍是放大裁切的卡片，下一帧才正常；加入 DPR 门控后，首次出现即正常 DPR 的卡片。加入抽屉后，跨屏打开的可见帧依次为：顶边固定在最终位置、卡片从低透明度开始，底边约 `142 → 187 → 222 → 227`px（相对裁剪坐标，越过最终约 230px 后回落），随后稳定；按下 Esc 后底边从约 230px 快速收到约 155px 并淡出消失，顶边保持不动，没有圆形扩散。
 
 ## 代价与边界
 
 - 热键路径多一次前端排版测量与 IPC 往返；浮层窗口必须继续保持启动时预建、隐藏时也能完成字体、布局与 DPR 交接。同 DPI 只多一次微任务级判断；首次跨 DPI 打开会晚约 50–150 ms 才出现，兜底上限 400 ms。
+- 抽屉动效是刻意的 400 ms 弹簧；关闭要等约 140 ms 动画结束才真正隐藏窗口，失焦也经由前端动画收尾。系统开启减少动态效果时这两个等待都被跳过。原生窗口几何仍是瞬时最终值，视觉动画只改变卡片表面高度、透明度与内容位移。
 - 宽度依赖真实字体与语言的排版结果，因此 Rust 只做上下限和显示器收紧，不复制一套字符宽度公式；任何改动卡片 padding、字号或搜索框自然宽度的样式都会直接反映在测量中，由真实 Chromium 契约看守。
 - 浮动窗口的最终宽度以打开时列表为准；运行中会话列表变化要等下一次热键重新打开才重算，这与“过滤不抖宽”是同一个取舍。
 
 ## 撤销条件
 
-若 Tauri/WebView2 提供“定位、同步切 DPR、完成渲染、设尺寸、显示”的一体接口，可删掉前端 DPR 轮询与 `finish_after_dpi` 的重试，并把 `DwmSetWindowAttribute` 交给该接口；只要首帧仍需按真实排版决定宽度与位置，隐藏测量、屏幕快照与 `press` 令牌就保留，否则宽度或 DPI 会退回先显示后修正的老问题。
+若 Tauri/WebView2 提供“定位、同步切 DPR、完成渲染、设尺寸、显示、确认首帧”的一体接口，可删掉前端 DPR 轮询、`overlay:shown` 等待与 `finish_after_dpi` 的重试，并把 DWM/动画起始交给该接口；若原生窗口尺寸不再需要瞬时最终值，也可以评估像 QcClip 一样直接动画 HWND 高度。只要首帧仍需按真实排版决定宽度与位置，隐藏测量、屏幕快照与 `press` 令牌就保留，否则宽度或 DPI 会退回先显示后修正的老问题。

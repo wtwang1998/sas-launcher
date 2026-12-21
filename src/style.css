@@ -2946,9 +2946,8 @@ body[data-view="overlay"] #root {
 }
 
 .quick-switch {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: block;
+  overflow: hidden;
   /* Once shown, the card fills the window the measured width bought. Keeping this
      independent of the rows is what stops a filter query from shrinking the panel;
      without the zero minimum, nowrap names keep the flex item at their content width. */
@@ -2973,6 +2972,20 @@ body[data-view="overlay"] #root {
     0 14px 36px light-dark(rgb(0 0 0 / 7%), rgb(0 0 0 / 22%)),
     0 20px 56px light-dark(rgb(0 0 0 / 9%), rgb(0 0 0 / 26%)),
     0 1px 0 light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 7%)) inset;
+}
+
+/* The surface's height is the drawer frame; its full-height body slides down
+   while the top edge stays put. */
+.quick-switch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The window is already shown at the final size; keep the drawer invisible
+   until the shown event starts its animation. */
+.quick-switch-backdrop[data-reveal="opening"] .quick-switch {
+  opacity: 0;
 }
 
 /* While the window is still hidden, the card asks for its natural content width

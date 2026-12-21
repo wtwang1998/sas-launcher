@@ -1,6 +1,6 @@
 import { emit } from '@tauri-apps/api/event'
 import { mockIPC } from '@tauri-apps/api/mocks'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import type { OverlayPayload } from './api'
 import { Overlay } from './Overlay'
@@ -21,6 +21,27 @@ const payload: OverlayPayload = {
   palette: 'ruby',
   press: 1,
   scale: 1,
+}
+
+async function activePanel(calls: { cmd: string; args?: Record<string, unknown> }[], press = 1) {
+  mockIPC(
+    (cmd, args) => {
+      calls.push({ cmd, args: args as Record<string, unknown> | undefined })
+      return cmd === 'focus_session' ? Promise.resolve() : null
+    },
+    { shouldMockEvents: true },
+  )
+  const view = render(<Overlay />)
+  await waitFor(async () => {
+    await emit('overlay:open', { ...payload, press })
+    expect(screen.getByRole('option', { name: /Cardio study/ })).toBeInTheDocument()
+  })
+  await waitFor(() => {
+    expect(calls.some((call) => call.cmd === 'reveal_overlay' && call.args?.press === press)).toBe(
+      true,
+    )
+  })
+  return view
 }
 
 it('draws_a_press_in_the_language_and_look_it_carries', async () => {
@@ -56,6 +77,91 @@ it('draws_a_press_in_the_language_and_look_it_carries', async () => {
   })
 
   // Unlistening is asynchronous: let it finish while the event mock still exists.
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('waits_for_the_close_motion_before_hiding_and_ignores_a_second_escape', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+  const field = screen.getByRole('combobox')
+
+  fireEvent.keyDown(field, { key: 'Escape' })
+  expect(backdrop).toHaveAttribute('data-reveal', 'closing')
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+  fireEvent.keyDown(field, { key: 'Escape' })
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+
+  await waitFor(() => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1), {
+    timeout: 600,
+  })
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('lets_escape_own_the_close_once_the_panel_is_already_closing', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { unmount } = await activePanel(calls)
+
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+  await waitFor(() => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1), {
+    timeout: 600,
+  })
+  await new Promise((resolve) => setTimeout(resolve, 90))
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1)
+
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('waits_for_the_close_motion_after_picking_a_session', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
+  expect(calls.filter((call) => call.cmd === 'focus_session')).toHaveLength(1)
+  await waitFor(() => expect(backdrop).toHaveAttribute('data-reveal', 'closing'))
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+  await waitFor(() => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1), {
+    timeout: 600,
+  })
+
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('starts_the_close_motion_when_the_click_lands_outside_the_card', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+
+  fireEvent.mouseDown(backdrop as Element)
+  expect(backdrop).toHaveAttribute('data-reveal', 'closing')
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+  await waitFor(() => expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(1), {
+    timeout: 600,
+  })
+
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('cancels_a_pending_close_when_a_new_press_reopens_the_panel', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  const { container, unmount } = await activePanel(calls, 1)
+  const backdrop = container.querySelector('.quick-switch-backdrop')
+
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+  expect(backdrop).toHaveAttribute('data-reveal', 'closing')
+  await emit('overlay:open', { ...payload, press: 2 })
+  await waitFor(() => {
+    expect(calls.some((call) => call.cmd === 'reveal_overlay' && call.args?.press === 2)).toBe(true)
+  })
+  await new Promise((resolve) => setTimeout(resolve, 280))
+  expect(calls.filter((call) => call.cmd === 'hide_overlay')).toHaveLength(0)
+
   unmount()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })

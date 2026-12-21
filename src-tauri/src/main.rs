@@ -2175,6 +2175,7 @@ fn reveal_overlay_now(app: &AppHandle, press: u64, measured: f64) {
     }
     let _ = window.show();
     let _ = window.set_focus();
+    let _ = window.emit("overlay:shown", press);
 }
 
 /// Finish revealing once the hidden window has adopted the target monitor's DPI.
@@ -2200,6 +2201,7 @@ fn finish_after_dpi(app: AppHandle, press: u64, width: u32, height: u32, scale: 
             let _ = window.set_size(tauri::PhysicalSize::new(width, height));
             let _ = window.show();
             let _ = window.set_focus();
+            let _ = window.emit("overlay:shown", press);
         });
     });
 }
@@ -2343,7 +2345,7 @@ fn main() {
             if let Some(overlay) = app.get_webview_window(OVERLAY_WINDOW) {
                 strip_window_frame(&overlay);
                 let gate = Arc::new(Mutex::new(BlurGate::default()));
-                let hide_on_blur = overlay.clone();
+                let dismiss_on_blur = overlay.clone();
                 overlay.clone().on_window_event(move |event| {
                     if let WindowEvent::Focused(gained) = event
                         && gate
@@ -2351,7 +2353,7 @@ fn main() {
                             .unwrap_or_else(|error| error.into_inner())
                             .on_focus(*gained)
                     {
-                        let _ = hide_on_blur.hide();
+                        let _ = dismiss_on_blur.emit("overlay:dismiss", ());
                     }
                 });
             }

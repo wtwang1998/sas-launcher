@@ -1,3 +1,4 @@
+import { listen } from '@tauri-apps/api/event'
 import { Search, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
@@ -5,6 +6,13 @@ import type { OverlayEntry } from './api'
 import { issueText } from './i18n'
 import { useI18n } from './i18n/provider'
 import { formatElapsed } from './lib/format'
+import { prefersReducedMotion } from './lib/motion'
+import {
+  OVERLAY_MOTION,
+  type DrawerMotion,
+  concealOverlayMotion,
+  revealOverlayMotion,
+} from './lib/overlay-motion'
 import { type Hit, type SearchKey, rankSessions } from './lib/search'
 
 export type { OverlayEntry }
@@ -54,14 +62,160 @@ export function QuickSwitch({
   now = Date.now(),
   onMeasured,
   targetScale,
+  press,
+  shownPress,
 }: {
   entries: readonly OverlayEntry[]
   now?: number
   onMeasured?: (width: number) => void
   targetScale?: number
+  press?: number
+  shownPress?: number
 }) {
+  const backdrop = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   const [measuring, setMeasuring] = useState(onMeasured !== undefined)
+  const [revealPhase, setRevealPhase] = useState<'idle' | 'opening' | 'open' | 'closing'>('idle')
+  const opening = useRef<DrawerMotion | null>(null)
+  const closing = useRef<DrawerMotion | null>(null)
+  const fullHeight = useRef(0)
+  const closingRef = useRef(false)
+  const closedRef = useRef(false)
+  const closeTimer = useRef<number | null>(null)
+  const openTimer = useRef<number | null>(null)
+  const drawer = useRef<{ surface: HTMLElement; body: HTMLElement; height: number } | null>(null)
+  const startedRef = useRef(false)
+  const requestCloseRef = useRef<() => void>(() => {})
+  const startOpeningRef = useRef<() => void>(() => {})
+  const animated = onMeasured !== undefined
+
+  const startOpening = () => {
+    if (startedRef.current || closingRef.current || closedRef.current) return
+    const spec = drawer.current
+    if (!spec) return
+    startedRef.current = true
+    if (openTimer.current !== null) {
+      window.clearTimeout(openTimer.current)
+      openTimer.current = null
+    }
+    const animation = revealOverlayMotion(spec.surface, spec.body, spec.height, false)
+    opening.current = animation
+    if (!animation) {
+      backdrop.current?.removeAttribute('data-reveal')
+      setRevealPhase('open')
+      return
+    }
+    animation.finished.then(
+      () => {
+        if (opening.current !== animation) return
+        opening.current = null
+        if (!closingRef.current && !closedRef.current) {
+          backdrop.current?.removeAttribute('data-reveal')
+          setRevealPhase('open')
+        }
+      },
+      () => {},
+    )
+  }
+  startOpeningRef.current = startOpening
+
+  function finishClose() {
+    if (!animated || closedRef.current) return
+    closedRef.current = true
+    closingRef.current = true
+    opening.current?.cancel()
+    opening.current = null
+    closing.current?.cancel()
+    closing.current = null
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current)
+      closeTimer.current = null
+    }
+    if (openTimer.current !== null) {
+      window.clearTimeout(openTimer.current)
+      openTimer.current = null
+    }
+    void api.hideOverlay()
+  }
+
+  function requestClose() {
+    if (!animated) {
+      void api.hideOverlay()
+      return
+    }
+    if (closingRef.current || closedRef.current) return
+    closingRef.current = true
+    startedRef.current = true
+    if (openTimer.current !== null) {
+      window.clearTimeout(openTimer.current)
+      openTimer.current = null
+    }
+    const surface = card.current
+    const body = content.current
+    const full = fullHeight.current
+    const fromHeight = surface ? surface.getBoundingClientRect().height : 0
+    const fromOpacity = surface ? Number(window.getComputedStyle(surface).opacity) || 1 : 1
+    if (opening.current) {
+      opening.current.cancel()
+      opening.current = null
+    }
+    backdrop.current?.setAttribute('data-reveal', 'closing')
+    setRevealPhase('closing')
+    if (prefersReducedMotion()) {
+      finishClose()
+      return
+    }
+    const animation =
+      surface && body && full > 0
+        ? concealOverlayMotion(surface, body, full, fromHeight || full, fromOpacity, false)
+        : null
+    closing.current = animation
+    closeTimer.current = window.setTimeout(
+      finishClose,
+      OVERLAY_MOTION.hideMs + OVERLAY_MOTION.closeFallbackMs,
+    )
+    if (animation) animation.finished.then(finishClose, () => {})
+  }
+  requestCloseRef.current = requestClose
+
+  useEffect(() => {
+    closedRef.current = false
+    closingRef.current = false
+    return () => {
+      closedRef.current = true
+      closingRef.current = true
+      drawer.current = null
+      opening.current?.cancel()
+      opening.current = null
+      closing.current?.cancel()
+      closing.current = null
+      if (closeTimer.current !== null) {
+        window.clearTimeout(closeTimer.current)
+        closeTimer.current = null
+      }
+      if (openTimer.current !== null) {
+        window.clearTimeout(openTimer.current)
+        openTimer.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!animated) return
+    let alive = true
+    const unlisten = listen('overlay:dismiss', () => {
+      if (alive) requestCloseRef.current()
+    })
+    return () => {
+      alive = false
+      void unlisten.then((off) => off())
+    }
+  }, [animated])
+
+  useEffect(() => {
+    if (animated && press !== undefined && shownPress === press) startOpeningRef.current()
+  }, [animated, press, shownPress])
 
   useLayoutEffect(() => {
     if (!onMeasured || !measuring) return
@@ -90,6 +244,28 @@ export function QuickSwitch({
       }
       if (!alive || !card.current) return
       const width = Math.ceil(card.current.getBoundingClientRect().width)
+      const surface = card.current
+      const body = content.current
+      const height = Math.ceil(surface.getBoundingClientRect().height)
+      const animateOpen =
+        animated &&
+        !prefersReducedMotion() &&
+        Boolean(body) &&
+        height > 0 &&
+        typeof surface.animate === 'function'
+      if (animateOpen && body) {
+        fullHeight.current = height
+        drawer.current = { surface, body, height }
+        startedRef.current = false
+        backdrop.current?.setAttribute('data-reveal', 'opening')
+        setRevealPhase('opening')
+        openTimer.current = window.setTimeout(
+          () => startOpeningRef.current(),
+          OVERLAY_MOTION.showFallbackMs,
+        )
+      } else {
+        setRevealPhase('open')
+      }
       setMeasuring(false)
       onMeasured(width)
     }
@@ -97,7 +273,7 @@ export function QuickSwitch({
     return () => {
       alive = false
     }
-  }, [measuring, onMeasured, targetScale])
+  }, [measuring, onMeasured, targetScale, animated])
 
   useEffect(() => {
     // A press outside the card closes the panel, the way a click anywhere outside a
@@ -106,7 +282,7 @@ export function QuickSwitch({
     // model, because the band is not a control.
     const onPress = (event: MouseEvent) => {
       if (card.current && !card.current.contains(event.target as Node)) {
-        void api.hideOverlay()
+        requestCloseRef.current()
       }
     }
     document.addEventListener('mousedown', onPress)
@@ -159,7 +335,7 @@ export function QuickSwitch({
     // looking at when the window does not come forward.
     void api.focusSession(id).then(
       () => {
-        void api.hideOverlay()
+        requestCloseRef.current()
       },
       (issue: unknown) => setFailure(issue),
     )
@@ -182,12 +358,16 @@ export function QuickSwitch({
       return
     }
     if (event.key === 'Escape') {
-      void api.hideOverlay()
+      requestCloseRef.current()
     }
   }
 
   return (
-    <div className="quick-switch-backdrop">
+    <div
+      ref={backdrop}
+      className="quick-switch-backdrop"
+      data-reveal={revealPhase === 'opening' || revealPhase === 'closing' ? revealPhase : undefined}
+    >
       <div
         ref={card}
         className="quick-switch"
@@ -196,74 +376,76 @@ export function QuickSwitch({
         aria-modal="true"
         aria-label={t('session.quickSwitchTitle')}
       >
-        {/* The field owns the edge and the accent ring, so focus reads as one control.
+        <div ref={content} className="quick-switch-body">
+          {/* The field owns the edge and the accent ring, so focus reads as one control.
             The list is named by the same role pair a combo box uses, and the highlighted
             row is announced through aria-activedescendant: focus never leaves the field. */}
-        <div className="quick-switch-field">
-          <Search className="quick-switch-search-icon" size={15} aria-hidden />
-          <input
-            ref={field}
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={LIST}
-            aria-autocomplete="list"
-            aria-activedescendant={optionId(ranked[chosen]?.entry.id)}
-            aria-label={t('session.quickSwitchSearch')}
-            className="quick-switch-search"
-            placeholder={t('session.quickSwitchSearch')}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setActive(0)
-            }}
-            onKeyDown={onKeyDown}
-          />
-          {query !== '' && (
-            <button
-              type="button"
-              className="icon-button quick-switch-clear"
-              aria-label={t('common.clear')}
-              onClick={() => {
-                setQuery('')
+          <div className="quick-switch-field">
+            <Search className="quick-switch-search-icon" size={15} aria-hidden />
+            <input
+              ref={field}
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={LIST}
+              aria-autocomplete="list"
+              aria-activedescendant={optionId(ranked[chosen]?.entry.id)}
+              aria-label={t('session.quickSwitchSearch')}
+              className="quick-switch-search"
+              placeholder={t('session.quickSwitchSearch')}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
                 setActive(0)
-                field.current?.focus()
               }}
-            >
-              <X size={14} aria-hidden />
-            </button>
+              onKeyDown={onKeyDown}
+            />
+            {query !== '' && (
+              <button
+                type="button"
+                className="icon-button quick-switch-clear"
+                aria-label={t('common.clear')}
+                onClick={() => {
+                  setQuery('')
+                  setActive(0)
+                  field.current?.focus()
+                }}
+              >
+                <X size={14} aria-hidden />
+              </button>
+            )}
+          </div>
+          <div
+            id={LIST}
+            role="listbox"
+            aria-label={t('session.quickSwitchTitle')}
+            className="quick-switch-list"
+          >
+            {ranked.map(({ entry, hit }, index) => (
+              <button
+                key={entry.id}
+                type="button"
+                role="option"
+                id={optionId(entry.id)}
+                aria-selected={index === chosen}
+                className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
+                onClick={() => open(entry.id)}
+              >
+                <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
+                <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
+              </button>
+            ))}
+          </div>
+          {ranked.length === 0 && (
+            <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>
           )}
+          {failure !== null && (
+            <p className="quick-switch-failure" role="status">
+              {issueText(language, failure)}
+            </p>
+          )}
+          <p className="quick-switch-hint">{t('session.quickSwitchHint')}</p>
         </div>
-        <div
-          id={LIST}
-          role="listbox"
-          aria-label={t('session.quickSwitchTitle')}
-          className="quick-switch-list"
-        >
-          {ranked.map(({ entry, hit }, index) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="option"
-              id={optionId(entry.id)}
-              aria-selected={index === chosen}
-              className={`quick-switch-row${index === chosen ? ' active' : ''}`.trim()}
-              onClick={() => open(entry.id)}
-            >
-              <span className="quick-switch-name">{marked(entry.name, hit?.span ?? null)}</span>
-              <span className="quick-switch-age">{formatElapsed(entry.startedAt, now)}</span>
-            </button>
-          ))}
-        </div>
-        {ranked.length === 0 && (
-          <p className="quick-switch-empty">{t('session.quickSwitchEmpty')}</p>
-        )}
-        {failure !== null && (
-          <p className="quick-switch-failure" role="status">
-            {issueText(language, failure)}
-          </p>
-        )}
-        <p className="quick-switch-hint">{t('session.quickSwitchHint')}</p>
       </div>
     </div>
   )

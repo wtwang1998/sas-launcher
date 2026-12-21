@@ -22,9 +22,18 @@ const IDLE: OverlayPayload = {
  * the first frame is already drawn the way the user set the app up. */
 export function Overlay() {
   const [current, setCurrent] = useState(IDLE)
+  const [shownPress, setShownPress] = useState(0)
   useEffect(() => {
     const unlisten = listen<OverlayPayload>('overlay:open', (event) => {
       setCurrent(event.payload)
+    })
+    return () => {
+      void unlisten.then((off) => off())
+    }
+  }, [])
+  useEffect(() => {
+    const unlisten = listen<number>('overlay:shown', (event) => {
+      setShownPress(event.payload)
     })
     return () => {
       void unlisten.then((off) => off())
@@ -59,6 +68,8 @@ export function Overlay() {
         entries={current.entries}
         onMeasured={current.press === 0 ? undefined : reportWidth}
         targetScale={current.press === 0 ? undefined : current.scale}
+        press={current.press === 0 ? undefined : current.press}
+        shownPress={current.press === 0 ? undefined : shownPress}
       />
     </I18nProvider>
   )
