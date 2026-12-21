@@ -5,9 +5,13 @@ import { afterEach, expect, it } from 'vitest'
 import type { OverlayPayload } from './api'
 import { Overlay } from './Overlay'
 
+const originalDpr = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')
+
 afterEach(() => {
   delete document.documentElement.dataset.theme
   delete document.documentElement.dataset.palette
+  if (originalDpr) Object.defineProperty(window, 'devicePixelRatio', originalDpr)
+  else delete (window as { devicePixelRatio?: number }).devicePixelRatio
 })
 
 const payload: OverlayPayload = {
@@ -16,6 +20,7 @@ const payload: OverlayPayload = {
   themePreference: 'dark',
   palette: 'ruby',
   press: 1,
+  scale: 1,
 }
 
 it('draws_a_press_in_the_language_and_look_it_carries', async () => {
@@ -51,6 +56,36 @@ it('draws_a_press_in_the_language_and_look_it_carries', async () => {
   })
 
   // Unlistening is asynchronous: let it finish while the event mock still exists.
+  unmount()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
+
+it('waits_for_the_target_display_scale_before_reporting_the_width', async () => {
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = []
+  mockIPC(
+    (cmd, args) => {
+      calls.push({ cmd, args: args as Record<string, unknown> | undefined })
+      return null
+    },
+    { shouldMockEvents: true },
+  )
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 })
+  const { unmount } = render(<Overlay />)
+
+  await waitFor(async () => {
+    await emit('overlay:open', { ...payload, press: 2, scale: 2 })
+    expect(screen.getByRole('option', { name: /Cardio study/ })).toBeInTheDocument()
+  })
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  expect(calls.filter((call) => call.cmd === 'reveal_overlay')).toEqual([])
+
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 })
+  await waitFor(() => {
+    expect(calls.filter((call) => call.cmd === 'reveal_overlay')).toEqual([
+      { cmd: 'reveal_overlay', args: { press: 2, width: 0 } },
+    ])
+  })
+
   unmount()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })

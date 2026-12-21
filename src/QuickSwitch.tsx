@@ -53,10 +53,12 @@ export function QuickSwitch({
   entries,
   now = Date.now(),
   onMeasured,
+  targetScale,
 }: {
   entries: readonly OverlayEntry[]
   now?: number
   onMeasured?: (width: number) => void
+  targetScale?: number
 }) {
   const card = useRef<HTMLDivElement>(null)
   const [measuring, setMeasuring] = useState(onMeasured !== undefined)
@@ -64,19 +66,38 @@ export function QuickSwitch({
   useLayoutEffect(() => {
     if (!onMeasured || !measuring) return
     let alive = true
-    const report = () => {
+    const measure = async () => {
+      const scaleChanged =
+        targetScale !== undefined && Math.abs(window.devicePixelRatio - targetScale) > 0.01
+      const fonts = document.fonts
+      if (fonts) await fonts.ready
+      while (
+        alive &&
+        targetScale !== undefined &&
+        Math.abs(window.devicePixelRatio - targetScale) > 0.01
+      ) {
+        await new Promise((resolve) => window.setTimeout(resolve, 4))
+      }
+      if (!alive) return
+      if (scaleChanged) {
+        await new Promise<void>((resolve) => {
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          } else {
+            window.setTimeout(resolve, 0)
+          }
+        })
+      }
       if (!alive || !card.current) return
       const width = Math.ceil(card.current.getBoundingClientRect().width)
       setMeasuring(false)
       onMeasured(width)
     }
-    const fonts = document.fonts
-    if (fonts) void fonts.ready.then(report)
-    else report()
+    void measure()
     return () => {
       alive = false
     }
-  }, [measuring, onMeasured])
+  }, [measuring, onMeasured, targetScale])
 
   useEffect(() => {
     // A press outside the card closes the panel, the way a click anywhere outside a

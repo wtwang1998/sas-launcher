@@ -14,6 +14,7 @@ const IDLE: OverlayPayload = {
   themePreference: 'system',
   palette: 'teal',
   press: 0,
+  scale: 1,
 }
 
 /** contract: The panel window's root. It holds no app state of its own: each hotkey
@@ -57,6 +58,7 @@ export function Overlay() {
         key={current.press}
         entries={current.entries}
         onMeasured={current.press === 0 ? undefined : reportWidth}
+        targetScale={current.press === 0 ? undefined : current.scale}
       />
     </I18nProvider>
   )

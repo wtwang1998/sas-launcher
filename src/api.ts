@@ -130,6 +130,8 @@ export type OverlayPayload = {
   palette: PaletteId
   /** contract: The press this payload belongs to; its width reply carries it back. */
   press: number
+  /** contract: The target display's DPR; the renderer must adopt it before measuring. */
+  scale: number
 }
 
 export type Session = {
