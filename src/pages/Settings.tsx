@@ -4,7 +4,9 @@ import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
 import { PalettePicker } from '../components/PalettePicker'
 import { KeyCapture } from '../components/KeyCapture'
+import { SelectMenu } from '../components/SelectMenu'
 import { Switch } from '../components/Switch'
+import { Tooltip } from '../components/Tooltip'
 import { localeLanguageName } from '../lib/config'
 import { formatBytes, formatStartedAt } from '../lib/format'
 import type { Notice } from '../lib/notice'
@@ -13,6 +15,7 @@ import {
   KEEP_SESSION_CHOICES,
   retentionChoice,
   retentionEstimate,
+  retentionSizeLabel,
   retentionValue,
 } from '../lib/retention'
 import { startMinimizedActive, ZOOM_STEPS } from '../lib/settings'
@@ -89,6 +92,42 @@ export function Settings({
     },
   ]
   const storageTotal = storageParts.reduce((sum, part) => sum + part.bytes, 0)
+  const retentionHelp =
+    retention?.kind === 'estimate'
+      ? `${t('settings.sessionRetentionRule')} ${t(
+          retention.bound === 'space'
+            ? 'settings.sessionRetentionBySpace'
+            : 'settings.sessionRetentionByCount',
+        )}`
+      : t('settings.sessionRetentionRule')
+  const themeOptions = [
+    { value: 'system', label: t('settings.system') },
+    { value: 'dark', label: t('settings.themeDark') },
+    { value: 'light', label: t('settings.themeLight') },
+  ]
+  const zoomOptions = ZOOM_STEPS.map((step) => ({ value: step, label: `${step}%` }))
+  const languageOptions = [
+    { value: 'system', label: t('settings.system') },
+    { value: 'zh-Hans', label: languageNames['zh-Hans'], lang: 'zh-Hans' },
+    { value: 'zh-Hant', label: languageNames['zh-Hant'], lang: 'zh-Hant' },
+    { value: 'en', label: languageNames.en, lang: 'en' },
+    { value: 'de', label: languageNames.de, lang: 'de' },
+    { value: 'es', label: languageNames.es, lang: 'es' },
+    { value: 'fr', label: languageNames.fr, lang: 'fr' },
+    { value: 'ja', label: languageNames.ja, lang: 'ja' },
+    { value: 'ko', label: languageNames.ko, lang: 'ko' },
+  ]
+  const countOptions = KEEP_SESSION_CHOICES.map((choice) => ({
+    value: retentionValue(choice),
+    label:
+      choice === null
+        ? t('settings.sessionKeepUnlimited')
+        : t('settings.sessionKeepCountOption', { count: choice }),
+  }))
+  const sizeOptions = KEEP_SESSION_BYTES_CHOICES.map((choice) => ({
+    value: retentionValue(choice),
+    label: choice === null ? t('settings.sessionKeepUnlimited') : retentionSizeLabel(choice),
+  }))
 
   useEffect(() => {
     if (!dirty) setPath(view.exe ?? '')
@@ -116,16 +155,13 @@ export function Settings({
         <div className="setting-row">
           <span className="setting-label">{t('settings.theme')}</span>
           <div className="setting-control">
-            <select
-              aria-label={t('settings.theme')}
+            <SelectMenu
+              ariaLabel={t('settings.theme')}
               value={view.themePreference}
+              options={themeOptions}
               disabled={busy}
-              onChange={(event) => onTheme(event.target.value as ThemePreference)}
-            >
-              <option value="system">{t('settings.system')}</option>
-              <option value="dark">{t('settings.themeDark')}</option>
-              <option value="light">{t('settings.themeLight')}</option>
-            </select>
+              onChange={(value) => onTheme(value as ThemePreference)}
+            />
           </div>
         </div>
         <div className="setting-row">
@@ -142,55 +178,25 @@ export function Settings({
         <div className="setting-row">
           <span className="setting-label">{t('settings.zoom')}</span>
           <div className="setting-control">
-            <select
-              aria-label={t('settings.zoom')}
+            <SelectMenu
+              ariaLabel={t('settings.zoom')}
               value={view.zoom}
+              options={zoomOptions}
               disabled={busy}
-              onChange={(event) => onZoom(event.target.value as Zoom)}
-            >
-              {ZOOM_STEPS.map((step) => (
-                <option key={step} value={step}>
-                  {step}%
-                </option>
-              ))}
-            </select>
+              onChange={(value) => onZoom(value as Zoom)}
+            />
           </div>
         </div>
         <div className="setting-row">
           <span className="setting-label">{t('settings.language')}</span>
           <div className="setting-control">
-            <select
-              aria-label={t('settings.language')}
+            <SelectMenu
+              ariaLabel={t('settings.language')}
               value={view.languagePreference}
+              options={languageOptions}
               disabled={busy}
-              onChange={(event) => onLanguage(event.target.value as Preference)}
-            >
-              <option value="system">{t('settings.system')}</option>
-              <option value="zh-Hans" lang="zh-Hans">
-                {languageNames['zh-Hans']}
-              </option>
-              <option value="zh-Hant" lang="zh-Hant">
-                {languageNames['zh-Hant']}
-              </option>
-              <option value="en" lang="en">
-                {languageNames.en}
-              </option>
-              <option value="de" lang="de">
-                {languageNames.de}
-              </option>
-              <option value="es" lang="es">
-                {languageNames.es}
-              </option>
-              <option value="fr" lang="fr">
-                {languageNames.fr}
-              </option>
-              <option value="ja" lang="ja">
-                {languageNames.ja}
-              </option>
-              <option value="ko" lang="ko">
-                {languageNames.ko}
-              </option>
-            </select>
+              onChange={(value) => onLanguage(value as Preference)}
+            />
           </div>
         </div>
         {view.languagePreference === 'system' && (
@@ -319,17 +325,18 @@ export function Settings({
         <h2 id={`${id}-sessions`}>{t('settings.sessionsGroup')}</h2>
         <div className="setting-row session-setting-row">
           <span className="setting-label">
-            <span>{t('settings.sessionRetention')}</span>
-            <span className="setting-state">{t('settings.sessionRetentionRule')}</span>
+            <span className="setting-title-row">
+              <span>{t('settings.sessionRetention')}</span>
+              <Tooltip
+                label={t('common.helpHint')}
+                title={t('settings.sessionRetention')}
+                text={retentionHelp}
+              />
+            </span>
             {retention?.kind === 'estimate' ? (
               <span className="setting-state">
                 {t(pluralKey(language, 'settings.sessionRetentionEstimate', retention.kept), {
                   count: retention.kept,
-                  by: t(
-                    retention.bound === 'space'
-                      ? 'settings.sessionRetentionBySpace'
-                      : 'settings.sessionRetentionByCount',
-                  ),
                   size: formatBytes(retention.bytes),
                 })}
               </span>
@@ -344,41 +351,27 @@ export function Settings({
               <span id={`${id}-keep-count`} className="retention-caption">
                 {t('settings.sessionKeepCount')}
               </span>
-              <select
-                aria-labelledby={`${id}-keep-count`}
+              <SelectMenu
+                ariaLabelledBy={`${id}-keep-count`}
                 value={retentionValue(view.keepSessions)}
+                options={countOptions}
                 disabled={busy}
-                onChange={(event) =>
-                  onSessionRetention(retentionChoice(event.target.value), view.keepSessionBytes)
+                onChange={(value) =>
+                  onSessionRetention(retentionChoice(value), view.keepSessionBytes)
                 }
-              >
-                {KEEP_SESSION_CHOICES.map((choice) => (
-                  <option key={retentionValue(choice)} value={retentionValue(choice)}>
-                    {choice === null
-                      ? t('settings.sessionKeepUnlimited')
-                      : t('settings.sessionKeepCountOption', { count: choice })}
-                  </option>
-                ))}
-              </select>
+              />
             </span>
             <span className="retention-field">
               <span id={`${id}-keep-size`} className="retention-caption">
                 {t('settings.sessionKeepSize')}
               </span>
-              <select
-                aria-labelledby={`${id}-keep-size`}
+              <SelectMenu
+                ariaLabelledBy={`${id}-keep-size`}
                 value={retentionValue(view.keepSessionBytes)}
+                options={sizeOptions}
                 disabled={busy}
-                onChange={(event) =>
-                  onSessionRetention(view.keepSessions, retentionChoice(event.target.value))
-                }
-              >
-                {KEEP_SESSION_BYTES_CHOICES.map((choice) => (
-                  <option key={retentionValue(choice)} value={retentionValue(choice)}>
-                    {choice === null ? t('settings.sessionKeepUnlimited') : formatBytes(choice)}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => onSessionRetention(view.keepSessions, retentionChoice(value))}
+              />
             </span>
           </div>
         </div>

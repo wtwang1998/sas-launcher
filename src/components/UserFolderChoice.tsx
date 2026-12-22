@@ -2,6 +2,7 @@ import { type KeyboardEvent, useId, useRef } from 'react'
 import type { Config, SasuserCandidate } from '../api'
 import { carriedCount, type ProfileDraft, samePath } from '../lib/profile'
 import { formatModified } from '../lib/format'
+import { SelectMenu } from './SelectMenu'
 import { Tooltip } from './Tooltip'
 import { pluralKey } from '../i18n'
 import { useI18n } from '../i18n/provider'
@@ -134,21 +135,17 @@ export function UserFolderChoice({
             {checked && card.kind === 'sasUser' && (
               <div className="radio-control" onClick={(event) => event.stopPropagation()}>
                 {candidates.length > 0 ? (
-                  <select
-                    aria-label={t('profile.inheritUserFolderOption')}
-                    aria-describedby={hintId}
+                  <SelectMenu
+                    ariaLabel={t('profile.inheritUserFolderOption')}
+                    ariaDescribedBy={hintId}
                     value={chosen?.path ?? candidates[0]?.path ?? ''}
+                    options={candidates.map((candidate) => ({
+                      value: candidate.path,
+                      label: candidate.path,
+                    }))}
                     disabled={busy}
-                    onChange={(event) =>
-                      onChange({ ...value, kind: 'sasUser', path: event.target.value })
-                    }
-                  >
-                    {candidates.map((candidate) => (
-                      <option key={candidate.path} value={candidate.path}>
-                        {candidate.path}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(next) => onChange({ ...value, kind: 'sasUser', path: next })}
+                  />
                 ) : (
                   <p className="radio-hint">{t('profile.inheritUserFolderMissing')}</p>
                 )}
@@ -185,25 +182,20 @@ export function UserFolderChoice({
             )}
             {checked && card.kind === 'configSnapshot' && (
               <div className="radio-control" onClick={(event) => event.stopPropagation()}>
-                <select
-                  aria-label={t('profile.inheritConfigSnapshotOption')}
+                <SelectMenu
+                  ariaLabel={t('profile.inheritConfigSnapshotOption')}
                   value={
                     snapshots.some((config) => config.id === snapshotConfig) ? snapshotConfig : ''
                   }
+                  options={[
+                    ...(snapshots.length === 0
+                      ? [{ value: '', label: t('profile.inheritConfigSnapshotEmpty') }]
+                      : []),
+                    ...snapshots.map((config) => ({ value: config.id, label: config.name })),
+                  ]}
                   disabled={busy || snapshots.length === 0}
-                  onChange={(event) =>
-                    onChange({ ...value, kind: 'configSnapshot', config: event.target.value })
-                  }
-                >
-                  {snapshots.length === 0 && (
-                    <option value="">{t('profile.inheritConfigSnapshotEmpty')}</option>
-                  )}
-                  {snapshots.map((config) => (
-                    <option key={config.id} value={config.id}>
-                      {config.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(next) => onChange({ ...value, kind: 'configSnapshot', config: next })}
+                />
               </div>
             )}
             {checked && card.kind !== 'fresh' && (

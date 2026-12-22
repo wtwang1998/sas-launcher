@@ -258,8 +258,9 @@ it('edit_dialog_offers_factory_preset_combinations', async () => {
   await user.click(within(row as HTMLElement).getByRole('menuitem', { name: '编辑设置' }))
 
   const dialog = await screen.findByRole('dialog')
-  const preset = within(dialog).getByLabelText('预设组合')
-  await user.selectOptions(preset, within(preset).getByRole('option', { name: '简体中文 · UTF-8' }))
+  const preset = within(dialog).getByRole('combobox', { name: '预设组合' })
+  await user.click(preset)
+  await user.click(await screen.findByRole('option', { name: '简体中文 · UTF-8' }))
   expect(within(dialog).getByLabelText('编码')).toHaveValue('UTF-8')
   expect(within(dialog).getByLabelText('区域')).toHaveValue('zh_CN')
 

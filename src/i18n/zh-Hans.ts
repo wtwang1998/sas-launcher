@@ -603,14 +603,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionRetentionRule': '两项都设置时，先达到的上限生效；超出时按日期从早到晚删除。',
 
-  'settings.sessionRetentionEstimate.one': '按当前记录内容约可保留 {count} 条（{by}，约 {size}）。',
+  'settings.sessionRetentionEstimate.one': '约可保留 {count} 条 · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    '按当前记录内容约可保留 {count} 条（{by}，约 {size}）。',
+  'settings.sessionRetentionEstimate.other': '约可保留 {count} 条 · {size}',
 
-  'settings.sessionRetentionByCount': '受条数上限限制',
+  'settings.sessionRetentionByCount': '当前受条数上限限制。',
 
-  'settings.sessionRetentionBySpace': '受空间上限限制',
+  'settings.sessionRetentionBySpace': '当前受空间上限限制。',
 
   'settings.sessionRetentionUnbounded': '两项都不限时，会话记录会持续增长。',
 
@@ -642,9 +641,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': '会话日志',
 
-  'settings.sessionStoragePartSasuser': 'SASUSER 快照',
+  'settings.sessionStoragePartSasuser': 'SASUSER 目录',
 
-  'settings.sessionStoragePartInfo': '记录信息',
+  'settings.sessionStoragePartInfo': '清单与启动文件',
 
   'settings.sessionStoragePrunePending': '部分旧会话记录暂时无法删除，将自动重试。',
 }

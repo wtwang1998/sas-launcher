@@ -1,4 +1,5 @@
 import type { SessionStorage } from '../api'
+import { formatBytes } from './format'
 
 /** contract: The record-count choices the settings page offers, in menu order. */
 export const KEEP_SESSION_CHOICES: readonly (number | null)[] = [10, 20, 50, 100, 200, null]
@@ -26,6 +27,11 @@ export function retentionChoice(value: string): number | null {
   if (value === UNLIMITED_VALUE) return null
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : null
+}
+
+/** contract: A whole-unit limit reads `256 MB` / `1 GB`; fractional sizes keep one decimal. */
+export function retentionSizeLabel(bytes: number): string {
+  return formatBytes(bytes).replace(/\.0(?= (?:KB|MB|GB)$)/, '')
 }
 
 export type RetentionEstimate =

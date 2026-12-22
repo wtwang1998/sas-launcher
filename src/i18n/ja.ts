@@ -623,15 +623,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sessionRetentionRule':
     '両方の上限を設定した場合、先に達した上限が適用されます。超過分は日時の古い順に削除されます。',
 
-  'settings.sessionRetentionEstimate.one':
-    '現在の記録内容では約 {count} 件保持できます（{by}、約 {size}）。',
+  'settings.sessionRetentionEstimate.one': '約 {count} 件を保持 · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    '現在の記録内容では約 {count} 件保持できます（{by}、約 {size}）。',
+  'settings.sessionRetentionEstimate.other': '約 {count} 件を保持 · {size}',
 
-  'settings.sessionRetentionByCount': '件数上限による制限',
+  'settings.sessionRetentionByCount': '現在は件数上限で制限されています。',
 
-  'settings.sessionRetentionBySpace': '容量上限による制限',
+  'settings.sessionRetentionBySpace': '現在は容量上限で制限されています。',
 
   'settings.sessionRetentionUnbounded':
     '両方とも「上限なし」の場合、セッション記録は増え続けます。',
@@ -664,9 +662,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': 'セッションログ',
 
-  'settings.sessionStoragePartSasuser': 'SASUSER スナップショット',
+  'settings.sessionStoragePartSasuser': 'SASUSER フォルダー',
 
-  'settings.sessionStoragePartInfo': '記録情報',
+  'settings.sessionStoragePartInfo': 'マニフェストと起動ファイル',
 
   'settings.sessionStoragePrunePending':
     '一部の古いセッション記録はまだ削除できませんでした。自動的に再試行します。',

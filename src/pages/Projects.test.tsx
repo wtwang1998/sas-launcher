@@ -116,7 +116,9 @@ it('editing a project shows where its preference comes from', async () => {
 
   await user.click(await screen.findByLabelText('展开 项目 A'))
 
-  expect(await screen.findByLabelText('继承我的 SAS 用户目录')).toHaveDisplayValue(folder)
+  expect(await screen.findByRole('combobox', { name: '继承我的 SAS 用户目录' })).toHaveTextContent(
+    folder,
+  )
   expect(screen.queryByText(/未找到 My SAS Files 下的用户偏好目录/)).not.toBeInTheDocument()
 })
 
@@ -621,7 +623,7 @@ it('the_user_folder_group_is_named_without_the_sasuser_suffix', async () => {
 
   expect(await screen.findByText('用户偏好')).toBeInTheDocument()
   expect(screen.queryByText('用户偏好（SASUSER）')).not.toBeInTheDocument()
-  expect(screen.getByLabelText('继承我的 SAS 用户目录')).toHaveDisplayValue(folder)
+  expect(screen.getByRole('combobox', { name: '继承我的 SAS 用户目录' })).toHaveTextContent(folder)
   expect(screen.queryByText(/来自/)).not.toBeInTheDocument()
   // Four catalogs exist, but the ODS templates stay behind: the count must
   // promise what the snapshot will really hold, not what the folder holds.

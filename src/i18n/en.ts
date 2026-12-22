@@ -622,15 +622,13 @@ export const messages = {
   'settings.sessionRetentionRule':
     'When both limits are set, whichever is reached first applies; records beyond either limit are deleted oldest first.',
 
-  'settings.sessionRetentionEstimate.one':
-    'At the current record size, about {count} record fits ({by}, about {size}).',
+  'settings.sessionRetentionEstimate.one': 'About {count} record · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    'At current record sizes, about {count} records fit ({by}, about {size}).',
+  'settings.sessionRetentionEstimate.other': 'About {count} records · {size}',
 
-  'settings.sessionRetentionByCount': 'limited by record count',
+  'settings.sessionRetentionByCount': 'Currently limited by record count.',
 
-  'settings.sessionRetentionBySpace': 'limited by storage limit',
+  'settings.sessionRetentionBySpace': 'Currently limited by storage limit.',
 
   'settings.sessionRetentionUnbounded':
     'With both limits set to No limit, session records will keep growing.',
@@ -663,9 +661,9 @@ export const messages = {
 
   'settings.sessionStoragePartLog': 'Session logs',
 
-  'settings.sessionStoragePartSasuser': 'SASUSER snapshots',
+  'settings.sessionStoragePartSasuser': 'SASUSER folders',
 
-  'settings.sessionStoragePartInfo': 'Record files',
+  'settings.sessionStoragePartInfo': 'Manifest and startup files',
 
   'settings.sessionStoragePrunePending':
     'Some old session records could not be deleted yet; they will be retried automatically.',

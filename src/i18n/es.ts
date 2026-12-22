@@ -631,15 +631,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sessionRetentionRule':
     'Si ambos límites están definidos, se aplica el que se alcance primero; los registros que excedan cualquiera de ellos se eliminan del más antiguo al más reciente.',
 
-  'settings.sessionRetentionEstimate.one':
-    'Con el tamaño actual, cabe {count} registro ({by}, unos {size}).',
+  'settings.sessionRetentionEstimate.one': 'Unos {count} registro · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    'Con el tamaño actual, caben unos {count} registros ({by}, unos {size}).',
+  'settings.sessionRetentionEstimate.other': 'Unos {count} registros · {size}',
 
-  'settings.sessionRetentionByCount': 'limitado por el número de registros',
+  'settings.sessionRetentionByCount': 'Actualmente limitado por el número de registros.',
 
-  'settings.sessionRetentionBySpace': 'limitado por el límite de espacio',
+  'settings.sessionRetentionBySpace': 'Actualmente limitado por el límite de espacio.',
 
   'settings.sessionRetentionUnbounded':
     'Si ambos límites están en Sin límite, los registros de sesión seguirán creciendo.',
@@ -672,9 +670,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': 'Registros de sesión',
 
-  'settings.sessionStoragePartSasuser': 'Instantáneas de SASUSER',
+  'settings.sessionStoragePartSasuser': 'Carpetas SASUSER',
 
-  'settings.sessionStoragePartInfo': 'Archivos de registro',
+  'settings.sessionStoragePartInfo': 'Archivos de manifiesto e inicio',
 
   'settings.sessionStoragePrunePending':
     'Aún no se han podido eliminar algunos registros antiguos; se reintentará automáticamente.',

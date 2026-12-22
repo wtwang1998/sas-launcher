@@ -620,15 +620,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sessionRetentionRule':
     '두 한도를 모두 설정하면 먼저 도달한 한도가 적용되고, 초과된 기록은 날짜가 오래된 순서로 삭제됩니다.',
 
-  'settings.sessionRetentionEstimate.one':
-    '현재 기록 기준으로 약 {count}개를 보존할 수 있습니다({by}, 약 {size}).',
+  'settings.sessionRetentionEstimate.one': '약 {count}개 보존 · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    '현재 기록 기준으로 약 {count}개를 보존할 수 있습니다({by}, 약 {size}).',
+  'settings.sessionRetentionEstimate.other': '약 {count}개 보존 · {size}',
 
-  'settings.sessionRetentionByCount': '기록 개수 한도',
+  'settings.sessionRetentionByCount': '현재 기록 개수 한도가 적용됩니다.',
 
-  'settings.sessionRetentionBySpace': '저장 공간 한도',
+  'settings.sessionRetentionBySpace': '현재 공간 한도가 적용됩니다.',
 
   'settings.sessionRetentionUnbounded':
     '두 한도를 모두 "제한 없음"으로 두면 세션 기록이 계속 늘어납니다.',
@@ -661,9 +659,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': '세션 로그',
 
-  'settings.sessionStoragePartSasuser': 'SASUSER 스냅샷',
+  'settings.sessionStoragePartSasuser': 'SASUSER 폴더',
 
-  'settings.sessionStoragePartInfo': '기록 정보',
+  'settings.sessionStoragePartInfo': '매니페스트 및 시작 파일',
 
   'settings.sessionStoragePrunePending':
     '일부 오래된 세션 기록을 아직 삭제하지 못했습니다. 자동으로 다시 시도합니다.',

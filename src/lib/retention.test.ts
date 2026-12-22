@@ -4,6 +4,7 @@ import {
   KEEP_SESSION_CHOICES,
   retentionChoice,
   retentionEstimate,
+  retentionSizeLabel,
   retentionValue,
 } from './retention'
 
@@ -28,6 +29,13 @@ it('maps_between_choices_and_select_values', () => {
   expect(retentionChoice('20')).toBe(20)
   expect(retentionChoice('unlimited')).toBeNull()
   expect(retentionChoice('not-a-number')).toBeNull()
+})
+
+it('drops_the_empty_tenth_from_whole_storage_limits', () => {
+  expect(retentionSizeLabel(32 * MB)).toBe('32 MB')
+  expect(retentionSizeLabel(256 * MB)).toBe('256 MB')
+  expect(retentionSizeLabel(1024 * MB)).toBe('1 GB')
+  expect(retentionSizeLabel(1536 * MB)).toBe('1.5 GB')
 })
 
 it('warns_when_both_limits_are_unlimited', () => {

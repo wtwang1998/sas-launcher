@@ -636,15 +636,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sessionRetentionRule':
     'Lorsque les deux limites sont définies, celle atteinte en premier s’applique ; les enregistrements au-delà sont supprimés du plus ancien au plus récent.',
 
-  'settings.sessionRetentionEstimate.one':
-    'Avec la taille actuelle, environ {count} enregistrement tient ({by}, environ {size}).',
+  'settings.sessionRetentionEstimate.one': 'Environ {count} enregistrement · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    'Avec la taille actuelle, environ {count} enregistrements tiennent ({by}, environ {size}).',
+  'settings.sessionRetentionEstimate.other': 'Environ {count} enregistrements · {size}',
 
-  'settings.sessionRetentionByCount': 'limité par le nombre d’enregistrements',
+  'settings.sessionRetentionByCount': 'Actuellement limité par le nombre d’enregistrements.',
 
-  'settings.sessionRetentionBySpace': 'limité par la limite d’espace',
+  'settings.sessionRetentionBySpace': 'Actuellement limité par la limite d’espace.',
 
   'settings.sessionRetentionUnbounded':
     'Avec les deux limites sur Aucune limite, les enregistrements de session continueront de croître.',
@@ -677,9 +675,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': 'Journaux de session',
 
-  'settings.sessionStoragePartSasuser': 'Instantanés SASUSER',
+  'settings.sessionStoragePartSasuser': 'Dossiers SASUSER',
 
-  'settings.sessionStoragePartInfo': 'Fichiers d’enregistrement',
+  'settings.sessionStoragePartInfo': 'Fichiers manifeste et de démarrage',
 
   'settings.sessionStoragePrunePending':
     'Certains anciens enregistrements de session n’ont pas encore pu être supprimés ; ils seront réessayés automatiquement.',

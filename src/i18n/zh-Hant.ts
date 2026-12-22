@@ -604,14 +604,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionRetentionRule': '兩項都設定時，先達到的上限生效；超出時按日期由早到晚刪除。',
 
-  'settings.sessionRetentionEstimate.one': '依目前記錄內容約可保留 {count} 筆（{by}，約 {size}）。',
+  'settings.sessionRetentionEstimate.one': '約可保留 {count} 筆 · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    '依目前記錄內容約可保留 {count} 筆（{by}，約 {size}）。',
+  'settings.sessionRetentionEstimate.other': '約可保留 {count} 筆 · {size}',
 
-  'settings.sessionRetentionByCount': '受筆數上限限制',
+  'settings.sessionRetentionByCount': '目前受筆數上限限制。',
 
-  'settings.sessionRetentionBySpace': '受空間上限限制',
+  'settings.sessionRetentionBySpace': '目前受空間上限限制。',
 
   'settings.sessionRetentionUnbounded': '兩項都不限時，工作階段記錄會持續增長。',
 
@@ -643,9 +642,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': '工作階段日誌',
 
-  'settings.sessionStoragePartSasuser': 'SASUSER 快照',
+  'settings.sessionStoragePartSasuser': 'SASUSER 目錄',
 
-  'settings.sessionStoragePartInfo': '記錄資訊',
+  'settings.sessionStoragePartInfo': '清單與啟動檔案',
 
   'settings.sessionStoragePrunePending': '部分舊工作階段記錄暫時無法刪除，將自動重試。',
 }

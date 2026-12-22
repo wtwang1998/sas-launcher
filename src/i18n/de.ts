@@ -635,15 +635,13 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'settings.sessionRetentionRule':
     'Sind beide Grenzen gesetzt, wirkt die zuerst erreichte; darüber hinausgehende Aufzeichnungen werden ab der ältesten gelöscht.',
 
-  'settings.sessionRetentionEstimate.one':
-    'Bei den aktuellen Aufzeichnungen passen etwa {count} Aufzeichnung ({by}, etwa {size}).',
+  'settings.sessionRetentionEstimate.one': 'Etwa {count} Aufzeichnung · {size}',
 
-  'settings.sessionRetentionEstimate.other':
-    'Bei den aktuellen Aufzeichnungen passen etwa {count} Aufzeichnungen ({by}, etwa {size}).',
+  'settings.sessionRetentionEstimate.other': 'Etwa {count} Aufzeichnungen · {size}',
 
-  'settings.sessionRetentionByCount': 'durch die Anzahl begrenzt',
+  'settings.sessionRetentionByCount': 'Derzeit durch die Anzahl begrenzt.',
 
-  'settings.sessionRetentionBySpace': 'durch das Speicherlimit begrenzt',
+  'settings.sessionRetentionBySpace': 'Derzeit durch das Speicherlimit begrenzt.',
 
   'settings.sessionRetentionUnbounded':
     'Mit „Keine Grenze“ für beide wachsen die Sitzungsaufzeichnungen unbegrenzt weiter.',
@@ -676,9 +674,9 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'settings.sessionStoragePartLog': 'Sitzungsprotokolle',
 
-  'settings.sessionStoragePartSasuser': 'SASUSER-Snapshots',
+  'settings.sessionStoragePartSasuser': 'SASUSER-Ordner',
 
-  'settings.sessionStoragePartInfo': 'Aufzeichnungsdateien',
+  'settings.sessionStoragePartInfo': 'Manifest- und Startdateien',
 
   'settings.sessionStoragePrunePending':
     'Einige ältere Sitzungsaufzeichnungen konnten noch nicht gelöscht werden; es wird automatisch erneut versucht.',
