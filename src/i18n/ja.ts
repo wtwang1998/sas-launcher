@@ -615,4 +615,57 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': '完全なリリースノートを見る',
 
   'updateNotes.done': '了解しました',
+
+  'settings.sessionsGroup': 'セッション記録',
+
+  'settings.sessionRetention': '保持上限',
+
+  'settings.sessionRetentionRule':
+    '両方の上限を設定した場合、先に達した上限が適用されます。超過分は日時の古い順に削除されます。',
+
+  'settings.sessionRetentionEstimate.one': '約 {count} 件を保持 · {size}',
+
+  'settings.sessionRetentionEstimate.other': '約 {count} 件を保持 · {size}',
+
+  'settings.sessionRetentionByCount': '現在は件数上限で制限されています。',
+
+  'settings.sessionRetentionBySpace': '現在は容量上限で制限されています。',
+
+  'settings.sessionRetentionUnbounded':
+    '両方とも「上限なし」の場合、セッション記録は増え続けます。',
+
+  'settings.sessionKeepCount': '保持件数',
+
+  'settings.sessionKeepCountOption': '{count} 件',
+
+  'settings.sessionKeepSize': '容量上限',
+
+  'settings.sessionKeepUnlimited': '上限なし',
+
+  'settings.sessionRetentionConfirmTitle': '保持上限を減らしますか？',
+
+  'settings.sessionRetentionConfirmBody.one':
+    '{count} 件の最も古いセッション記録（約 {size}）を今すぐ削除します。元に戻せません。',
+
+  'settings.sessionRetentionConfirmBody.other':
+    '{count} 件の最も古いセッション記録（約 {size}）を今すぐ削除します。元に戻せません。',
+
+  'settings.sessionRetentionConfirmAction': '削除して適用',
+
+  'settings.sessionStorage': 'セッションの使用容量',
+
+  'settings.sessionStorageSummary': '合計 {size}、最も古い記録 {time}',
+
+  'settings.sessionStorageEmpty': 'セッション記録はまだありません。',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': 'セッションログ',
+
+  'settings.sessionStoragePartSasuser': 'SASUSER フォルダー',
+
+  'settings.sessionStoragePartInfo': 'マニフェストと起動ファイル',
+
+  'settings.sessionStoragePrunePending':
+    '一部の古いセッション記録はまだ削除できませんでした。自動的に再試行します。',
 }

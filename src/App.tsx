@@ -48,6 +48,7 @@ import {
 } from './lib/update'
 import { parseChangelog, updateSlice, type VersionNotes } from './lib/changelog'
 import changelogData from './lib/changelog.json'
+import { formatBytes } from './lib/format'
 import { profileChoiceFor } from './lib/profile'
 import { paletteAttribute, themeAttribute, zoomFactor } from './lib/settings'
 import {
@@ -632,6 +633,46 @@ export function App() {
     )
   }
 
+  async function changeSessionRetention(
+    keepSessions: number | null,
+    keepSessionBytes: number | null,
+  ) {
+    if (saving.current) return
+    saving.current = true
+    revision.current += 1
+    setBusy(true)
+    setNotice(null)
+    try {
+      const preview = await api.previewSessionRetention(keepSessions, keepSessionBytes)
+      if (preview.removed > 0) {
+        confirm(
+          t('settings.sessionRetentionConfirmTitle'),
+          t(pluralKey(language, 'settings.sessionRetentionConfirmBody', preview.removed), {
+            count: preview.removed,
+            size: formatBytes(preview.freedBytes),
+          }),
+          t('settings.sessionRetentionConfirmAction'),
+          async () => {
+            const next = await mutate(
+              () => api.setSessionRetention(keepSessions, keepSessionBytes),
+              undefined,
+              'sessions',
+            )
+            return next !== null
+          },
+        )
+      } else {
+        const next = await api.setSessionRetention(keepSessions, keepSessionBytes)
+        if (next) setView(next)
+      }
+    } catch (failure) {
+      setNotice({ tone: 'error', target: 'sessions', error: failure })
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
   async function saveSasPath(path: string) {
     await mutate(() => api.selectInstallation(path), 'notice.installationUpdated', 'sas')
   }
@@ -1060,6 +1101,10 @@ export function App() {
                   onCheckUpdatesOnStart={(enabled) =>
                     void mutate(() => api.setCheckUpdatesOnStart(enabled), undefined, 'updates')
                   }
+                  onSessionRetention={(keepSessions, keepSessionBytes) =>
+                    void changeSessionRetention(keepSessions, keepSessionBytes)
+                  }
+                  onClearRecords={clearDiagnostics}
                   onShortcut={setShortcut}
                   onShortcutEnabled={setShortcutEnabled}
                 />

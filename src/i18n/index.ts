@@ -85,6 +85,8 @@ export type PluralBase =
   | 'profile.inheritUserFolderSummary'
   | 'session.profileIncomplete'
   | 'session.profileSeedValue'
+  | 'settings.sessionRetentionEstimate'
+  | 'settings.sessionRetentionConfirmBody'
 
 /**
  * why: The variant a count selects: CLDR says English has one and other, Chinese only other.

@@ -55,7 +55,7 @@ Los proyectos, las configuraciones y los diagnósticos se guardan en `%LOCALAPPD
 
 **Código de arranque por proyecto.** Un proyecto puede indicar su propio archivo autoexec, que SAS ejecuta en cada arranque antes de aceptar cualquier entrada. El archivo se añade a la cadena autoexec del sitio, si falta se rechaza el arranque, y un script puede leer `&SASLAUNCHER_STARTUP_FILE` en lugar de adivinar su ruta. «Migrar archivo de arranque» reescribe un script que se apoya en `%sysget(SAS_EXECFILEPATH)`. Detalles: [el archivo de inicio del proyecto](docs/startup-script.md).
 
-**Diagnóstico.** Cada registro conserva la cadena de resolución (cfg fino → cfg de fábrica → codificación, configuración regional y `SASUSER` realmente aplicados), los argumentos de arranque reales, la fase que falló y el código de salida. El registro de SAS se captura con `-ALTLOG` como copia, la ventana Log sigue disponible y solo se conservan los últimos 20 registros.
+**Diagnóstico.** Cada registro conserva la cadena de resolución (cfg fino → cfg de fábrica → codificación, configuración regional y `SASUSER` realmente aplicados), los argumentos de arranque reales, la fase que falló y el código de salida. El registro de SAS se captura con `-ALTLOG` como copia, la ventana Log sigue disponible; por defecto se conservan los últimos 20 registros y en los ajustes se puede cambiar el número de registros y el límite de espacio.
 
 ![Página de diagnóstico de sesión: primero las sesiones en marcha, después las terminadas con la fase alcanzada](docs/images/es/overview-diagnostics.png)
 
@@ -72,6 +72,7 @@ Los ajustes se aplican al instante, sin botón de guardar.
 | **Iniciar automáticamente al iniciar sesión** | escribe en `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` del usuario actual; una ruta con espacios arranca correctamente. |
 | **Minimizar a la bandeja del sistema al iniciar** | solo el arranque automático de la sesión inicia en silencio; la fila aparece al activar «Iniciar automáticamente al iniciar sesión», su valor se conserva al desactivarlo y vuelve a aplicarse al reactivarlo. |
 | **Minimizar a la bandeja del sistema al cerrar** | activado de forma predeterminada: cerrar la ventana solo la oculta (el icono ofrece «Mostrar ventana» y «Salir»). Desactivado, cerrar sale de la aplicación, aunque pregunta antes si hay sesiones SAS en marcha; al volver a iniciar el programa, la ventana oculta regresa. |
+| **Registros de sesión** | Los **límites de retención** conservan por defecto los 20 registros terminados más recientes y 256 MB; si ambos están definidos, se aplica el que se alcance primero y se eliminan antes los más antiguos. **Espacio usado** muestra el reparto entre registros de sesión, carpetas SASUSER y archivos de manifiesto e inicio, y permite borrar los registros terminados tras confirmarlo. |
 
 ![Página de ajustes: tema, paleta e idioma sobre la ruta de SAS y los interruptores de ventana](docs/images/es/overview-settings.png)
 

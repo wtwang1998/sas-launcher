@@ -56,7 +56,7 @@ Projects, configurations and diagnostics live in `%LOCALAPPDATA%\com.saslauncher
 
 **Startup code per project.** Point a project at its own autoexec file and SAS runs it on every launch, before any code you type. The file joins the site's autoexec chain, a missing file refuses the launch, and a script can read `&SASLAUNCHER_STARTUP_FILE` instead of guessing where it lives. **Migrate the startup script** rewrites a script that relies on `%sysget(SAS_EXECFILEPATH)`. Details: [the project's startup file](docs/startup-script.md).
 
-**Diagnostics.** Each record keeps the resolution chain (thin cfg → factory cfg → effective encoding, locale and `SASUSER`), the exact argv, the stage that failed and the exit code. The SAS log is captured with `-ALTLOG` as a copy, so the Log window behaves as usual, and the latest 20 records are kept.
+**Diagnostics.** Each record keeps the resolution chain (thin cfg → factory cfg → effective encoding, locale and `SASUSER`), the exact argv, the stage that failed and the exit code. The SAS log is captured with `-ALTLOG` as a copy, so the Log window behaves as usual; the latest 20 records are kept by default, and Settings can change the record count and storage limits.
 
 ![The diagnostics page: running sessions first, then the exited ones with the stage they reached](docs/images/en/overview-diagnostics.png)
 
@@ -73,6 +73,7 @@ Settings apply immediately, without a save button.
 | **Start at login** | Writes the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry, quoted so paths with spaces work. |
 | **Start minimized in the tray** | Only the login launch starts hidden. The row appears once **Start at login** is on, and its value survives turning that switch off, so re-enabling restores the old behaviour. |
 | **Minimize to the tray on close** | On by default: closing hides the window, and the tray icon offers *show window* and *quit*. Turned off, closing quits, but asks first while SAS sessions still run; launching the app again reveals a hidden window. |
+| **Session records** | **Retention limits** keep the newest 20 exited records and 256 MB by default; whichever limit is reached first applies, and older records are deleted first. **Storage used** splits the space across session logs, SASUSER folders, and manifest and startup files, and clears ended records after confirmation. |
 
 ![The settings page: theme, palette and language above the SAS path and the window switches](docs/images/en/overview-settings.png)
 

@@ -183,6 +183,30 @@ pub struct ShortcutView {
     pub registered: bool,
 }
 
+/// Disk usage of the stored session records, split into the parts the usage
+/// card names. `exited_records` and `exited_bytes` feed the retention estimate.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionStorageView {
+    pub bytes: u64,
+    pub log_bytes: u64,
+    pub sasuser_bytes: u64,
+    pub info_bytes: u64,
+    pub exited_records: usize,
+    pub exited_bytes: u64,
+    pub earliest: Option<i64>,
+    /// True while an older record could not be deleted and will be retried.
+    pub prune_pending: bool,
+}
+
+/// What applying a retention limit would delete right now.
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RetentionPreviewView {
+    pub removed: usize,
+    pub freed_bytes: u64,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct View {
@@ -214,6 +238,11 @@ pub struct View {
     pub check_updates_on_start: bool,
     /// The newest build whose notes were acknowledged; empty until one is.
     pub last_seen_version: String,
+    /// How many exited session records to keep; `None` is no count limit.
+    pub keep_sessions: Option<u32>,
+    /// Bytes of stored session records to keep; `None` is no storage limit.
+    pub keep_session_bytes: Option<u64>,
+    pub session_storage: SessionStorageView,
 }
 
 pub fn build_view(app: &App) -> View {
@@ -241,6 +270,7 @@ pub fn build_view(app: &App) -> View {
         .map(|record| build_session_view(app, record))
         .collect();
     let language = app.store.settings.language.resolve(&app.system_language);
+    let usage = app.sessions.storage_usage();
     View {
         exe: exe(app),
         default_config,
@@ -264,6 +294,18 @@ pub fn build_view(app: &App) -> View {
         autostart: app.autostart,
         check_updates_on_start: app.store.settings.check_updates_on_start,
         last_seen_version: app.store.settings.last_seen_version.clone(),
+        keep_sessions: app.store.settings.keep_sessions,
+        keep_session_bytes: app.store.settings.keep_session_bytes,
+        session_storage: SessionStorageView {
+            bytes: usage.bytes,
+            log_bytes: usage.log_bytes,
+            sasuser_bytes: usage.sasuser_bytes,
+            info_bytes: usage.info_bytes,
+            exited_records: usage.exited_records,
+            exited_bytes: usage.exited_bytes,
+            earliest: usage.earliest,
+            prune_pending: app.prune_failed,
+        },
     }
 }
 
@@ -481,6 +523,7 @@ mod tests {
             system_language: "en".into(),
             autostart: false,
             hotkey_status: "registered",
+            prune_failed: false,
         };
         let sasuser = temp.path().join("sasuser-file");
         std::fs::write(&sasuser, b"not a directory").unwrap();
@@ -528,6 +571,7 @@ mod tests {
             system_language: "en".into(),
             autostart: false,
             hotkey_status: "registered",
+            prune_failed: false,
         };
         let project = temp.path().join("project");
         std::fs::create_dir(&project).unwrap();
@@ -596,6 +640,7 @@ mod tests {
             system_language: "en".into(),
             autostart: false,
             hotkey_status: "registered",
+            prune_failed: false,
         };
         let record = Record {
             id: Uuid::new_v4(),
@@ -645,6 +690,7 @@ mod tests {
             system_language: "en".into(),
             autostart: false,
             hotkey_status: "registered",
+            prune_failed: false,
         };
 
         let view = build_view(&app);
@@ -658,6 +704,15 @@ mod tests {
             Some("sasMissing")
         );
         assert!(view.default_config.is_none());
+        assert_eq!(view.keep_sessions, Some(20));
+        assert_eq!(view.keep_session_bytes, Some(256 * 1024 * 1024));
+        assert_eq!(view.session_storage.bytes, 0);
+        assert_eq!(view.session_storage.earliest, None);
+        assert!(!view.session_storage.prune_pending);
+        let json = serde_json::to_value(&view).unwrap();
+        assert_eq!(json["keepSessions"], 20);
+        assert_eq!(json["keepSessionBytes"], 256 * 1024 * 1024);
+        assert_eq!(json["sessionStorage"]["exitedRecords"], 0);
         assert_eq!(
             view.default_error.as_ref().map(|error| error.code),
             Some("sasMissing")

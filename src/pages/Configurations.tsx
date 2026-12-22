@@ -4,6 +4,7 @@ import type { Config, ConfigBase, ConfigRef, View } from '../api'
 import { ConfigRow } from '../components/ConfigRow'
 import { NoticeBanner } from '../components/Notice'
 import { NoticeArea } from '../components/NoticeArea'
+import { SelectMenu } from '../components/SelectMenu'
 import {
   configLabel,
   factoryPresets,
@@ -197,12 +198,23 @@ export function Configurations({
             </h2>
             <div className="field">
               <label htmlFor={`${fieldId}-preset`}>{t('config.presetCombination')}</label>
-              <select
+              <SelectMenu
                 id={`${fieldId}-preset`}
+                ariaLabel={t('config.presetCombination')}
                 value={currentPreset?.key ?? ''}
+                options={[
+                  ...(!currentPreset ? [{ value: '', label: t('config.presetCustom') }] : []),
+                  ...presets.map((preset) => ({
+                    value: preset.key,
+                    label:
+                      (localeLanguageName(language, preset.locale) ?? preset.locale) +
+                      ' · ' +
+                      preset.encoding.toUpperCase(),
+                  })),
+                ]}
                 disabled={busy}
-                onChange={(event) => {
-                  const preset = presets.find((item) => item.key === event.target.value)
+                onChange={(value) => {
+                  const preset = presets.find((item) => item.key === value)
                   if (preset)
                     setEditing((current) =>
                       current
@@ -210,16 +222,7 @@ export function Configurations({
                         : current,
                     )
                 }}
-              >
-                {!currentPreset && <option value="">{t('config.presetCustom')}</option>}
-                {presets.map((preset) => (
-                  <option key={preset.key} value={preset.key}>
-                    {(localeLanguageName(language, preset.locale) ?? preset.locale) +
-                      ' · ' +
-                      preset.encoding.toUpperCase()}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             <div className="field">
               <label htmlFor={`${fieldId}-encoding`}>{t('config.encoding')}</label>

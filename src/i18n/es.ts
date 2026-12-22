@@ -623,4 +623,57 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': 'Ver notas completas',
 
   'updateNotes.done': 'Entendido',
+
+  'settings.sessionsGroup': 'Registros de sesión',
+
+  'settings.sessionRetention': 'Límites de retención',
+
+  'settings.sessionRetentionRule':
+    'Si ambos límites están definidos, se aplica el que se alcance primero; los registros que excedan cualquiera de ellos se eliminan del más antiguo al más reciente.',
+
+  'settings.sessionRetentionEstimate.one': 'Unos {count} registro · {size}',
+
+  'settings.sessionRetentionEstimate.other': 'Unos {count} registros · {size}',
+
+  'settings.sessionRetentionByCount': 'Actualmente limitado por el número de registros.',
+
+  'settings.sessionRetentionBySpace': 'Actualmente limitado por el límite de espacio.',
+
+  'settings.sessionRetentionUnbounded':
+    'Si ambos límites están en Sin límite, los registros de sesión seguirán creciendo.',
+
+  'settings.sessionKeepCount': 'Registros que conservar',
+
+  'settings.sessionKeepCountOption': '{count} registros',
+
+  'settings.sessionKeepSize': 'Límite de espacio',
+
+  'settings.sessionKeepUnlimited': 'Sin límite',
+
+  'settings.sessionRetentionConfirmTitle': '¿Reducir el límite de retención?',
+
+  'settings.sessionRetentionConfirmBody.one':
+    'Se eliminará de inmediato el registro de sesión más antiguo ({count}, unos {size}); no se puede deshacer.',
+
+  'settings.sessionRetentionConfirmBody.other':
+    'Se eliminarán de inmediato los {count} registros de sesión más antiguos (unos {size}); no se puede deshacer.',
+
+  'settings.sessionRetentionConfirmAction': 'Eliminar y aplicar',
+
+  'settings.sessionStorage': 'Espacio usado',
+
+  'settings.sessionStorageSummary': 'Total {size}, registro más antiguo {time}',
+
+  'settings.sessionStorageEmpty': 'Aún no hay registros de sesión.',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': 'Registros de sesión',
+
+  'settings.sessionStoragePartSasuser': 'Carpetas SASUSER',
+
+  'settings.sessionStoragePartInfo': 'Archivos de manifiesto e inicio',
+
+  'settings.sessionStoragePrunePending':
+    'Aún no se han podido eliminar algunos registros antiguos; se reintentará automáticamente.',
 }

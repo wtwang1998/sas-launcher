@@ -160,6 +160,10 @@ pub struct Settings {
     #[serde(default = "enabled_by_default")]
     pub hotkey_enabled: bool,
     pub presets: Vec<Preset>,
+    /// How many exited project session records to retain; `None` is no count limit.
+    pub keep_sessions: Option<u32>,
+    /// Bytes of stored session records to retain; `None` is no storage limit.
+    pub keep_session_bytes: Option<u64>,
 }
 
 impl Default for Settings {
@@ -177,6 +181,8 @@ impl Default for Settings {
             hotkey: None,
             hotkey_enabled: true,
             presets: Vec::new(),
+            keep_sessions: Some(20),
+            keep_session_bytes: Some(256 * 1024 * 1024),
         }
     }
 }
@@ -1192,5 +1198,20 @@ mod tests {
 
         store.reload().unwrap();
         assert_eq!(names(&store), ["First", "Second", "Third"]);
+    }
+
+    #[test]
+    fn older_settings_get_the_retention_defaults_and_no_limit_round_trips() {
+        let older: Settings = serde_json::from_str(r#"{"close_to_tray":false}"#).unwrap();
+        assert_eq!(older.keep_sessions, Some(20));
+        assert_eq!(older.keep_session_bytes, Some(256 * 1024 * 1024));
+
+        let unlimited: Settings =
+            serde_json::from_str(r#"{"keep_sessions":null,"keep_session_bytes":null}"#).unwrap();
+        assert_eq!(unlimited.keep_sessions, None);
+        assert_eq!(unlimited.keep_session_bytes, None);
+        let saved = serde_json::to_string(&unlimited).unwrap();
+        assert!(saved.contains(r#""keep_sessions":null"#));
+        assert!(saved.contains(r#""keep_session_bytes":null"#));
     }
 }

@@ -628,4 +628,57 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': 'Voir les notes complètes',
 
   'updateNotes.done': 'Compris',
+
+  'settings.sessionsGroup': 'Enregistrements de session',
+
+  'settings.sessionRetention': 'Limites de conservation',
+
+  'settings.sessionRetentionRule':
+    'Lorsque les deux limites sont définies, celle atteinte en premier s’applique ; les enregistrements au-delà sont supprimés du plus ancien au plus récent.',
+
+  'settings.sessionRetentionEstimate.one': 'Environ {count} enregistrement · {size}',
+
+  'settings.sessionRetentionEstimate.other': 'Environ {count} enregistrements · {size}',
+
+  'settings.sessionRetentionByCount': 'Actuellement limité par le nombre d’enregistrements.',
+
+  'settings.sessionRetentionBySpace': 'Actuellement limité par la limite d’espace.',
+
+  'settings.sessionRetentionUnbounded':
+    'Avec les deux limites sur Aucune limite, les enregistrements de session continueront de croître.',
+
+  'settings.sessionKeepCount': 'Enregistrements à conserver',
+
+  'settings.sessionKeepCountOption': '{count} enregistrements',
+
+  'settings.sessionKeepSize': 'Limite d’espace',
+
+  'settings.sessionKeepUnlimited': 'Aucune limite',
+
+  'settings.sessionRetentionConfirmTitle': 'Réduire la limite de conservation ?',
+
+  'settings.sessionRetentionConfirmBody.one':
+    'Le plus ancien enregistrement de session ({count}, environ {size}) sera immédiatement supprimé ; cette action est irréversible.',
+
+  'settings.sessionRetentionConfirmBody.other':
+    'Les {count} enregistrements de session les plus anciens (environ {size}) seront immédiatement supprimés ; cette action est irréversible.',
+
+  'settings.sessionRetentionConfirmAction': 'Supprimer et appliquer',
+
+  'settings.sessionStorage': 'Espace utilisé',
+
+  'settings.sessionStorageSummary': 'Total {size}, enregistrement le plus ancien {time}',
+
+  'settings.sessionStorageEmpty': 'Aucun enregistrement de session pour le moment.',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': 'Journaux de session',
+
+  'settings.sessionStoragePartSasuser': 'Dossiers SASUSER',
+
+  'settings.sessionStoragePartInfo': 'Fichiers manifeste et de démarrage',
+
+  'settings.sessionStoragePrunePending':
+    'Certains anciens enregistrements de session n’ont pas encore pu être supprimés ; ils seront réessayés automatiquement.',
 }

@@ -596,4 +596,54 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': '查看完整更新内容',
 
   'updateNotes.done': '知道了',
+
+  'settings.sessionsGroup': '会话记录',
+
+  'settings.sessionRetention': '保留上限',
+
+  'settings.sessionRetentionRule': '两项都设置时，先达到的上限生效；超出时按日期从早到晚删除。',
+
+  'settings.sessionRetentionEstimate.one': '约可保留 {count} 条 · {size}',
+
+  'settings.sessionRetentionEstimate.other': '约可保留 {count} 条 · {size}',
+
+  'settings.sessionRetentionByCount': '当前受条数上限限制。',
+
+  'settings.sessionRetentionBySpace': '当前受空间上限限制。',
+
+  'settings.sessionRetentionUnbounded': '两项都不限时，会话记录会持续增长。',
+
+  'settings.sessionKeepCount': '保留条数',
+
+  'settings.sessionKeepCountOption': '{count} 条',
+
+  'settings.sessionKeepSize': '空间上限',
+
+  'settings.sessionKeepUnlimited': '不限',
+
+  'settings.sessionRetentionConfirmTitle': '缩小保留上限？',
+
+  'settings.sessionRetentionConfirmBody.one':
+    '将立即删除 {count} 条最早的会话记录（约 {size}），无法恢复。',
+
+  'settings.sessionRetentionConfirmBody.other':
+    '将立即删除 {count} 条最早的会话记录（约 {size}），无法恢复。',
+
+  'settings.sessionRetentionConfirmAction': '删除并应用',
+
+  'settings.sessionStorage': '会话占用空间',
+
+  'settings.sessionStorageSummary': '共 {size}，最早记录于 {time}',
+
+  'settings.sessionStorageEmpty': '暂无会话记录。',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': '会话日志',
+
+  'settings.sessionStoragePartSasuser': 'SASUSER 目录',
+
+  'settings.sessionStoragePartInfo': '清单与启动文件',
+
+  'settings.sessionStoragePrunePending': '部分旧会话记录暂时无法删除，将自动重试。',
 }

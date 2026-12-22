@@ -89,6 +89,18 @@ it('commands_match_the_rust_handler_names', async () => {
       cmd: 'set_check_updates_on_start',
       args: { enabled: false },
     },
+    {
+      name: 'previewSessionRetention',
+      run: () => api.previewSessionRetention(20, 256 * 1024 * 1024),
+      cmd: 'preview_session_retention',
+      args: { keepSessions: 20, keepSessionBytes: 256 * 1024 * 1024 },
+    },
+    {
+      name: 'setSessionRetention',
+      run: () => api.setSessionRetention(null, null),
+      cmd: 'set_session_retention',
+      args: { keepSessions: null, keepSessionBytes: null },
+    },
     { name: 'quit', run: () => api.quit(), cmd: 'quit', args: {} },
     {
       name: 'saveProject',
@@ -327,6 +339,8 @@ it('commands_match_the_rust_handler_names', async () => {
     'setStartup',
     'setStartMinimized',
     'setCheckUpdatesOnStart',
+    'previewSessionRetention',
+    'setSessionRetention',
     'quit',
     'saveProject',
     'deleteProject',

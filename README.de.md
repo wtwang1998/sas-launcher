@@ -56,7 +56,7 @@ Projekte, Konfigurationen und Diagnosedatensätze liegen unter `%LOCALAPPDATA%\\
 
 **Startcode pro Projekt.** Ein Projekt kann seine eigene autoexec-Datei angeben, und SAS führt sie bei jedem Start vor jeder Eingabe aus. Die Datei hängt an der Site-autoexec-Kette, eine fehlende Datei lehnt den Start ab, und ein Skript kann `&SASLAUNCHER_STARTUP_FILE` lesen, statt seinen Pfad zu erraten. „Startdatei migrieren“ schreibt ein Skript um, das auf `%sysget(SAS_EXECFILEPATH)` baut. Einzelheiten: [die Startdatei des Projekts](docs/startup-script.md).
 
-**Diagnose.** Jeder Datensatz behält die Auflösungskette (dünne cfg → ausgelieferte cfg → wirksame Kodierung, Locale und `SASUSER`), die echten Startargumente, die fehlgeschlagene Phase und den Exit-Code. Das SAS-Log wird über `-ALTLOG` als Kopie mitgeschrieben, das Log-Fenster bleibt also nutzbar, und aufbewahrt werden die letzten 20 Einträge.
+**Diagnose.** Jeder Datensatz behält die Auflösungskette (dünne cfg → ausgelieferte cfg → wirksame Kodierung, Locale und `SASUSER`), die echten Startargumente, die fehlgeschlagene Phase und den Exit-Code. Das SAS-Log wird über `-ALTLOG` als Kopie mitgeschrieben, das Log-Fenster bleibt also nutzbar; standardmäßig werden die letzten 20 Einträge aufbewahrt, und in den Einstellungen lassen sich Anzahl und Speichergrenze ändern.
 
 ![Sitzungsdiagnose: laufende Sitzungen zuerst, dann die beendeten mit der erreichten Phase](docs/images/de/overview-diagnostics.png)
 
@@ -73,6 +73,7 @@ Die Einstellungen wirken sofort, es gibt keinen Speichern-Knopf.
 | **Beim Anmelden automatisch starten** | schreibt in `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` des aktuellen Benutzers; Pfade mit Leerzeichen starten ebenfalls korrekt. |
 | **Beim Start in den Infobereich minimieren** | nur der Autostart bei der Anmeldung startet still; die Zeile erscheint erst mit „Beim Anmelden automatisch starten“, ihr Wert bleibt beim Ausschalten des Autostarts erhalten und wirkt beim Wiedereinschalten wieder. |
 | **Beim Schließen in den Infobereich minimieren** | standardmäßig an: Schließen blendet nur aus, das Symbol im Infobereich bietet „Fenster anzeigen“ und „Beenden“. Ausgeschaltet beendet Schließen die Anwendung, laufen noch SAS-Sitzungen, wird vorher nachgefragt; ein erneuter Start holt das ausgeblendete Fenster zurück. |
+| **Sitzungsaufzeichnungen** | **Aufbewahrungsgrenzen** behalten standardmäßig die neuesten 20 beendeten Aufzeichnungen und 256 MB; ist beides gesetzt, wirkt die zuerst erreichte Grenze, und ältere Aufzeichnungen werden zuerst gelöscht. **Belegter Speicher** zeigt die Aufteilung nach Sitzungsprotokollen, SASUSER-Ordnern sowie Manifest- und Startdateien und kann beendete Aufzeichnungen nach Bestätigung löschen. |
 
 ![Einstellungsseite: Thema, Farbschema und Sprache über dem SAS-Pfad und den Fenster-Schaltern](docs/images/de/overview-settings.png)
 

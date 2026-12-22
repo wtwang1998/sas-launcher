@@ -49,7 +49,7 @@ use tauri::{
 };
 use theme::ThemePreference;
 use uuid::Uuid;
-use view::{SessionLogView, SessionView, View};
+use view::{RetentionPreviewView, SessionLogView, SessionView, View};
 use zoom::Zoom;
 
 /// True when a save asks for a different snapshot source or layers. The
@@ -85,6 +85,8 @@ struct App {
     /// The last answer the OS gave for the panel's chord: `registered` or `taken`.
     /// The settings page reads it so the user does not press a key that never fires.
     pub(crate) hotkey_status: &'static str,
+    /// True when the last retention prune failed on a locked or unremovable folder.
+    pub(crate) prune_failed: bool,
 }
 
 type AppState = Mutex<Result<App, Issue>>;
@@ -131,6 +133,7 @@ impl App {
             system_language: language::system_language(),
             autostart: false,
             hotkey_status: "registered",
+            prune_failed: false,
         };
         app.refresh();
         Ok(app)
@@ -182,6 +185,10 @@ impl App {
         if self.sessions.sweep() {
             let _ = self.store.reload();
         }
+        self.prune_failed = self.sessions.prune(
+            self.store.settings.keep_sessions,
+            self.store.settings.keep_session_bytes,
+        );
         let failures = self.sessions.take_failures();
         if failures.is_empty() {
             return;
@@ -1078,6 +1085,39 @@ async fn set_check_updates_on_start(
     with_app(&state, |app| {
         app.store
             .update(|settings| settings.check_updates_on_start = enabled)?;
+        Ok(app.view())
+    })
+}
+
+#[tauri::command]
+async fn preview_session_retention(
+    state: State<'_, AppState>,
+    keep_sessions: Option<u32>,
+    keep_session_bytes: Option<u64>,
+) -> Result<RetentionPreviewView, Issue> {
+    with_app(&state, |app| {
+        app.maintenance();
+        let preview = app
+            .sessions
+            .retention_preview(keep_sessions, keep_session_bytes);
+        Ok(RetentionPreviewView {
+            removed: preview.removed,
+            freed_bytes: preview.freed_bytes,
+        })
+    })
+}
+
+#[tauri::command]
+async fn set_session_retention(
+    state: State<'_, AppState>,
+    keep_sessions: Option<u32>,
+    keep_session_bytes: Option<u64>,
+) -> Result<View, Issue> {
+    with_app(&state, |app| {
+        app.store.update(|settings| {
+            settings.keep_sessions = keep_sessions;
+            settings.keep_session_bytes = keep_session_bytes;
+        })?;
         Ok(app.view())
     })
 }
@@ -2550,6 +2590,8 @@ fn main() {
             set_zoom,
             set_close_to_tray,
             set_check_updates_on_start,
+            preview_session_retention,
+            set_session_retention,
             set_startup,
             set_start_minimized,
             quit,
@@ -4118,5 +4160,53 @@ mod tests {
         let pending = reveal.take(second).unwrap();
         assert_eq!(pending.rows, 3);
         assert!(reveal.take(second).is_none());
+    }
+
+    #[test]
+    fn session_retention_preview_and_set_prune_immediately_and_persist() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = install_fixture(temp.path(), &[("en", "wlatin1", "en_US")], "en");
+        let app = app_with_install(temp.path(), &exe);
+        for started_at in 0..4 {
+            record_session(
+                &app,
+                Purpose::Project { id: None },
+                Status::Exited,
+                started_at,
+            );
+        }
+        let state: AppState = Mutex::new(Ok(app));
+        let mock = tauri::test::mock_builder()
+            .manage(state)
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let handle = mock.handle();
+        let preview = tauri::async_runtime::block_on(preview_session_retention(
+            handle.state(),
+            Some(1),
+            None,
+        ))
+        .unwrap();
+        assert_eq!(preview.removed, 3);
+        assert!(preview.freed_bytes > 0);
+
+        let view = tauri::async_runtime::block_on(set_session_retention(
+            handle.state(),
+            Some(1),
+            Some(1024 * 1024),
+        ))
+        .unwrap();
+        assert_eq!(view.keep_sessions, Some(1));
+        assert_eq!(view.keep_session_bytes, Some(1024 * 1024));
+        assert_eq!(view.session_storage.exited_records, 1);
+        assert!(!view.session_storage.prune_pending);
+
+        let reopened = Store::open(temp.path().join("data")).unwrap();
+        assert_eq!(reopened.settings.keep_sessions, Some(1));
+        assert_eq!(reopened.settings.keep_session_bytes, Some(1024 * 1024));
+        assert_eq!(
+            std::fs::read_dir(reopened.sessions_dir()).unwrap().count(),
+            1
+        );
     }
 }

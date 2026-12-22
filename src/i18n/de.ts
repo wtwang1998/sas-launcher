@@ -627,4 +627,57 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': 'Vollständige Versionshinweise',
 
   'updateNotes.done': 'Verstanden',
+
+  'settings.sessionsGroup': 'Sitzungsaufzeichnungen',
+
+  'settings.sessionRetention': 'Aufbewahrungsgrenzen',
+
+  'settings.sessionRetentionRule':
+    'Sind beide Grenzen gesetzt, wirkt die zuerst erreichte; darüber hinausgehende Aufzeichnungen werden ab der ältesten gelöscht.',
+
+  'settings.sessionRetentionEstimate.one': 'Etwa {count} Aufzeichnung · {size}',
+
+  'settings.sessionRetentionEstimate.other': 'Etwa {count} Aufzeichnungen · {size}',
+
+  'settings.sessionRetentionByCount': 'Derzeit durch die Anzahl begrenzt.',
+
+  'settings.sessionRetentionBySpace': 'Derzeit durch das Speicherlimit begrenzt.',
+
+  'settings.sessionRetentionUnbounded':
+    'Mit „Keine Grenze“ für beide wachsen die Sitzungsaufzeichnungen unbegrenzt weiter.',
+
+  'settings.sessionKeepCount': 'Aufzubewahrende Aufzeichnungen',
+
+  'settings.sessionKeepCountOption': '{count} Aufzeichnungen',
+
+  'settings.sessionKeepSize': 'Speichergrenze',
+
+  'settings.sessionKeepUnlimited': 'Keine Grenze',
+
+  'settings.sessionRetentionConfirmTitle': 'Aufbewahrungsgrenze verkleinern?',
+
+  'settings.sessionRetentionConfirmBody.one':
+    'Die {count} älteste Sitzungsaufzeichnung (etwa {size}) wird sofort gelöscht; dies lässt sich nicht rückgängig machen.',
+
+  'settings.sessionRetentionConfirmBody.other':
+    'Die {count} ältesten Sitzungsaufzeichnungen (etwa {size}) werden sofort gelöscht; dies lässt sich nicht rückgängig machen.',
+
+  'settings.sessionRetentionConfirmAction': 'Löschen und anwenden',
+
+  'settings.sessionStorage': 'Belegter Speicher',
+
+  'settings.sessionStorageSummary': 'Gesamt {size}, älteste Aufzeichnung {time}',
+
+  'settings.sessionStorageEmpty': 'Noch keine Sitzungsaufzeichnungen.',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': 'Sitzungsprotokolle',
+
+  'settings.sessionStoragePartSasuser': 'SASUSER-Ordner',
+
+  'settings.sessionStoragePartInfo': 'Manifest- und Startdateien',
+
+  'settings.sessionStoragePrunePending':
+    'Einige ältere Sitzungsaufzeichnungen konnten noch nicht gelöscht werden; es wird automatisch erneut versucht.',
 }

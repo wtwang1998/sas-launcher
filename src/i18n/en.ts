@@ -614,6 +614,59 @@ export const messages = {
   'updateNotes.viewAll': 'View full release notes',
 
   'updateNotes.done': 'Got it',
+
+  'settings.sessionsGroup': 'Session records',
+
+  'settings.sessionRetention': 'Retention limits',
+
+  'settings.sessionRetentionRule':
+    'When both limits are set, whichever is reached first applies; records beyond either limit are deleted oldest first.',
+
+  'settings.sessionRetentionEstimate.one': 'About {count} record · {size}',
+
+  'settings.sessionRetentionEstimate.other': 'About {count} records · {size}',
+
+  'settings.sessionRetentionByCount': 'Currently limited by record count.',
+
+  'settings.sessionRetentionBySpace': 'Currently limited by storage limit.',
+
+  'settings.sessionRetentionUnbounded':
+    'With both limits set to No limit, session records will keep growing.',
+
+  'settings.sessionKeepCount': 'Records to keep',
+
+  'settings.sessionKeepCountOption': '{count} records',
+
+  'settings.sessionKeepSize': 'Storage limit',
+
+  'settings.sessionKeepUnlimited': 'No limit',
+
+  'settings.sessionRetentionConfirmTitle': 'Shrink the retention limit?',
+
+  'settings.sessionRetentionConfirmBody.one':
+    'This will immediately delete the oldest {count} session record (about {size}); this cannot be undone.',
+
+  'settings.sessionRetentionConfirmBody.other':
+    'This will immediately delete the {count} oldest session records (about {size}); this cannot be undone.',
+
+  'settings.sessionRetentionConfirmAction': 'Delete and apply',
+
+  'settings.sessionStorage': 'Storage used',
+
+  'settings.sessionStorageSummary': 'Total {size}, earliest record {time}',
+
+  'settings.sessionStorageEmpty': 'No session records yet.',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': 'Session logs',
+
+  'settings.sessionStoragePartSasuser': 'SASUSER folders',
+
+  'settings.sessionStoragePartInfo': 'Manifest and startup files',
+
+  'settings.sessionStoragePrunePending':
+    'Some old session records could not be deleted yet; they will be retried automatically.',
 } as const satisfies Record<string, string>
 
 export type MessageKey = keyof typeof messages

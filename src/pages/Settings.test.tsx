@@ -16,7 +16,7 @@ it('settings_page_owns_the_language_switch_and_the_sas_path', async () => {
   await user.click(within(navigation).getByRole('button', { name: '设置' }))
 
   expect(await screen.findByRole('heading', { name: '设置' })).toBeInTheDocument()
-  expect(screen.getByRole('combobox', { name: '应用语言' })).toHaveValue('zh-Hans')
+  expect(screen.getByRole('combobox', { name: '应用语言' })).toHaveTextContent('简体中文')
   expect(screen.getByRole('textbox', { name: 'SAS 程序路径' })).toHaveValue('C:\\SAS\\sas.exe')
   expect(screen.queryByText('已找到 SAS 程序')).not.toBeInTheDocument()
 })
@@ -61,7 +61,8 @@ it('changing_the_language_from_settings_calls_set_language', async () => {
   const { backend } = renderApp(makeView())
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
-  await user.selectOptions(screen.getByRole('combobox', { name: '应用语言' }), 'en')
+  await user.click(screen.getByRole('combobox', { name: '应用语言' }))
+  await user.click(await screen.findByRole('option', { name: 'English' }))
 
   expect(backend.calls.find((call) => call.cmd === 'set_language')?.args).toMatchObject({
     preference: 'en',
@@ -74,9 +75,10 @@ it('traditional_chinese_is_offered_and_sent_to_the_backend', async () => {
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
   const languagePicker = screen.getByRole('combobox', { name: '应用语言' })
-  expect(within(languagePicker).getByRole('option', { name: '繁體中文' })).toBeInTheDocument()
-
-  await user.selectOptions(languagePicker, 'zh-Hant')
+  await user.click(languagePicker)
+  const listbox = await screen.findByRole('listbox', { name: '应用语言' })
+  expect(within(listbox).getByRole('option', { name: '繁體中文' })).toBeInTheDocument()
+  await user.click(within(listbox).getByRole('option', { name: '繁體中文' }))
 
   expect(backend.calls.find((call) => call.cmd === 'set_language')?.args).toMatchObject({
     preference: 'zh-Hant',
@@ -98,7 +100,7 @@ it('an_english_interface_renders_its_own_copy', async () => {
   await user.click(within(navigation).getByRole('button', { name: 'Settings' }))
 
   expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
-  expect(screen.getByRole('combobox', { name: 'App language' })).toHaveValue('en')
+  expect(screen.getByRole('combobox', { name: 'App language' })).toHaveTextContent('English')
   expect(screen.getByRole('textbox', { name: 'SAS executable path' })).toHaveValue(
     'C:\\SAS\\sas.exe',
   )
@@ -157,8 +159,9 @@ it('the_theme_choice_is_persisted_through_set_theme', async () => {
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
   const theme = screen.getByRole('combobox', { name: '主题' })
-  expect(theme).toHaveValue('system')
-  await user.selectOptions(theme, 'dark')
+  expect(theme).toHaveTextContent('跟随系统')
+  await user.click(theme)
+  await user.click(await screen.findByRole('option', { name: '深色' }))
 
   expect(backend.calls.find((call) => call.cmd === 'set_theme')?.args).toMatchObject({
     preference: 'dark',
@@ -171,15 +174,17 @@ it('the_interface_scale_is_a_named_step_sent_once_chosen', async () => {
 
   await user.click(await screen.findByRole('button', { name: '设置' }))
   const zoom = screen.getByRole('combobox', { name: '界面缩放' })
-  expect(zoom).toHaveValue('100')
+  expect(zoom).toHaveTextContent('100%')
   // Named steps, not a free number: five sizes a test can assert and a person can name.
+  await user.click(zoom)
+  const listbox = await screen.findByRole('listbox', { name: '界面缩放' })
   expect(
-    within(zoom)
+    within(listbox)
       .getAllByRole('option')
       .map((option) => option.textContent),
   ).toEqual(['100%', '125%', '150%', '175%', '200%'])
 
-  await user.selectOptions(zoom, '150')
+  await user.click(within(listbox).getByRole('option', { name: '150%' }))
   expect(backend.calls.find((call) => call.cmd === 'set_zoom')?.args).toMatchObject({
     zoom: '150',
   })
@@ -387,7 +392,9 @@ it('names_each_language_in_its_own_words', async () => {
     await user.click(within(navigation).getByRole('button', { name: one.settings }))
 
     const picker = await screen.findByRole('combobox', { name: one.picker })
-    const labels = within(picker)
+    await user.click(picker)
+    const listbox = await screen.findByRole('listbox', { name: one.picker })
+    const labels = within(listbox)
       .getAllByRole('option')
       .map((option) => option.textContent)
     expect(labels, `language options in a ${one.language} interface`).toEqual([
@@ -401,18 +408,19 @@ it('names_each_language_in_its_own_words', async () => {
       '日本語',
       '한국어',
     ])
-    const traditional = within(picker).getByRole('option', { name: '繁體中文' })
-    expect(traditional.getAttribute('lang'), 'a name should carry its own language').toBe('zh-Hant')
-    const frName = within(picker).getByRole('option', { name: 'Français' })
-    expect(frName.getAttribute('lang'), 'a name should carry its own language').toBe('fr')
-    const esName = within(picker).getByRole('option', { name: 'Español' })
-    expect(esName.getAttribute('lang'), 'a name should carry its own language').toBe('es')
-    const deName = within(picker).getByRole('option', { name: 'Deutsch' })
-    expect(deName.getAttribute('lang'), 'a name should carry its own language').toBe('de')
-    const koName = within(picker).getByRole('option', { name: '한국어' })
-    expect(koName.getAttribute('lang'), 'a name should carry its own language').toBe('ko')
-    const japanese = within(picker).getByRole('option', { name: '日本語' })
-    expect(japanese.getAttribute('lang'), 'a name should carry its own language').toBe('ja')
+    const langOf = (option: HTMLElement) => option.querySelector('[lang]')?.getAttribute('lang')
+    const traditional = within(listbox).getByRole('option', { name: '繁體中文' })
+    expect(langOf(traditional), 'a name should carry its own language').toBe('zh-Hant')
+    const frName = within(listbox).getByRole('option', { name: 'Français' })
+    expect(langOf(frName), 'a name should carry its own language').toBe('fr')
+    const esName = within(listbox).getByRole('option', { name: 'Español' })
+    expect(langOf(esName), 'a name should carry its own language').toBe('es')
+    const deName = within(listbox).getByRole('option', { name: 'Deutsch' })
+    expect(langOf(deName), 'a name should carry its own language').toBe('de')
+    const koName = within(listbox).getByRole('option', { name: '한국어' })
+    expect(langOf(koName), 'a name should carry its own language').toBe('ko')
+    const japanese = within(listbox).getByRole('option', { name: '日本語' })
+    expect(langOf(japanese), 'a name should carry its own language').toBe('ja')
 
     unmount()
   }
@@ -547,4 +555,235 @@ it('a_chord_another_program_owns_becomes_a_toast_and_is_not_saved', async () => 
   // The row keeps the chord it had: a refused chord is not saved.
   expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
   expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toHaveLength(1)
+})
+
+const MB = 1024 * 1024
+
+async function openSettings() {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  return user
+}
+
+it('session_retention_controls_offer_project_choices_and_an_estimate', async () => {
+  renderApp(
+    makeView({
+      keepSessions: 20,
+      keepSessionBytes: 256 * MB,
+      sessionStorage: {
+        bytes: 20 * MB,
+        logBytes: 18 * MB,
+        sasuserBytes: MB,
+        infoBytes: MB,
+        exitedRecords: 20,
+        exitedBytes: 20 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: false,
+      },
+    }),
+  )
+  const user = await openSettings()
+
+  expect(await screen.findByRole('heading', { name: '会话记录' })).toBeInTheDocument()
+  const count = screen.getByRole('combobox', { name: '保留条数' })
+  const size = screen.getByRole('combobox', { name: '空间上限' })
+  expect(count).toHaveTextContent('20 条')
+  await user.click(count)
+  let listbox = await screen.findByRole('listbox', { name: '保留条数' })
+  expect(
+    within(listbox)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['10 条', '20 条', '50 条', '100 条', '200 条', '不限'])
+  await user.keyboard('{Escape}')
+
+  expect(size).toHaveTextContent('256 MB')
+  await user.click(size)
+  listbox = await screen.findByRole('listbox', { name: '空间上限' })
+  expect(
+    within(listbox)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['32 MB', '64 MB', '128 MB', '256 MB', '512 MB', '1 GB', '不限'])
+  await user.keyboard('{Escape}')
+  expect(
+    screen.queryByText('两项都设置时，先达到的上限生效；超出时按日期从早到晚删除。'),
+  ).not.toBeInTheDocument()
+  expect(screen.getByText('约可保留 20 条 · 20.0 MB')).toBeInTheDocument()
+
+  await user.hover(screen.getByRole('button', { name: '说明' }))
+  const tooltip = await screen.findByRole('tooltip')
+  expect(tooltip).toHaveTextContent('两项都设置时，先达到的上限生效；超出时按日期从早到晚删除。')
+  expect(tooltip).toHaveTextContent('当前受条数上限限制。')
+})
+
+it('warns_when_both_session_retention_limits_are_unlimited', async () => {
+  renderApp(makeView({ keepSessions: null, keepSessionBytes: null }))
+  await openSettings()
+  expect(await screen.findByText('两项都不限时，会话记录会持续增长。')).toBeInTheDocument()
+})
+
+it('narrowing_a_limit_that_would_delete_records_asks_before_saving', async () => {
+  const { backend } = renderApp(
+    makeView({
+      keepSessions: 20,
+      keepSessionBytes: 256 * MB,
+      sessionStorage: {
+        bytes: 20 * MB,
+        logBytes: 20 * MB,
+        sasuserBytes: 0,
+        infoBytes: 0,
+        exitedRecords: 20,
+        exitedBytes: 20 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: false,
+      },
+    }),
+    {
+      preview_session_retention: () => ({ removed: 8, freedBytes: 3 * MB }),
+    },
+  )
+  const user = await openSettings()
+  const count = screen.getByRole('combobox', { name: '保留条数' })
+  await user.click(count)
+  await user.click(await screen.findByRole('option', { name: '10 条' }))
+
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveTextContent('缩小保留上限？')
+  expect(dialog).toHaveTextContent('将立即删除 8 条最早的会话记录（约 3.0 MB），无法恢复。')
+  expect(backend.calls.find((call) => call.cmd === 'preview_session_retention')?.args).toEqual({
+    keepSessions: 10,
+    keepSessionBytes: 256 * MB,
+  })
+  expect(backend.calls.some((call) => call.cmd === 'set_session_retention')).toBe(false)
+
+  await user.click(within(dialog).getByRole('button', { name: '取消' }))
+  expect(backend.calls.some((call) => call.cmd === 'set_session_retention')).toBe(false)
+  expect(count).toHaveTextContent('20 条')
+})
+
+it('confirming_the_shrunk_limit_deletes_and_applies', async () => {
+  const { backend } = renderApp(
+    makeView({
+      keepSessions: 20,
+      keepSessionBytes: 256 * MB,
+      sessionStorage: {
+        bytes: 20 * MB,
+        logBytes: 20 * MB,
+        sasuserBytes: 0,
+        infoBytes: 0,
+        exitedRecords: 20,
+        exitedBytes: 20 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: false,
+      },
+    }),
+    {
+      preview_session_retention: () => ({ removed: 8, freedBytes: 3 * MB }),
+      set_session_retention: (args, current) => {
+        const next = {
+          ...current.view,
+          keepSessions: (args?.keepSessions as number | null) ?? null,
+          keepSessionBytes: (args?.keepSessionBytes as number | null) ?? null,
+        }
+        current.setView(next)
+        return next
+      },
+    },
+  )
+  const user = await openSettings()
+  await user.click(screen.getByRole('combobox', { name: '保留条数' }))
+  await user.click(await screen.findByRole('option', { name: '10 条' }))
+  await user.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: '删除并应用' }),
+  )
+
+  await waitFor(() =>
+    expect(backend.calls.find((call) => call.cmd === 'set_session_retention')?.args).toEqual({
+      keepSessions: 10,
+      keepSessionBytes: 256 * MB,
+    }),
+  )
+  expect(await screen.findByRole('combobox', { name: '保留条数' })).toHaveTextContent('10 条')
+})
+
+it('a_limit_change_that_deletes_nothing_applies_immediately', async () => {
+  const { backend } = renderApp(makeView({ keepSessions: 20, keepSessionBytes: 256 * MB }), {
+    set_session_retention: (args, current) => {
+      const next = {
+        ...current.view,
+        keepSessions: (args?.keepSessions as number | null) ?? null,
+        keepSessionBytes: (args?.keepSessionBytes as number | null) ?? null,
+      }
+      current.setView(next)
+      return next
+    },
+  })
+  const user = await openSettings()
+  await user.click(screen.getByRole('combobox', { name: '空间上限' }))
+  await user.click(await screen.findByRole('option', { name: '512 MB' }))
+
+  await waitFor(() =>
+    expect(backend.calls.find((call) => call.cmd === 'set_session_retention')?.args).toEqual({
+      keepSessions: 20,
+      keepSessionBytes: 512 * MB,
+    }),
+  )
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(await screen.findByRole('combobox', { name: '空间上限' })).toHaveTextContent('512 MB')
+})
+
+it('session_storage_card_shows_total_breakdown_and_clears_after_confirmation', async () => {
+  const { backend } = renderApp(
+    makeView({
+      sessionStorage: {
+        bytes: 30.5 * MB,
+        logBytes: 26 * MB,
+        sasuserBytes: 4 * MB,
+        infoBytes: 0.5 * MB,
+        exitedRecords: 20,
+        exitedBytes: 12 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: true,
+      },
+    }),
+    {
+      clear_diagnostics: (_args, current) => {
+        const next = {
+          ...current.view,
+          sessionStorage: {
+            ...current.view.sessionStorage,
+            bytes: 0,
+            logBytes: 0,
+            sasuserBytes: 0,
+            infoBytes: 0,
+            exitedRecords: 0,
+            exitedBytes: 0,
+            earliest: null,
+            prunePending: false,
+          },
+        }
+        current.setView(next)
+        return next
+      },
+    },
+  )
+  const user = await openSettings()
+
+  expect(screen.getByText(/共 30\.5 MB，最早记录于/)).toBeInTheDocument()
+  expect(screen.getByText('会话日志 26.0 MB')).toBeInTheDocument()
+  expect(screen.getByText('SASUSER 目录 4.0 MB')).toBeInTheDocument()
+  expect(screen.getByText('清单与启动文件 512.0 KB')).toBeInTheDocument()
+  expect(screen.getByText('部分旧会话记录暂时无法删除，将自动重试。')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: '清空记录' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveTextContent('清空会话记录？')
+  await user.click(within(dialog).getByRole('button', { name: '清空记录' }))
+  await waitFor(() =>
+    expect(backend.calls.filter((call) => call.cmd === 'clear_diagnostics')).toHaveLength(1),
+  )
+  expect(await screen.findByText('暂无会话记录。')).toBeInTheDocument()
+  const group = screen.getByRole('heading', { name: '会话记录' }).closest('section')
+  expect(within(group as HTMLElement).getByRole('button', { name: '清空记录' })).toBeDisabled()
 })
