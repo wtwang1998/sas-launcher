@@ -253,6 +253,29 @@ it('the_warning_chip_focuses_the_first_warning_instead', async () => {
   expect(document.activeElement).toBe(row)
 })
 
+it('a_multi_line_warning_is_rendered_and_copied_in_full', async () => {
+  const foldedWarning = 'WARNING: 有 1 个文件仍在目录列表中，已跳过比较。'
+  const log: SessionLog = {
+    state: 'ok',
+    errors: 0,
+    warnings: 1,
+    entries: [{ line: 236148, severity: 'warning', text: foldedWarning }],
+    truncated: false,
+    scannedBytes: 1_536,
+  }
+  renderApp(makeView({ sessions: [makeSession({ id: 's1', name: '项目 A', warnings: 1 })] }), {
+    session_log: () => log,
+  })
+  await openSession('项目 A')
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'WARNING 1' }))
+
+  const row = (await screen.findByText(foldedWarning)).closest('li')
+  expect(row).toHaveTextContent('236148')
+  await user.click(screen.getByRole('button', { name: '复制第 236148 行' }))
+  expect(await navigator.clipboard.readText()).toBe(`sas.log:236148 ${foldedWarning}`)
+})
+
 it('a_session_without_a_log_says_so_instead_of_zero', async () => {
   renderApp(
     makeView({

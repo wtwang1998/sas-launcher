@@ -2664,7 +2664,7 @@ details[open] .disclosure {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: 8px;
-  align-items: center;
+  align-items: start;
   padding: 3px 8px;
   font:
     var(--fs-entry) / 1.55 Consolas,
@@ -2700,6 +2700,8 @@ details[open] .disclosure {
   min-height: 24px;
   height: 24px;
   width: 24px;
+  /* Optical center on the 20px first line, not the middle of a wrapped entry. */
+  margin-top: -2px;
   padding: 0;
   color: var(--muted);
   border-color: transparent;
