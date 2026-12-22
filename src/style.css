@@ -333,6 +333,9 @@ dd {
 }
 
 .app {
+  /* The shell owns the only scroller; an absolutely positioned descendant without
+     its own positioned ancestor must be clipped here instead of growing the document. */
+  position: relative;
   height: 100vh;
   overflow: hidden;
   display: grid;
