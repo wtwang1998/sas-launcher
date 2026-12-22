@@ -55,7 +55,7 @@ Projets, configurations et diagnostics sont enregistrés dans `%LOCALAPPDATA%\\c
 
 **Un code de démarrage par projet.** Un projet peut désigner son propre fichier autoexec, que SAS exécute à chaque lancement avant toute entrée. Le fichier est accroché à la chaîne autoexec du site, un fichier manquant fait refuser le lancement, et un script peut lire `&SASLAUNCHER_STARTUP_FILE` au lieu de deviner son chemin. « Migrer le fichier de démarrage » réécrit un script qui s’appuie sur `%sysget(SAS_EXECFILEPATH)`. Détails : [le fichier de démarrage du projet](docs/startup-script.md).
 
-**Diagnostics.** Chaque entrée conserve la chaîne de résolution (coquille cfg → cfg d’usine → encodage, locale et `SASUSER` réellement appliqués), les arguments de lancement réels, l’étape en échec et le code de sortie. Le journal SAS est capté via `-ALTLOG` sous forme de copie, la fenêtre Log reste donc utilisable, et seules les 20 dernières entrées sont conservées.
+**Diagnostics.** Chaque entrée conserve la chaîne de résolution (coquille cfg → cfg d’usine → encodage, locale et `SASUSER` réellement appliqués), les arguments de lancement réels, l’étape en échec et le code de sortie. Le journal SAS est capté via `-ALTLOG` sous forme de copie, la fenêtre Log reste donc utilisable ; les 20 dernières entrées sont conservées par défaut, et les paramètres permettent de changer le nombre d’enregistrements et la limite d’espace.
 
 ![Page Diagnostics de session : les sessions en cours d’abord, puis les terminées avec l’étape atteinte](docs/images/fr/overview-diagnostics.png)
 
@@ -72,6 +72,7 @@ Les réglages s’appliquent immédiatement, sans bouton d’enregistrement.
 | **Lancer automatiquement à l’ouverture de session** | écrit dans `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` de l’utilisateur courant ; un chemin contenant des espaces démarre correctement. |
 | **Réduire dans la zone de notification au démarrage** | seul le lancement automatique à l’ouverture de session démarre en silence ; la ligne n’apparaît qu’une fois « Lancer automatiquement à l’ouverture de session » activé, sa valeur est conservée quand on le désactive et revient au réactivé. |
 | **Réduire dans la zone de notification à la fermeture** | activé par défaut : fermer la fenêtre la masque simplement, l’icône propose « Afficher la fenêtre » et « Quitter ». Désactivé, fermer quitte l’application, après confirmation s’il reste des sessions SAS ; relancer le programme ramène la fenêtre masquée. |
+| **Enregistrements de session** | Les **limites de conservation** gardent par défaut les 20 derniers enregistrements terminés et 256 MB ; lorsque les deux sont définies, la première atteinte s’applique et les plus anciens sont supprimés d’abord. **Espace utilisé** montre la répartition entre journaux, instantanés SASUSER et fichiers d’enregistrement, et permet d’effacer les enregistrements terminés après confirmation. |
 
 ![Page Paramètres : thème, palette et langue au-dessus du chemin SAS et des interrupteurs de fenêtre](docs/images/fr/overview-settings.png)
 

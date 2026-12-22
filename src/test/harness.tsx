@@ -38,6 +38,7 @@ export function installBackend(initial: View, handlers: Record<string, Handler> 
     pending_update: () => null,
     downloaded_update: () => null,
     check_startup_file: () => null,
+    preview_session_retention: () => ({ removed: 0, freedBytes: 0 }),
     ...handlers,
   }
   mockIPC((cmd, args) => {

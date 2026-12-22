@@ -1215,6 +1215,72 @@ details[open] .disclosure {
   color: var(--muted);
   font-size: 12px;
 }
+.session-setting-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.retention-controls {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.retention-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-evidence);
+  font-weight: 500;
+}
+.retention-field select {
+  min-width: 86px;
+}
+.storage-bar {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: 6px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--chip-bg);
+}
+.storage-bar-part-log {
+  fill: var(--accent);
+}
+.storage-bar-part-sasuser {
+  fill: var(--info-text);
+}
+.storage-bar-part-info {
+  fill: var(--muted);
+}
+.storage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: var(--fs-evidence);
+  font-weight: 500;
+}
+.storage-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.storage-swatch {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.storage-swatch-log {
+  background: var(--accent);
+}
+.storage-swatch-sasuser {
+  background: var(--info-text);
+}
+.storage-swatch-info {
+  background: var(--muted);
+}
 .switch {
   position: relative;
   width: 42px;

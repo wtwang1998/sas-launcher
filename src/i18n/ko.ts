@@ -612,4 +612,59 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': '전체 릴리스 노트 보기',
 
   'updateNotes.done': '확인했습니다',
+
+  'settings.sessionsGroup': '세션 기록',
+
+  'settings.sessionRetention': '보존 한도',
+
+  'settings.sessionRetentionRule':
+    '두 한도를 모두 설정하면 먼저 도달한 한도가 적용되고, 초과된 기록은 날짜가 오래된 순서로 삭제됩니다.',
+
+  'settings.sessionRetentionEstimate.one':
+    '현재 기록 기준으로 약 {count}개를 보존할 수 있습니다({by}, 약 {size}).',
+
+  'settings.sessionRetentionEstimate.other':
+    '현재 기록 기준으로 약 {count}개를 보존할 수 있습니다({by}, 약 {size}).',
+
+  'settings.sessionRetentionByCount': '기록 개수 한도',
+
+  'settings.sessionRetentionBySpace': '저장 공간 한도',
+
+  'settings.sessionRetentionUnbounded':
+    '두 한도를 모두 "제한 없음"으로 두면 세션 기록이 계속 늘어납니다.',
+
+  'settings.sessionKeepCount': '보존 개수',
+
+  'settings.sessionKeepCountOption': '{count}개',
+
+  'settings.sessionKeepSize': '공간 한도',
+
+  'settings.sessionKeepUnlimited': '제한 없음',
+
+  'settings.sessionRetentionConfirmTitle': '보존 한도를 줄일까요?',
+
+  'settings.sessionRetentionConfirmBody.one':
+    '가장 오래된 세션 기록 {count}개(약 {size})를 즉시 삭제하며 되돌릴 수 없습니다.',
+
+  'settings.sessionRetentionConfirmBody.other':
+    '가장 오래된 세션 기록 {count}개(약 {size})를 즉시 삭제하며 되돌릴 수 없습니다.',
+
+  'settings.sessionRetentionConfirmAction': '삭제 및 적용',
+
+  'settings.sessionStorage': '세션 사용 공간',
+
+  'settings.sessionStorageSummary': '합계 {size}, 가장 오래된 기록 {time}',
+
+  'settings.sessionStorageEmpty': '아직 세션 기록이 없습니다.',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': '세션 로그',
+
+  'settings.sessionStoragePartSasuser': 'SASUSER 스냅샷',
+
+  'settings.sessionStoragePartInfo': '기록 정보',
+
+  'settings.sessionStoragePrunePending':
+    '일부 오래된 세션 기록을 아직 삭제하지 못했습니다. 자동으로 다시 시도합니다.',
 }

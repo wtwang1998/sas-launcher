@@ -19,6 +19,7 @@ export type NoticeTarget =
   | 'sas'
   | 'window'
   | 'updates'
+  | 'sessions'
   /** contract: A result about one project, rendered by that project's row. */
   | 'project'
 

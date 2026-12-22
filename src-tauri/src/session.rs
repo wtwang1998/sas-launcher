@@ -17,7 +17,6 @@ use uuid::Uuid;
 const MANIFEST: &str = "manifest.json";
 const LOG: &str = "SAS.LOG";
 const SASUSER: &str = "sasuser";
-const KEEP_EXITED: usize = 20;
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -140,6 +139,35 @@ struct Manifest {
     exit_recorded: bool,
 }
 
+/// What the session records take on disk, split the way the settings page shows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StorageUsage {
+    pub bytes: u64,
+    pub log_bytes: u64,
+    pub sasuser_bytes: u64,
+    pub info_bytes: u64,
+    /// Exited project records the retention limits may prune.
+    pub exited_records: usize,
+    pub exited_bytes: u64,
+    pub earliest: Option<i64>,
+}
+
+/// What applying a retention limit would delete right now.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PrunePreview {
+    pub removed: usize,
+    pub freed_bytes: u64,
+}
+
+#[derive(Default)]
+struct StorageScan {
+    total: u64,
+    logs: u64,
+    sasuser: u64,
+    info: u64,
+    directories: HashMap<Uuid, u64>,
+}
+
 pub struct Sessions {
     root: PathBuf,
     children: HashMap<Uuid, Child>,
@@ -187,6 +215,123 @@ fn project_of(record: &Record) -> Option<Uuid> {
         Purpose::Project { id } => *id,
         Purpose::Setup { .. } => None,
     }
+}
+
+fn file_tree_bytes(path: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(path) else {
+        return 0;
+    };
+    let mut total = 0;
+    for entry in entries.flatten() {
+        let child = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&child) else {
+            continue;
+        };
+        if meta.is_dir() && regular_directory(&child) {
+            total += file_tree_bytes(&child);
+        } else if meta.is_file() {
+            total += meta.len();
+        }
+    }
+    total
+}
+
+fn scan_storage(root: &Path) -> StorageScan {
+    let mut scan = StorageScan::default();
+    if !regular_directory(root) {
+        return scan;
+    }
+    let Ok(entries) = fs::read_dir(root) else {
+        return scan;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.is_file() {
+            scan.total += meta.len();
+            scan.info += meta.len();
+            continue;
+        }
+        if !regular_directory(&path) {
+            continue;
+        }
+        let (mut logs, mut sasuser, mut info) = (0u64, 0u64, 0u64);
+        if let Ok(children) = fs::read_dir(&path) {
+            for child in children.flatten() {
+                let child_path = child.path();
+                let Ok(child_meta) = fs::symlink_metadata(&child_path) else {
+                    continue;
+                };
+                let name = child.file_name();
+                let name = name.to_string_lossy();
+                if child_meta.is_file() {
+                    if name.eq_ignore_ascii_case(LOG) {
+                        logs += child_meta.len();
+                    } else {
+                        info += child_meta.len();
+                    }
+                } else if child_meta.is_dir() && regular_directory(&child_path) {
+                    let bytes = file_tree_bytes(&child_path);
+                    if name.eq_ignore_ascii_case(SASUSER) {
+                        sasuser += bytes;
+                    } else {
+                        info += bytes;
+                    }
+                }
+            }
+        }
+        let total = logs + sasuser + info;
+        scan.total += total;
+        scan.logs += logs;
+        scan.sasuser += sasuser;
+        scan.info += info;
+        if let Ok(id) = Uuid::parse_str(&entry.file_name().to_string_lossy()) {
+            scan.directories.insert(id, total);
+        }
+    }
+    scan
+}
+
+/// The records a prune would remove, oldest first. The newest exited record is
+/// never in this list, even when it alone exceeds the byte limit.
+fn prune_plan(
+    records: &[Record],
+    scan: &StorageScan,
+    keep: Option<u32>,
+    keep_bytes: Option<u64>,
+) -> (Vec<Uuid>, u64) {
+    let mut exited: Vec<&Record> = records
+        .iter()
+        .filter(|record| {
+            record.status == Status::Exited && !matches!(record.purpose, Purpose::Setup { .. })
+        })
+        .collect();
+    exited.sort_by_key(|record| (record.started_at, record.id));
+    let Some((_, candidates)) = exited.split_last() else {
+        return (Vec::new(), 0);
+    };
+    let allowed = keep
+        .map(|limit| limit.max(1) as usize)
+        .unwrap_or(exited.len());
+    let mut remaining = exited.len();
+    let mut total = scan.total;
+    let mut ids = Vec::new();
+    let mut freed = 0;
+    for record in candidates {
+        let over_count = remaining > allowed;
+        let over_space = keep_bytes.is_some_and(|limit| total > limit);
+        if !over_count && !over_space {
+            break;
+        }
+        let bytes = scan.directories.get(&record.id).copied().unwrap_or(0);
+        ids.push(record.id);
+        freed += bytes;
+        total = total.saturating_sub(bytes);
+        remaining -= 1;
+    }
+    (ids, freed)
 }
 
 /// Splits the folder a project asked for into the one the launch uses and the
@@ -554,29 +699,66 @@ impl Sessions {
                 let _ = self.write_manifest(&manifest);
             }
         }
-        self.prune();
         self.refresh();
         captured
     }
 
-    /// Keep the newest `KEEP_EXITED` exited records; running and settings
-    /// sessions are never pruned.
-    fn prune(&mut self) {
-        let mut exited: Vec<(i64, Uuid)> = self
-            .cache
-            .iter()
-            .filter(|record| record.status == Status::Exited)
-            .filter(|record| !matches!(record.purpose, Purpose::Setup { .. }))
-            .map(|record| (record.started_at, record.id))
-            .collect();
-        if exited.len() <= KEEP_EXITED {
-            return;
+    /// Apply the configured retention limits. Exited project records are removed
+    /// oldest first; running and settings sessions never are. The newest exited
+    /// record is kept even when it alone exceeds the byte limit. Returns true
+    /// when a folder could not be removed: deletion stops there so the next
+    /// sweep retries the oldest record before touching anything newer.
+    pub fn prune(&mut self, keep: Option<u32>, keep_bytes: Option<u64>) -> bool {
+        let scan = scan_storage(&self.root);
+        let (ids, _) = prune_plan(&self.cache, &scan, keep, keep_bytes);
+        for id in ids {
+            let directory = self.directory(id);
+            if !directory.exists() {
+                self.cache.retain(|record| record.id != id);
+                self.children.remove(&id);
+                continue;
+            }
+            match fs::remove_dir_all(&directory) {
+                Ok(()) => {
+                    self.cache.retain(|record| record.id != id);
+                    self.children.remove(&id);
+                }
+                Err(_) => return true,
+            }
         }
-        exited.sort_by_key(|entry| Reverse(entry.0));
-        for (_, id) in exited.into_iter().skip(KEEP_EXITED) {
-            let _ = fs::remove_dir_all(self.directory(id));
-            self.cache.retain(|record| record.id != id);
+        false
+    }
+
+    /// What setting these limits would delete right now, without deleting.
+    pub fn retention_preview(&self, keep: Option<u32>, keep_bytes: Option<u64>) -> PrunePreview {
+        let scan = scan_storage(&self.root);
+        let (ids, freed_bytes) = prune_plan(&self.cache, &scan, keep, keep_bytes);
+        PrunePreview {
+            removed: ids.len(),
+            freed_bytes,
         }
+    }
+
+    /// Current disk usage of the sessions folder and its record split.
+    pub fn storage_usage(&self) -> StorageUsage {
+        let scan = scan_storage(&self.root);
+        let mut usage = StorageUsage {
+            bytes: scan.total,
+            log_bytes: scan.logs,
+            sasuser_bytes: scan.sasuser,
+            info_bytes: scan.info,
+            ..Default::default()
+        };
+        for record in &self.cache {
+            if record.status == Status::Exited && !matches!(record.purpose, Purpose::Setup { .. }) {
+                usage.exited_records += 1;
+                usage.exited_bytes += scan.directories.get(&record.id).copied().unwrap_or(0);
+            }
+            usage.earliest = Some(usage.earliest.map_or(record.started_at, |earliest| {
+                earliest.min(record.started_at)
+            }));
+        }
+        usage
     }
 
     /// Persist a launch that failed before any process existed.
@@ -953,69 +1135,6 @@ mod tests {
             remaining.contains(&setup),
             "a settings session awaiting save keeps the only copy of its catalogs"
         );
-    }
-
-    #[test]
-    fn prune_keeps_twenty_newest_exited_and_all_running() {
-        let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().join("v4/sessions");
-        fs::create_dir_all(&root).unwrap();
-        let mut exited = Vec::new();
-        for index in 0..25 {
-            let id = Uuid::new_v4();
-            test_manifest(
-                &root,
-                id,
-                Purpose::Project { id: None },
-                Status::Exited,
-                index,
-            );
-            exited.push((index, id));
-        }
-        let mut running = Vec::new();
-        for index in 0..3 {
-            let id = Uuid::new_v4();
-            test_manifest(
-                &root,
-                id,
-                Purpose::Project { id: None },
-                Status::Running,
-                1_000 + index,
-            );
-            running.push(id);
-        }
-        let setup_id = Uuid::new_v4();
-        let setup_config = Uuid::new_v4();
-        test_manifest(
-            &root,
-            setup_id,
-            Purpose::Setup {
-                config: setup_config,
-            },
-            Status::Setup,
-            2_000,
-        );
-
-        let mut sessions = Sessions::new(root.clone());
-        sessions.sweep();
-
-        let remaining: Vec<Uuid> = fs::read_dir(&root)
-            .unwrap()
-            .flatten()
-            .map(|entry| Uuid::parse_str(&entry.file_name().to_string_lossy()).unwrap())
-            .collect();
-        assert_eq!(remaining.len(), KEEP_EXITED + 3 + 1);
-        for (index, id) in &exited {
-            if *index >= 5 {
-                assert!(remaining.contains(id), "kept newest exited {index}");
-            } else {
-                assert!(!remaining.contains(id), "pruned old exited {index}");
-            }
-        }
-        for id in &running {
-            assert!(remaining.contains(id), "running sessions are never pruned");
-        }
-        assert!(remaining.contains(&setup_id));
     }
 
     fn seeded_project(data: &Path, id: Uuid, profile: Option<crate::store::ProjectProfile>) {
@@ -1404,5 +1523,220 @@ mod tests {
         drop(locked);
         assert!(sessions.sweep(), "the retry commits the snapshot");
         assert!(!sasuser.exists());
+    }
+
+    fn tree_size(path: &Path) -> u64 {
+        let Ok(entries) = fs::read_dir(path) else {
+            return 0;
+        };
+        let mut total = 0;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(meta) = fs::symlink_metadata(&path) else {
+                continue;
+            };
+            if meta.is_dir() {
+                total += tree_size(&path);
+            } else if meta.is_file() {
+                total += meta.len();
+            }
+        }
+        total
+    }
+
+    #[test]
+    fn prune_keeps_the_configured_count_and_spares_running_setup_and_newest() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("v4/sessions");
+        fs::create_dir_all(&root).unwrap();
+        let mut exited = Vec::new();
+        for index in 0..5 {
+            let id = Uuid::new_v4();
+            test_manifest(
+                &root,
+                id,
+                Purpose::Project { id: None },
+                Status::Exited,
+                10 + index,
+            );
+            fs::write(root.join(id.to_string()).join("SAS.LOG"), [b'x'; 100]).unwrap();
+            exited.push((10 + index, id));
+        }
+        let running = Uuid::new_v4();
+        test_manifest(
+            &root,
+            running,
+            Purpose::Project { id: None },
+            Status::Running,
+            1,
+        );
+        let setup = Uuid::new_v4();
+        test_manifest(
+            &root,
+            setup,
+            Purpose::Setup {
+                config: Uuid::new_v4(),
+            },
+            Status::Setup,
+            2,
+        );
+
+        let mut sessions = Sessions::new(root.clone());
+        sessions.records();
+        let preview = sessions.retention_preview(Some(2), None);
+        assert_eq!(preview.removed, 3);
+        assert!(preview.freed_bytes > 0);
+        assert!(!sessions.prune(Some(2), None), "the prune did not fail");
+        for (started, id) in &exited {
+            let remains = root.join(id.to_string()).exists();
+            assert_eq!(remains, *started >= 13, "started_at {started}");
+        }
+        assert!(root.join(running.to_string()).exists());
+        assert!(root.join(setup.to_string()).exists());
+
+        assert!(!sessions.prune(Some(0), None));
+        let newest = exited.last().unwrap().1;
+        assert!(
+            root.join(newest.to_string()).exists(),
+            "the newest record survives even a zero limit"
+        );
+        assert_eq!(
+            sessions.cached().len(),
+            3,
+            "newest, running and setup remain"
+        );
+    }
+
+    #[test]
+    fn space_accounts_for_every_record_and_the_newest_record_is_never_deleted() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("v4/sessions");
+        fs::create_dir_all(&root).unwrap();
+        let mut exited = Vec::new();
+        for index in 0..4 {
+            let id = Uuid::new_v4();
+            test_manifest(
+                &root,
+                id,
+                Purpose::Project { id: None },
+                Status::Exited,
+                10 + index,
+            );
+            let directory = root.join(id.to_string());
+            fs::create_dir_all(directory.join("sasuser")).unwrap();
+            fs::write(directory.join("SAS.LOG"), vec![b'l'; 1_000]).unwrap();
+            fs::write(directory.join("startup-path.sas"), vec![b's'; 10]).unwrap();
+            exited.push(id);
+        }
+        let running = Uuid::new_v4();
+        test_manifest(
+            &root,
+            running,
+            Purpose::Project { id: None },
+            Status::Running,
+            1,
+        );
+        let running_dir = root.join(running.to_string());
+        fs::create_dir_all(running_dir.join("sasuser")).unwrap();
+        fs::write(running_dir.join("SAS.LOG"), vec![b'r'; 300]).unwrap();
+        fs::write(
+            running_dir.join("sasuser").join("profile.sas7bcat"),
+            vec![b'p'; 400],
+        )
+        .unwrap();
+        let orphan = root.join(Uuid::new_v4().to_string());
+        fs::create_dir_all(&orphan).unwrap();
+        fs::write(orphan.join("stray.bin"), vec![b'o'; 50]).unwrap();
+
+        let sizes: Vec<u64> = exited
+            .iter()
+            .map(|id| tree_size(&root.join(id.to_string())))
+            .collect();
+        let total: u64 = tree_size(&root);
+
+        let mut sessions = Sessions::new(root.clone());
+        sessions.records();
+        let usage = sessions.storage_usage();
+        assert_eq!(usage.bytes, total);
+        assert_eq!(usage.log_bytes, 4_300);
+        assert_eq!(usage.sasuser_bytes, 400);
+        assert_eq!(usage.info_bytes, total - 4_300 - 400);
+        assert_eq!(usage.exited_records, 4);
+        assert_eq!(usage.exited_bytes, sizes.iter().sum::<u64>());
+        assert_eq!(usage.earliest, Some(1));
+
+        let limit = total - sizes[0] - 1;
+        assert!(!sessions.prune(None, Some(limit)));
+        assert!(!root.join(exited[0].to_string()).exists());
+        assert!(!root.join(exited[1].to_string()).exists());
+        assert!(root.join(exited[2].to_string()).exists());
+        assert!(root.join(exited[3].to_string()).exists());
+        assert!(running_dir.exists());
+        assert!(orphan.exists());
+
+        assert!(!sessions.prune(None, Some(0)));
+        let newest = exited[3];
+        assert!(
+            root.join(newest.to_string()).exists(),
+            "a record larger than the whole limit is still kept when it is newest"
+        );
+        assert!(!root.join(exited[2].to_string()).exists());
+        assert!(running_dir.exists());
+    }
+
+    #[test]
+    fn a_locked_record_stops_the_prune_and_is_retried_on_the_next_one() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("v4/sessions");
+        fs::create_dir_all(&root).unwrap();
+        let mut exited = Vec::new();
+        for index in 0..3 {
+            let id = Uuid::new_v4();
+            test_manifest(
+                &root,
+                id,
+                Purpose::Project { id: None },
+                Status::Exited,
+                10 + index,
+            );
+            fs::write(root.join(id.to_string()).join("SAS.LOG"), [b'x'; 100]).unwrap();
+            exited.push(id);
+        }
+        let locked = std::fs::File::options()
+            .read(true)
+            .share_mode(0)
+            .open(root.join(exited[0].to_string()).join("SAS.LOG"))
+            .unwrap();
+
+        let mut sessions = Sessions::new(root.clone());
+        sessions.records();
+        assert!(
+            sessions.prune(Some(1), None),
+            "the prune reports the record it could not delete"
+        );
+        assert!(root.join(exited[0].to_string()).exists());
+        assert!(
+            root.join(exited[1].to_string()).exists(),
+            "deletion stops at the locked oldest record instead of skipping ahead"
+        );
+        assert_eq!(sessions.cached().len(), 3);
+        assert_eq!(sessions.retention_preview(Some(1), None).removed, 2);
+
+        drop(locked);
+        assert!(!sessions.prune(Some(1), None));
+        assert!(!root.join(exited[0].to_string()).exists());
+        assert!(!root.join(exited[1].to_string()).exists());
+        assert!(root.join(exited[2].to_string()).exists());
+        assert_eq!(sessions.cached().len(), 1);
+    }
+
+    #[test]
+    fn storage_usage_is_empty_before_any_record_exists() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("v4/sessions");
+        let sessions = Sessions::new(root);
+        let usage = sessions.storage_usage();
+        assert_eq!(usage, StorageUsage::default());
+        assert_eq!(sessions.retention_preview(Some(1), Some(1)).removed, 0);
     }
 }

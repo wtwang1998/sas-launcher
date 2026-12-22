@@ -597,4 +597,55 @@ export const messages: Partial<Record<MessageKey, string>> = {
   'updateNotes.viewAll': '查看完整更新內容',
 
   'updateNotes.done': '知道了',
+
+  'settings.sessionsGroup': '工作階段記錄',
+
+  'settings.sessionRetention': '保留上限',
+
+  'settings.sessionRetentionRule': '兩項都設定時，先達到的上限生效；超出時按日期由早到晚刪除。',
+
+  'settings.sessionRetentionEstimate.one': '依目前記錄內容約可保留 {count} 筆（{by}，約 {size}）。',
+
+  'settings.sessionRetentionEstimate.other':
+    '依目前記錄內容約可保留 {count} 筆（{by}，約 {size}）。',
+
+  'settings.sessionRetentionByCount': '受筆數上限限制',
+
+  'settings.sessionRetentionBySpace': '受空間上限限制',
+
+  'settings.sessionRetentionUnbounded': '兩項都不限時，工作階段記錄會持續增長。',
+
+  'settings.sessionKeepCount': '保留筆數',
+
+  'settings.sessionKeepCountOption': '{count} 筆',
+
+  'settings.sessionKeepSize': '空間上限',
+
+  'settings.sessionKeepUnlimited': '不限',
+
+  'settings.sessionRetentionConfirmTitle': '縮小保留上限？',
+
+  'settings.sessionRetentionConfirmBody.one':
+    '將立即刪除 {count} 筆最早的工作階段記錄（約 {size}），無法復原。',
+
+  'settings.sessionRetentionConfirmBody.other':
+    '將立即刪除 {count} 筆最早的工作階段記錄（約 {size}），無法復原。',
+
+  'settings.sessionRetentionConfirmAction': '刪除並套用',
+
+  'settings.sessionStorage': '工作階段佔用空間',
+
+  'settings.sessionStorageSummary': '共 {size}，最早記錄於 {time}',
+
+  'settings.sessionStorageEmpty': '尚無工作階段記錄。',
+
+  'settings.sessionStoragePart': '{name} {size}',
+
+  'settings.sessionStoragePartLog': '工作階段日誌',
+
+  'settings.sessionStoragePartSasuser': 'SASUSER 快照',
+
+  'settings.sessionStoragePartInfo': '記錄資訊',
+
+  'settings.sessionStoragePrunePending': '部分舊工作階段記錄暫時無法刪除，將自動重試。',
 }

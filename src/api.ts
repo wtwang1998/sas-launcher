@@ -184,6 +184,23 @@ export type BatchResult = {
  *  setting, the select's value and the Rust enum's serde name are all the same text. */
 export type Zoom = '100' | '125' | '150' | '175' | '200'
 
+/** contract: What the stored session records take on disk, split for the usage card. */
+export type SessionStorage = {
+  bytes: number
+  logBytes: number
+  sasuserBytes: number
+  infoBytes: number
+  /** contract: Exited project records the retention limits may prune. */
+  exitedRecords: number
+  exitedBytes: number
+  earliest: number | null
+  /** contract: True while an older record could not be deleted and will be retried. */
+  prunePending: boolean
+}
+
+/** contract: What applying retention limits would delete right now. */
+export type RetentionPreview = { removed: number; freedBytes: number }
+
 export type View = {
   exe: string | null
   defaultConfig: Config | null
@@ -211,6 +228,11 @@ export type View = {
   lastSeenVersion: string
   /** contract: Every shortcut the app owns; each row carries its own switch. */
   shortcuts: Shortcut[]
+  /** contract: How many exited session records to keep; null is no count limit. */
+  keepSessions: number | null
+  /** contract: Bytes of stored session records to keep; null is no storage limit. */
+  keepSessionBytes: number | null
+  sessionStorage: SessionStorage
 }
 
 /** contract: Reference equality for the three-state project configuration pointer. */
@@ -241,6 +263,10 @@ export const api = {
   setStartMinimized: (enabled: boolean) => invoke<View>('set_start_minimized', { enabled }),
   setCheckUpdatesOnStart: (enabled: boolean) =>
     invoke<View>('set_check_updates_on_start', { enabled }),
+  previewSessionRetention: (keepSessions: number | null, keepSessionBytes: number | null) =>
+    invoke<RetentionPreview>('preview_session_retention', { keepSessions, keepSessionBytes }),
+  setSessionRetention: (keepSessions: number | null, keepSessionBytes: number | null) =>
+    invoke<View>('set_session_retention', { keepSessions, keepSessionBytes }),
   setShortcut: (id: ShortcutId, accelerator: string | null) =>
     invoke<View>('set_shortcut', { id, accelerator }),
   setShortcutEnabled: (id: ShortcutId, enabled: boolean) =>

@@ -548,3 +548,221 @@ it('a_chord_another_program_owns_becomes_a_toast_and_is_not_saved', async () => 
   expect(screen.getByRole('button', { name: 'Ctrl+Shift+S' })).toBeInTheDocument()
   expect(backend.calls.filter((call) => call.cmd === 'set_shortcut')).toHaveLength(1)
 })
+
+const MB = 1024 * 1024
+
+async function openSettings() {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+  return user
+}
+
+it('session_retention_controls_offer_project_choices_and_an_estimate', async () => {
+  renderApp(
+    makeView({
+      keepSessions: 20,
+      keepSessionBytes: 256 * MB,
+      sessionStorage: {
+        bytes: 20 * MB,
+        logBytes: 18 * MB,
+        sasuserBytes: MB,
+        infoBytes: MB,
+        exitedRecords: 20,
+        exitedBytes: 20 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: false,
+      },
+    }),
+  )
+  await openSettings()
+
+  expect(await screen.findByRole('heading', { name: '会话记录' })).toBeInTheDocument()
+  const count = screen.getByRole('combobox', { name: '保留条数' })
+  const size = screen.getByRole('combobox', { name: '空间上限' })
+  expect(count).toHaveValue('20')
+  expect(
+    within(count)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['10 条', '20 条', '50 条', '100 条', '200 条', '不限'])
+  expect(size).toHaveValue(String(256 * MB))
+  expect(
+    within(size)
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual(['32.0 MB', '64.0 MB', '128.0 MB', '256.0 MB', '512.0 MB', '1.0 GB', '不限'])
+  expect(
+    screen.getByText('两项都设置时，先达到的上限生效；超出时按日期从早到晚删除。'),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText('按当前记录内容约可保留 20 条（受条数上限限制，约 20.0 MB）。'),
+  ).toBeInTheDocument()
+})
+
+it('warns_when_both_session_retention_limits_are_unlimited', async () => {
+  renderApp(makeView({ keepSessions: null, keepSessionBytes: null }))
+  await openSettings()
+  expect(await screen.findByText('两项都不限时，会话记录会持续增长。')).toBeInTheDocument()
+})
+
+it('narrowing_a_limit_that_would_delete_records_asks_before_saving', async () => {
+  const { backend } = renderApp(
+    makeView({
+      keepSessions: 20,
+      keepSessionBytes: 256 * MB,
+      sessionStorage: {
+        bytes: 20 * MB,
+        logBytes: 20 * MB,
+        sasuserBytes: 0,
+        infoBytes: 0,
+        exitedRecords: 20,
+        exitedBytes: 20 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: false,
+      },
+    }),
+    {
+      preview_session_retention: () => ({ removed: 8, freedBytes: 3 * MB }),
+    },
+  )
+  const user = await openSettings()
+  const count = screen.getByRole('combobox', { name: '保留条数' })
+  await user.selectOptions(count, '10')
+
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveTextContent('缩小保留上限？')
+  expect(dialog).toHaveTextContent('将立即删除 8 条最早的会话记录（约 3.0 MB），无法恢复。')
+  expect(backend.calls.find((call) => call.cmd === 'preview_session_retention')?.args).toEqual({
+    keepSessions: 10,
+    keepSessionBytes: 256 * MB,
+  })
+  expect(backend.calls.some((call) => call.cmd === 'set_session_retention')).toBe(false)
+
+  await user.click(within(dialog).getByRole('button', { name: '取消' }))
+  expect(backend.calls.some((call) => call.cmd === 'set_session_retention')).toBe(false)
+  expect(count).toHaveValue('20')
+})
+
+it('confirming_the_shrunk_limit_deletes_and_applies', async () => {
+  const { backend } = renderApp(
+    makeView({
+      keepSessions: 20,
+      keepSessionBytes: 256 * MB,
+      sessionStorage: {
+        bytes: 20 * MB,
+        logBytes: 20 * MB,
+        sasuserBytes: 0,
+        infoBytes: 0,
+        exitedRecords: 20,
+        exitedBytes: 20 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: false,
+      },
+    }),
+    {
+      preview_session_retention: () => ({ removed: 8, freedBytes: 3 * MB }),
+      set_session_retention: (args, current) => {
+        const next = {
+          ...current.view,
+          keepSessions: (args?.keepSessions as number | null) ?? null,
+          keepSessionBytes: (args?.keepSessionBytes as number | null) ?? null,
+        }
+        current.setView(next)
+        return next
+      },
+    },
+  )
+  const user = await openSettings()
+  await user.selectOptions(screen.getByRole('combobox', { name: '保留条数' }), '10')
+  await user.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: '删除并应用' }),
+  )
+
+  await waitFor(() =>
+    expect(backend.calls.find((call) => call.cmd === 'set_session_retention')?.args).toEqual({
+      keepSessions: 10,
+      keepSessionBytes: 256 * MB,
+    }),
+  )
+  expect(await screen.findByRole('combobox', { name: '保留条数' })).toHaveValue('10')
+})
+
+it('a_limit_change_that_deletes_nothing_applies_immediately', async () => {
+  const { backend } = renderApp(makeView({ keepSessions: 20, keepSessionBytes: 256 * MB }), {
+    set_session_retention: (args, current) => {
+      const next = {
+        ...current.view,
+        keepSessions: (args?.keepSessions as number | null) ?? null,
+        keepSessionBytes: (args?.keepSessionBytes as number | null) ?? null,
+      }
+      current.setView(next)
+      return next
+    },
+  })
+  const user = await openSettings()
+  await user.selectOptions(screen.getByRole('combobox', { name: '空间上限' }), String(512 * MB))
+
+  await waitFor(() =>
+    expect(backend.calls.find((call) => call.cmd === 'set_session_retention')?.args).toEqual({
+      keepSessions: 20,
+      keepSessionBytes: 512 * MB,
+    }),
+  )
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(await screen.findByRole('combobox', { name: '空间上限' })).toHaveValue(String(512 * MB))
+})
+
+it('session_storage_card_shows_total_breakdown_and_clears_after_confirmation', async () => {
+  const { backend } = renderApp(
+    makeView({
+      sessionStorage: {
+        bytes: 30.5 * MB,
+        logBytes: 26 * MB,
+        sasuserBytes: 4 * MB,
+        infoBytes: 0.5 * MB,
+        exitedRecords: 20,
+        exitedBytes: 12 * MB,
+        earliest: Date.UTC(2026, 11, 9, 1, 34),
+        prunePending: true,
+      },
+    }),
+    {
+      clear_diagnostics: (_args, current) => {
+        const next = {
+          ...current.view,
+          sessionStorage: {
+            ...current.view.sessionStorage,
+            bytes: 0,
+            logBytes: 0,
+            sasuserBytes: 0,
+            infoBytes: 0,
+            exitedRecords: 0,
+            exitedBytes: 0,
+            earliest: null,
+            prunePending: false,
+          },
+        }
+        current.setView(next)
+        return next
+      },
+    },
+  )
+  const user = await openSettings()
+
+  expect(screen.getByText(/共 30\.5 MB，最早记录于/)).toBeInTheDocument()
+  expect(screen.getByText('会话日志 26.0 MB')).toBeInTheDocument()
+  expect(screen.getByText('SASUSER 快照 4.0 MB')).toBeInTheDocument()
+  expect(screen.getByText('记录信息 512.0 KB')).toBeInTheDocument()
+  expect(screen.getByText('部分旧会话记录暂时无法删除，将自动重试。')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: '清空记录' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveTextContent('清空会话记录？')
+  await user.click(within(dialog).getByRole('button', { name: '清空记录' }))
+  await waitFor(() =>
+    expect(backend.calls.filter((call) => call.cmd === 'clear_diagnostics')).toHaveLength(1),
+  )
+  expect(await screen.findByText('暂无会话记录。')).toBeInTheDocument()
+  const group = screen.getByRole('heading', { name: '会话记录' }).closest('section')
+  expect(within(group as HTMLElement).getByRole('button', { name: '清空记录' })).toBeDisabled()
+})

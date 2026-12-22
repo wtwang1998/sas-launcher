@@ -97,6 +97,18 @@ export function makeView(patch: Partial<View> = {}): View {
     autostart: false,
     checkUpdatesOnStart: true,
     lastSeenVersion: '',
+    keepSessions: 20,
+    keepSessionBytes: 256 * 1024 * 1024,
+    sessionStorage: {
+      bytes: 0,
+      logBytes: 0,
+      sasuserBytes: 0,
+      infoBytes: 0,
+      exitedRecords: 0,
+      exitedBytes: 0,
+      earliest: null,
+      prunePending: false,
+    },
     shortcuts: [
       {
         id: 'quickSwitch',

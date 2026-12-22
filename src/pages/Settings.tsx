@@ -6,9 +6,17 @@ import { PalettePicker } from '../components/PalettePicker'
 import { KeyCapture } from '../components/KeyCapture'
 import { Switch } from '../components/Switch'
 import { localeLanguageName } from '../lib/config'
+import { formatBytes, formatStartedAt } from '../lib/format'
 import type { Notice } from '../lib/notice'
+import {
+  KEEP_SESSION_BYTES_CHOICES,
+  KEEP_SESSION_CHOICES,
+  retentionChoice,
+  retentionEstimate,
+  retentionValue,
+} from '../lib/retention'
 import { startMinimizedActive, ZOOM_STEPS } from '../lib/settings'
-import { languageNames } from '../i18n'
+import { languageNames, pluralKey } from '../i18n'
 import { useI18n } from '../i18n/provider'
 
 export type SettingsProps = {
@@ -27,6 +35,8 @@ export type SettingsProps = {
   onStartMinimized: (enabled: boolean) => void
   onCloseToTray: (enabled: boolean) => void
   onCheckUpdatesOnStart: (enabled: boolean) => void
+  onSessionRetention: (keepSessions: number | null, keepSessionBytes: number | null) => void
+  onClearRecords: () => void
   onShortcut: (id: ShortcutId, accelerator: string | null) => void
   onShortcutEnabled: (id: ShortcutId, enabled: boolean) => void
 }
@@ -47,6 +57,8 @@ export function Settings({
   onStartMinimized,
   onCloseToTray,
   onCheckUpdatesOnStart,
+  onSessionRetention,
+  onClearRecords,
   onShortcut,
   onShortcutEnabled,
 }: SettingsProps) {
@@ -54,6 +66,29 @@ export function Settings({
   const id = useId()
   const [path, setPath] = useState(view.exe ?? '')
   const [dirty, setDirty] = useState(false)
+  const storage = view.sessionStorage
+  const retention = retentionEstimate(
+    { keepSessions: view.keepSessions, keepSessionBytes: view.keepSessionBytes },
+    storage,
+  )
+  const storageParts = [
+    {
+      key: 'log',
+      name: t('settings.sessionStoragePartLog'),
+      bytes: storage.logBytes,
+    },
+    {
+      key: 'sasuser',
+      name: t('settings.sessionStoragePartSasuser'),
+      bytes: storage.sasuserBytes,
+    },
+    {
+      key: 'info',
+      name: t('settings.sessionStoragePartInfo'),
+      bytes: storage.infoBytes,
+    },
+  ]
+  const storageTotal = storageParts.reduce((sum, part) => sum + part.bytes, 0)
 
   useEffect(() => {
     if (!dirty) setPath(view.exe ?? '')
@@ -275,6 +310,150 @@ export function Settings({
         </div>
         <NoticeArea open={notice?.target === 'window'}>
           {notice?.target === 'window' ? (
+            <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
+          ) : null}
+        </NoticeArea>
+      </section>
+
+      <section className="settings-group panel" aria-labelledby={`${id}-sessions`}>
+        <h2 id={`${id}-sessions`}>{t('settings.sessionsGroup')}</h2>
+        <div className="setting-row session-setting-row">
+          <span className="setting-label">
+            <span>{t('settings.sessionRetention')}</span>
+            <span className="setting-state">{t('settings.sessionRetentionRule')}</span>
+            {retention?.kind === 'estimate' ? (
+              <span className="setting-state">
+                {t(pluralKey(language, 'settings.sessionRetentionEstimate', retention.kept), {
+                  count: retention.kept,
+                  by: t(
+                    retention.bound === 'space'
+                      ? 'settings.sessionRetentionBySpace'
+                      : 'settings.sessionRetentionByCount',
+                  ),
+                  size: formatBytes(retention.bytes),
+                })}
+              </span>
+            ) : retention?.kind === 'unbounded' ? (
+              <span className="setting-state field-error">
+                {t('settings.sessionRetentionUnbounded')}
+              </span>
+            ) : null}
+          </span>
+          <div className="setting-control retention-controls">
+            <span className="retention-field">
+              <span id={`${id}-keep-count`} className="retention-caption">
+                {t('settings.sessionKeepCount')}
+              </span>
+              <select
+                aria-labelledby={`${id}-keep-count`}
+                value={retentionValue(view.keepSessions)}
+                disabled={busy}
+                onChange={(event) =>
+                  onSessionRetention(retentionChoice(event.target.value), view.keepSessionBytes)
+                }
+              >
+                {KEEP_SESSION_CHOICES.map((choice) => (
+                  <option key={retentionValue(choice)} value={retentionValue(choice)}>
+                    {choice === null
+                      ? t('settings.sessionKeepUnlimited')
+                      : t('settings.sessionKeepCountOption', { count: choice })}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="retention-field">
+              <span id={`${id}-keep-size`} className="retention-caption">
+                {t('settings.sessionKeepSize')}
+              </span>
+              <select
+                aria-labelledby={`${id}-keep-size`}
+                value={retentionValue(view.keepSessionBytes)}
+                disabled={busy}
+                onChange={(event) =>
+                  onSessionRetention(view.keepSessions, retentionChoice(event.target.value))
+                }
+              >
+                {KEEP_SESSION_BYTES_CHOICES.map((choice) => (
+                  <option key={retentionValue(choice)} value={retentionValue(choice)}>
+                    {choice === null ? t('settings.sessionKeepUnlimited') : formatBytes(choice)}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </div>
+        </div>
+        <div className="setting-row session-setting-row">
+          <span className="setting-label">
+            <span>{t('settings.sessionStorage')}</span>
+            <span className="setting-state">
+              {storage.bytes <= 0
+                ? t('settings.sessionStorageEmpty')
+                : t('settings.sessionStorageSummary', {
+                    size: formatBytes(storage.bytes),
+                    time: formatStartedAt(storage.earliest ?? 0, language),
+                  })}
+            </span>
+            {storage.bytes > 0 && (
+              <>
+                <svg
+                  className="storage-bar"
+                  viewBox="0 0 100 6"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  {storageParts.map((part, index) => {
+                    if (part.bytes <= 0 || storageTotal <= 0) return null
+                    const before = storageParts
+                      .slice(0, index)
+                      .reduce((sum, item) => sum + item.bytes, 0)
+                    return (
+                      <rect
+                        key={part.key}
+                        x={(before / storageTotal) * 100}
+                        y="0"
+                        width={(part.bytes / storageTotal) * 100}
+                        height="6"
+                        className={`storage-bar-part storage-bar-part-${part.key}`}
+                      />
+                    )
+                  })}
+                </svg>
+                <span className="storage-legend">
+                  {storageParts.map((part) => (
+                    <span key={part.key} className="storage-legend-item">
+                      <span
+                        className={`storage-swatch storage-swatch-${part.key}`}
+                        aria-hidden="true"
+                      />
+                      {t('settings.sessionStoragePart', {
+                        name: part.name,
+                        size: formatBytes(part.bytes),
+                      })}
+                    </span>
+                  ))}
+                </span>
+              </>
+            )}
+            {storage.prunePending && (
+              <span className="setting-state field-error">
+                {t('settings.sessionStoragePrunePending')}
+              </span>
+            )}
+          </span>
+          <div className="setting-control">
+            <button
+              type="button"
+              className="button small"
+              disabled={busy || storage.exitedRecords === 0}
+              onClick={onClearRecords}
+            >
+              {t('sessions.clearRecords')}
+            </button>
+          </div>
+        </div>
+        <NoticeArea open={notice?.target === 'sessions'}>
+          {notice?.target === 'sessions' ? (
             <NoticeBanner notice={notice} onDismiss={onDismissNotice} className="section-notice" />
           ) : null}
         </NoticeArea>
