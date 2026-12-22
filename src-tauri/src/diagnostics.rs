@@ -126,32 +126,34 @@ pub fn read_log(path: &Path, encoding: Option<&str>) -> LogReport {
             folding = true;
             continue;
         }
-        // SAS indents the rest of a message it wrapped; those lines belong to
-        // the entry above them, so they are joined back into it. Nothing is
-        // inserted at the seam: the pieces already carry the spacing the
-        // message had before it was cut.
-        let continued = folding
-            && line
-                .first()
-                .is_some_and(|byte| *byte == b' ' || *byte == b'\t');
-        if continued {
-            if let Some(last) = report.entries.last_mut() {
-                let indent = line
-                    .iter()
-                    .position(|byte| *byte != b' ' && *byte != b'\t')
-                    .unwrap_or(line.len());
-                last.text.push_str(&decoded_line(&line[indent..]));
-            }
+        if !folding {
             continue;
         }
-        folding = false;
+        if line.iter().all(|byte| byte.is_ascii_whitespace()) {
+            folding = false;
+            continue;
+        }
+        if ends_entry(line) {
+            folding = false;
+            continue;
+        }
+        // SAS wraps a long message onto the next line, indented or flush; those
+        // lines belong to the entry above them. Nothing is inserted at the
+        // seam: the pieces already carry the spacing the message had before it
+        // was cut.
+        if let Some(last) = report.entries.last_mut() {
+            let indent = line
+                .iter()
+                .position(|byte| *byte != b' ' && *byte != b'\t')
+                .unwrap_or(line.len());
+            last.text.push_str(&decoded_line(&line[indent..]));
+        }
     }
     report
 }
 
-/// The marker that opens a line, if any. A marker must start the line: SAS
-/// indents continuation lines, and a `NOTE:` that merely mentions ERROR is not
-/// an error.
+/// The marker that opens a line, if any. A marker must start the line: an
+/// indented `ERROR:` or a `NOTE:` that merely mentions ERROR is not an error.
 fn marker_of(line: &[u8]) -> Option<Severity> {
     for (marker, severity) in [("ERROR:", Severity::Error), ("WARNING:", Severity::Warning)] {
         let head = line.get(..marker.len());
@@ -160,6 +162,86 @@ fn marker_of(line: &[u8]) -> Option<Severity> {
         }
     }
     None
+}
+
+/// Whether a column-zero line starts something other than the message above
+/// it: another log message, a macro expansion, or echoed source.
+fn ends_entry(line: &[u8]) -> bool {
+    starts_log_line(line) || starts_source_echo(line)
+}
+
+fn starts_log_line(line: &[u8]) -> bool {
+    ["NOTE:", "WARNING:", "ERROR:", "SYMBOLGEN:"]
+        .iter()
+        .any(|prefix| starts_with_ignore_case(line, prefix.as_bytes()))
+        || starts_numbered_message(line)
+        || starts_named_log(line, b"MPRINT")
+        || starts_named_log(line, b"MLOGIC")
+}
+
+fn starts_with_ignore_case(line: &[u8], prefix: &[u8]) -> bool {
+    line.get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+}
+
+/// `ERROR 180-322:` and `WARNING 1-322:` are log lines too, but the entry
+/// list only claims the plain markers; this keeps them from folding upward.
+fn starts_numbered_message(line: &[u8]) -> bool {
+    for prefix in [b"ERROR".as_slice(), b"WARNING".as_slice()] {
+        if !starts_with_ignore_case(line, prefix) {
+            continue;
+        }
+        let rest = &line[prefix.len()..];
+        let spaces = rest.iter().take_while(|byte| **byte == b' ').count();
+        if spaces == 0 {
+            continue;
+        }
+        let rest = &rest[spaces..];
+        let first = rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
+        if first == 0 {
+            continue;
+        }
+        let Some(rest) = rest[first..].strip_prefix(b"-") else {
+            continue;
+        };
+        let second = rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
+        if second > 0 && rest.get(second) == Some(&b':') {
+            return true;
+        }
+    }
+    false
+}
+
+fn starts_named_log(line: &[u8], name: &[u8]) -> bool {
+    if !starts_with_ignore_case(line, name) {
+        return false;
+    }
+    let mut rest = &line[name.len()..];
+    if rest.starts_with(b"(") {
+        let Some(close) = rest.iter().position(|byte| *byte == b')') else {
+            return false;
+        };
+        rest = &rest[close + 1..];
+    }
+    rest.starts_with(b":")
+}
+
+/// SAS echoes submitted source with its line number first, followed by spaces
+/// or a `!` on wrapped lines; none of those are part of a message.
+fn starts_source_echo(line: &[u8]) -> bool {
+    let digits = line.iter().take_while(|byte| byte.is_ascii_digit()).count();
+    if digits == 0 {
+        return false;
+    }
+    let rest = &line[digits..];
+    if rest.starts_with(b"!") {
+        return true;
+    }
+    let spaces = rest
+        .iter()
+        .take_while(|byte| **byte == b' ' || **byte == b'\t')
+        .count();
+    spaces >= 2 || (spaces == 1 && rest[1..].starts_with(b"!"))
 }
 
 /// Count `ERROR:` / `WARNING:` lines (case-insensitive) in a SAS log.
@@ -569,6 +651,90 @@ mod tests {
             ]
         );
         assert_eq!((report.errors, report.warnings), (1, 1));
+    }
+
+    #[test]
+    fn a_flush_continuation_belongs_to_the_message_above_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let log = temp.path().join("sas.log");
+        let lines = [
+            "NOTE: ok",
+            "WARNING: 有 1 ",
+            "个文件仍在目录列表中，",
+            "已跳过比较。",
+            "",
+            "不是续行。",
+            "NOTE: next",
+        ];
+        fs::write(&log, lines.join("\r\n")).unwrap();
+
+        let report = read_log(&log, Some("utf-8"));
+        assert_eq!(
+            report
+                .entries
+                .iter()
+                .map(|entry| (entry.line, entry.severity, entry.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![(
+                2,
+                Severity::Warning,
+                "WARNING: 有 1 个文件仍在目录列表中，已跳过比较。"
+            )]
+        );
+        assert_eq!((report.errors, report.warnings), (0, 1));
+    }
+
+    #[test]
+    fn a_message_ends_at_a_log_prefix_or_source_echo_line() {
+        let temp = tempfile::tempdir().unwrap();
+        let log = temp.path().join("sas.log");
+        let lines = [
+            "ERROR: 第一条",
+            "  续行",
+            "NOTE: 下一条不是续行",
+            "WARNING: 第二条",
+            "SYMBOLGEN:  MPRINT 不是续行",
+            "ERROR: 第三条",
+            "MPRINT(NAME):   data x;",
+            "WARNING: 第四条",
+            "MLOGIC(NAME):   %let x = 1;",
+            "ERROR: 第五条",
+            "ERROR 180-322: 编号错误不是续行",
+            "WARNING: 第六条",
+            "WARNING 1-322: 编号警告不是续行",
+            "ERROR: 第七条",
+            "123  ods escapechar = \"@\";",
+            "WARNING: 第八条",
+            "129 ! yymmdd10.,",
+            "ERROR: 第九条",
+            "3029! a = b;",
+            "WARNING: 第十条",
+            "   ",
+            "不是续行",
+        ];
+        fs::write(&log, lines.join("\r\n")).unwrap();
+
+        let report = read_log(&log, Some("utf-8"));
+        assert_eq!(
+            report
+                .entries
+                .iter()
+                .map(|entry| (entry.line, entry.severity, entry.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![
+                (1, Severity::Error, "ERROR: 第一条续行"),
+                (4, Severity::Warning, "WARNING: 第二条"),
+                (6, Severity::Error, "ERROR: 第三条"),
+                (8, Severity::Warning, "WARNING: 第四条"),
+                (10, Severity::Error, "ERROR: 第五条"),
+                (12, Severity::Warning, "WARNING: 第六条"),
+                (14, Severity::Error, "ERROR: 第七条"),
+                (16, Severity::Warning, "WARNING: 第八条"),
+                (18, Severity::Error, "ERROR: 第九条"),
+                (20, Severity::Warning, "WARNING: 第十条"),
+            ]
+        );
+        assert_eq!((report.errors, report.warnings), (5, 5));
     }
 
     #[test]
