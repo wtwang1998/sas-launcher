@@ -616,6 +616,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'updateNotes.done': '了解しました',
 
+  'updateNotes.moreVersions.one': 'さらに {count} 個の古いバージョンを表示',
+
+  'updateNotes.moreVersions.other': 'さらに {count} 個の古いバージョンを表示',
+
   'settings.sessionsGroup': 'セッション記録',
 
   'settings.sessionRetention': '保持上限',

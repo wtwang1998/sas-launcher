@@ -613,6 +613,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'updateNotes.done': '확인했습니다',
 
+  'updateNotes.moreVersions.one': '이전 버전 {count}개 더 보기',
+
+  'updateNotes.moreVersions.other': '이전 버전 {count}개 더 보기',
+
   'settings.sessionsGroup': '세션 기록',
 
   'settings.sessionRetention': '보존 한도',

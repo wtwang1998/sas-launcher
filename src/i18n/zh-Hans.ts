@@ -597,6 +597,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'updateNotes.done': '知道了',
 
+  'updateNotes.moreVersions.one': '还有 {count} 个更早的版本',
+
+  'updateNotes.moreVersions.other': '还有 {count} 个更早的版本',
+
   'settings.sessionsGroup': '会话记录',
 
   'settings.sessionRetention': '保留上限',

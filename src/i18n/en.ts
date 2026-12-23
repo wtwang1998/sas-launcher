@@ -615,6 +615,10 @@ export const messages = {
 
   'updateNotes.done': 'Got it',
 
+  'updateNotes.moreVersions.one': 'Show {count} earlier version',
+
+  'updateNotes.moreVersions.other': 'Show {count} earlier versions',
+
   'settings.sessionsGroup': 'Session records',
 
   'settings.sessionRetention': 'Retention limits',

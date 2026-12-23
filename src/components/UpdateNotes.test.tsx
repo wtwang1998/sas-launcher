@@ -125,3 +125,37 @@ it('an_empty_slice_renders_no_dialog', () => {
 
   expect(dialog()).toBeNull()
 })
+
+it('folds_versions_beyond_the_newest_three_behind_a_counted_button', () => {
+  const many: VersionNotes[] = ['0.12.0', '0.11.1', '0.11.0', '0.10.0', '0.9.0'].map((version) => ({
+    version,
+    notes: { 'zh-Hans': { added: [`更新 ${version}`] }, en: { added: [`Note ${version}`] } },
+  }))
+  renderNotes({ slice: many, currentVersion: '0.12.0', lastSeenVersion: '0.8.0' })
+
+  const text = () => dialog()?.textContent ?? ''
+  for (const shown of ['v0.12.0', 'v0.11.1', 'v0.11.0']) expect(text()).toContain(shown)
+  expect(text()).not.toContain('v0.10.0')
+  expect(text()).not.toContain('v0.9.0')
+
+  fireEvent.click(screen.getByRole('button', { name: '还有 2 个更早的版本' }))
+
+  expect(text()).toContain('v0.10.0')
+  expect(text()).toContain('v0.9.0')
+  expect(screen.queryByRole('button', { name: /更早的版本/ })).not.toBeInTheDocument()
+})
+
+it('uses_the_singular_expand_label_and_never_shows_it_for_three_versions', () => {
+  const four: VersionNotes[] = ['0.12.0', '0.11.1', '0.11.0', '0.10.0'].map((version) => ({
+    version,
+    notes: { 'zh-Hans': { added: [`更新 ${version}`] }, en: { added: [`Note ${version}`] } },
+  }))
+  renderNotes({ slice: four, language: 'en', t: translate('en') })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Show 1 earlier version' }))
+  expect(screen.queryByRole('button', { name: /earlier version/ })).not.toBeInTheDocument()
+
+  const three: VersionNotes[] = four.slice(0, 3)
+  renderNotes({ slice: three, language: 'en', t: translate('en') })
+  expect(screen.queryByRole('button', { name: /earlier version/ })).not.toBeInTheDocument()
+})
