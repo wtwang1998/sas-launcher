@@ -487,6 +487,91 @@
           ]
         }
       }
+    },
+    {
+      "version": "0.12.0",
+      "notes": {
+        "zh-Hans": {
+          "added": [
+            "设置页可设置会话记录的保留条数与空间上限",
+            "新安装默认保留 20 条 / 256 MB",
+            "占用空间卡片分项显示占用，可确认后清空记录",
+            "下拉框统一为弹出式菜单，支持键盘选择"
+          ],
+          "improved": ["帮助按钮更大，菜单当前项高亮，占用条分段更清晰"],
+          "fixed": ["诊断页合并折行的 WARNING/ERROR 消息"]
+        },
+        "en": {
+          "added": [
+            "Settings can cap session records by count and storage",
+            "New installs keep 20 records and 256 MB by default",
+            "Storage card shows usage and clears ended records",
+            "Dropdowns share a pop-up menu with keyboard support"
+          ],
+          "improved": ["Bigger help buttons, clearer active option, bar gaps"],
+          "fixed": ["Diagnostics joins wrapped WARNING and ERROR messages"]
+        },
+        "zh-Hant": {
+          "added": [
+            "設定頁可設定工作階段記錄的保留筆數與空間上限",
+            "新安裝預設保留 20 筆 / 256 MB",
+            "佔用空間卡片分項顯示，可確認後清除記錄",
+            "下拉方塊統一為彈出式選單，支援鍵盤選擇"
+          ],
+          "improved": ["說明按鈕更大，選單目前項高亮，佔用條分段更清晰"],
+          "fixed": ["診斷頁合併折行的 WARNING/ERROR 訊息"]
+        },
+        "ja": {
+          "added": [
+            "設定でセッション記録の件数と容量上限を設定可能",
+            "新規は 20 件 / 256 MB を既定で保持",
+            "使用容量カードで内訳を表示し、確認後に記録を消去",
+            "ドロップダウンをポップアップメニューに統一、キー対応"
+          ],
+          "improved": ["ヘルプボタン拡大、選択項目の強調、容量バーに区切り"],
+          "fixed": ["診断の折り返し WARNING/ERROR を統合"]
+        },
+        "ko": {
+          "added": [
+            "설정에서 세션 기록 개수·공간 한도 설정",
+            "새 설치는 20개 / 256 MB 기본 보존",
+            "사용 공간 카드: 내역 표시·확인 후 삭제",
+            "드롭다운을 팝업 메뉴로 통일, 키보드 선택 지원"
+          ],
+          "improved": ["도움말 확대·선택 강조·막대 구간 구분"],
+          "fixed": ["진단에서 줄바꿈 WARNING/ERROR 통합"]
+        },
+        "de": {
+          "added": [
+            "Sitzungsaufzeichnungen nach Anzahl/Speicher begrenzen",
+            "Neuinstallation: 20 Aufzeichnungen und 256 MB",
+            "Speicherkarte zeigt Aufteilung; Löschen nach Bestätigung",
+            "Auswahlfelder: gemeinsames Popup-Menü mit Tastatur"
+          ],
+          "improved": ["Größere Hilfe, klare Menüauswahl, getrennte Balken"],
+          "fixed": ["Diagnose fasst umbrochene WARNING/ERROR zusammen"]
+        },
+        "es": {
+          "added": [
+            "Ajustes limita registros de sesión por número y espacio",
+            "Instalación nueva: 20 registros y 256 MB por defecto",
+            "Tarjeta de espacio: desglose y borrado con confirmación",
+            "Desplegables con un menú emergente y uso por teclado"
+          ],
+          "improved": ["Ayuda más grande, opción activa clara, barra separada"],
+          "fixed": ["Diagnóstico une mensajes WARNING/ERROR partidos por SAS"]
+        },
+        "fr": {
+          "added": [
+            "Réglages : limitez les enregistrements (nombre, espace)",
+            "Nouvelle installation : 20 enregistrements et 256 MB",
+            "Carte espace : détail et effacement après confirmation",
+            "Listes déroulantes : menu surgissant et clavier"
+          ],
+          "improved": ["Aide plus grande, option active nette, barre séparée"],
+          "fixed": ["Diagnostic réunit les messages WARNING/ERROR coupés"]
+        }
+      }
     }
   ]
 }
