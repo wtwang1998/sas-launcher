@@ -473,4 +473,14 @@ describe('the style contract', () => {
     expect(input).toContain('max-width: min(100%, 460px)')
     expect(declarations('.path-control')).toContain('flex-wrap: wrap')
   })
+
+  it('the_field_help_button_reaches_the_desktop_minimum_hit_area', () => {
+    // HIG Accessibility › Mobility: desktop controls default to 28 by 28 pt and never
+    // drop below 20 by 20 pt; the circled question was a 16 px square in six places.
+    for (const side of ['width', 'height']) {
+      const value = declared(side, '.help-button')
+      expect(value, `.help-button ${side}`).toMatch(/^\d+px$/)
+      expect(Number.parseInt(value ?? '0', 10), `.help-button ${side}`).toBeGreaterThanOrEqual(20)
+    }
+  })
 })
