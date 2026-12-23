@@ -568,6 +568,115 @@
           ]
         }
       }
+    },
+    {
+      "version": "0.12.0",
+      "notes": {
+        "zh-Hans": {
+          "added": [
+            "设置页新增「会话记录」分组，可按保留条数与空间上限控制记录保留量；新安装默认保留最近 20 条已退出记录和 256 MB，升级的配置沿用 20 条上限、空间不限。",
+            "新增会话占用空间卡片，按会话日志、SASUSER 目录、清单与启动文件显示占用，并可在确认后清空已结束记录；缩小上限会删除现有记录时先确认。",
+            "设置页、配置弹窗与项目表单的下拉框统一为新的弹出式菜单，支持方向键、Home/End、Enter 与 Esc 操作。"
+          ],
+          "improved": [
+            "「?」帮助按钮命中区由 16×16 扩大到 28×28 像素；下拉菜单键盘当前项高亮更明显，占用条相邻分段留有间隔。"
+          ],
+          "fixed": [
+            "会话诊断页把被 SAS 折行的 WARNING 与 ERROR 消息合并为完整一条，复制全文不再截断。"
+          ]
+        },
+        "en": {
+          "added": [
+            "Settings adds a Session records group that limits how many records and how much space they keep; a new installation keeps the newest 20 exited records and 256 MB, while upgraded profiles keep their 20-record limit with no space limit.",
+            "The storage card splits usage into session logs, SASUSER folders, and manifest and startup files, and clears ended records after confirmation; shrinking a limit that deletes existing records asks first.",
+            "Dropdowns in Settings, the configuration dialog and the project form share a new pop-up menu with arrow keys, Home/End, Enter and Escape."
+          ],
+          "improved": [
+            "The \"?\" help buttons have a 28×28 px hit area instead of 16×16 px; the active dropdown option is clearly highlighted, and storage bar segments have a gap between them."
+          ],
+          "fixed": [
+            "Session Diagnostics joins WARNING and ERROR messages wrapped by the SAS log into one complete message, and copying keeps it whole."
+          ]
+        },
+        "zh-Hant": {
+          "added": [
+            "設定頁新增「工作階段記錄」分組，可按保留筆數與空間上限控制記錄保留量；新安裝預設保留最近 20 筆已結束記錄和 256 MB，升級的設定沿用 20 筆上限、空間不限。",
+            "新增工作階段佔用空間卡片，依工作階段日誌、SASUSER 目錄、清單與啟動檔案顯示佔用，並可在確認後清除已結束記錄；縮小上限會刪除現有記錄時先確認。",
+            "設定頁、配置對話框與專案表單的下拉方塊統一為新的彈出式選單，支援方向鍵、Home/End、Enter 與 Esc 操作。"
+          ],
+          "improved": [
+            "「?」說明按鈕點擊區由 16×16 擴大到 28×28 像素；下拉選單鍵盤目前項目高亮更明顯，佔用條相鄰分段留有間隔。"
+          ],
+          "fixed": [
+            "工作階段診斷頁把被 SAS 折行的 WARNING 與 ERROR 訊息合併為完整一筆，複製全文不再截斷。"
+          ]
+        },
+        "ja": {
+          "added": [
+            "設定ページに「セッション記録」グループを追加し、保持件数と容量上限で記録の保持量を制御できるようにしました。新規インストールは終了済み 20 件と 256 MB を既定で保持し、アップグレードした設定は 20 件上限を引き継ぎ容量上限はありません。",
+            "セッションの使用容量カードを追加し、ログ、SASUSER フォルダー、マニフェストと起動ファイルの内訳を表示します。確認後に終了済み記録を消去でき、上限を縮小して既存の記録が削除される場合は先に確認します。",
+            "設定ページ、設定ダイアログ、プロジェクトフォームのドロップダウンを新しいポップアップメニューに統一し、方向キー、Home/End、Enter、Esc に対応しました。"
+          ],
+          "improved": [
+            "「?」ヘルプボタンのクリック領域を 16×16 から 28×28 ピクセルに拡大し、ドロップダウンのキーボード選択項目の強調と使用容量バーの区切り間隔を見やすくしました。"
+          ],
+          "fixed": [
+            "セッション診断ページで SAS のログ幅で折り返された WARNING と ERROR のメッセージを 1 つにまとめ、全文コピーも途中で切れなくなりました。"
+          ]
+        },
+        "ko": {
+          "added": [
+            "설정 페이지에 \"세션 기록\" 그룹을 추가해 보존 개수와 공간 한도로 기록 보존량을 조절할 수 있습니다. 새 설치에는 종료된 기록 20개와 256 MB가 기본으로 보존되고, 업그레이드한 설정은 20개 한도를 유지하며 공간 한도는 없습니다.",
+            "세션 사용 공간 카드를 추가해 로그, SASUSER 폴더, 매니페스트 및 시작 파일의 사용량을 보여 줍니다. 확인 후 종료된 기록을 지울 수 있으며, 한도를 줄여 기존 기록이 삭제될 경우 먼저 확인합니다.",
+            "설정 페이지, 설정 대화상자, 프로젝트 양식의 드롭다운을 새 팝업 메뉴로 통일해 방향키, Home/End, Enter, Esc 조작을 지원합니다."
+          ],
+          "improved": [
+            "\"?\" 도움말 버튼 클릭 영역을 16×16에서 28×28픽셀로 넓혔고, 드롭다운의 키보드 선택 항목 강조와 사용 공간 막대의 구간 간격을 분명하게 했습니다."
+          ],
+          "fixed": [
+            "세션 진단 페이지가 SAS 로그 폭으로 줄바꿈된 WARNING 및 ERROR 메시지를 하나로 합쳐 표시하고, 전체 복사도 끊기지 않습니다."
+          ]
+        },
+        "de": {
+          "added": [
+            "Die Einstellungen haben die Gruppe „Sitzungsaufzeichnungen“: Aufbewahrungsgrenzen nach Anzahl und Speicher begrenzen die Aufzeichnungen; eine Neuinstallation behält standardmäßig die neuesten 20 beendeten Aufzeichnungen und 256 MB, aktualisierte Profile die Grenze von 20 ohne Speichergrenze.",
+            "Die Karte „Belegter Speicher“ zeigt Sitzungsprotokolle, SASUSER-Ordner sowie Manifest- und Startdateien und löscht beendete Aufzeichnungen nach Bestätigung; wird eine Grenze verkleinert und löscht sofort, wird das vorher bestätigt.",
+            "Auswahlfelder in Einstellungen, Konfigurationsdialog und Projektformular nutzen ein gemeinsames Popup-Menü mit Pfeiltasten, Home/Ende, Enter und Escape."
+          ],
+          "improved": [
+            "Die „?“-Hilfeschaltflächen haben eine Klickfläche von 28×28 statt 16×16 px; der aktive Menüeintrag ist klar hervorgehoben und die Speicherbalken-Abschnitte haben Abstände."
+          ],
+          "fixed": [
+            "Die Sitzungsdiagnose fasst an der SAS-Logbreite umbrochene WARNING- und ERROR-Meldungen zu einer vollständigen Meldung zusammen; auch das Kopieren des gesamten Textes bleibt vollständig."
+          ]
+        },
+        "es": {
+          "added": [
+            "Los ajustes añaden el grupo «Registros de sesión», que limita cuántos registros y cuánto espacio se conservan; una instalación nueva conserva por defecto los 20 registros terminados más recientes y 256 MB, y las configuraciones actualizadas mantienen el límite de 20 sin límite de espacio.",
+            "La tarjeta «Espacio usado» reparte el uso entre registros de sesión, carpetas SASUSER y archivos de manifiesto e inicio, y borra los registros terminados tras confirmarlo; si reducir un límite elimina registros existentes, se pide confirmación primero.",
+            "Los desplegables de ajustes, del diálogo de configuración y del formulario de proyecto usan un nuevo menú emergente con flechas, Home/Fin, Enter y Escape."
+          ],
+          "improved": [
+            "Los botones de ayuda «?» tienen un área de clic de 28×28 px en lugar de 16×16 px; la opción activa del menú se resalta con claridad y los segmentos de la barra de espacio se separan."
+          ],
+          "fixed": [
+            "El diagnóstico de sesiones une los mensajes WARNING y ERROR partidos por SAS en un mensaje completo y la copia total ya no se corta."
+          ]
+        },
+        "fr": {
+          "added": [
+            "Les paramètres ajoutent le groupe « Enregistrements de session », qui limite le nombre d'enregistrements et l'espace conservés ; une nouvelle installation conserve par défaut les 20 derniers enregistrements terminés et 256 MB, une configuration mise à jour gardant la limite de 20 sans limite d'espace.",
+            "La carte « Espace utilisé » répartit l'occupation entre journaux de session, dossiers SASUSER et fichiers manifeste et de démarrage, et efface les enregistrements terminés après confirmation ; réduire une limite qui supprime des enregistrements demande d'abord confirmation.",
+            "Les listes déroulantes des paramètres, de la boîte de configuration et du formulaire de projet utilisent un nouveau menu surgissant avec flèches, Home/Fin, Entrée et Échap."
+          ],
+          "improved": [
+            "Les boutons d'aide « ? » ont une zone de clic de 28×28 px au lieu de 16×16 px ; l'option active du menu est nettement mise en évidence et les segments de la barre d'espace sont séparés."
+          ],
+          "fixed": [
+            "Le diagnostic des sessions réunit en un message complet les messages WARNING et ERROR coupés par SAS, et la copie complète n'est plus tronquée."
+          ]
+        }
+      }
     }
   ]
 }
