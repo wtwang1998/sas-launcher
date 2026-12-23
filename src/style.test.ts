@@ -490,4 +490,12 @@ describe('the style contract', () => {
     const active = declarations('.select-menu-option.active')
     expect(active).toMatch(/(?:box-shadow|outline):[^;]*var\(--accent\)/)
   })
+
+  it('the_storage_bar_separates_adjacent_segments_with_the_paper', () => {
+    // SASUSER blue against the log accent is 1.28:1 and the neutral against the blue is
+    // 1.37:1, so touching fills merge; a 1 px paper stroke reads as a gap at any width.
+    const part = declarations('.storage-bar-part')
+    expect(part).toContain('stroke: var(--paper)')
+    expect(part).toContain('vector-effect: non-scaling-stroke')
+  })
 })

@@ -1253,6 +1253,11 @@ details[open] .disclosure {
   border-radius: 3px;
   background: var(--chip-bg);
 }
+.storage-bar-part {
+  stroke: var(--paper);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
 .storage-bar-part-log {
   fill: var(--accent);
 }
