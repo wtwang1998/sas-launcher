@@ -73,7 +73,7 @@ Settings apply immediately, without a save button.
 | **Start at login** | Writes the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry, quoted so paths with spaces work. |
 | **Start minimized in the tray** | Only the login launch starts hidden. The row appears once **Start at login** is on, and its value survives turning that switch off, so re-enabling restores the old behaviour. |
 | **Minimize to the tray on close** | On by default: closing hides the window, and the tray icon offers *show window* and *quit*. Turned off, closing quits, but asks first while SAS sessions still run; launching the app again reveals a hidden window. |
-| **Session records** | **Retention limits** keep the newest 20 exited records and 256 MB by default; whichever limit is reached first applies, and older records are deleted first. **Storage used** splits the space across session logs, SASUSER folders, and manifest and startup files, and clears ended records after confirmation. |
+| **Session records** | **Retention limits** on a new installation keep the newest 20 exited records and 256 MB by default; an installation upgraded from an earlier version keeps its 20-record limit with no space limit until you choose one. Whichever limit is reached first applies, and older records are deleted first. **Storage used** splits the space across session logs, SASUSER folders, and manifest and startup files, and clears ended records after confirmation. |
 
 ![The settings page: theme, palette and language above the SAS path and the window switches](docs/images/en/overview-settings.png)
 

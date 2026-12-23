@@ -125,6 +125,12 @@ fn enabled_by_default() -> bool {
     true
 }
 
+/// A settings file from before the space limit keeps the count-only policy it ran
+/// under; only a profile created with this build adopts the 256 MB default.
+fn no_session_byte_limit() -> Option<u64> {
+    None
+}
+
 fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
@@ -163,6 +169,7 @@ pub struct Settings {
     /// How many exited project session records to retain; `None` is no count limit.
     pub keep_sessions: Option<u32>,
     /// Bytes of stored session records to retain; `None` is no storage limit.
+    #[serde(default = "no_session_byte_limit")]
     pub keep_session_bytes: Option<u64>,
 }
 
@@ -1201,10 +1208,18 @@ mod tests {
     }
 
     #[test]
-    fn older_settings_get_the_retention_defaults_and_no_limit_round_trips() {
+    fn older_settings_keep_the_count_limit_without_a_space_limit() {
         let older: Settings = serde_json::from_str(r#"{"close_to_tray":false}"#).unwrap();
         assert_eq!(older.keep_sessions, Some(20));
-        assert_eq!(older.keep_session_bytes, Some(256 * 1024 * 1024));
+        assert_eq!(older.keep_session_bytes, None);
+
+        let fresh = Settings::default();
+        assert_eq!(fresh.keep_sessions, Some(20));
+        assert_eq!(fresh.keep_session_bytes, Some(256 * 1024 * 1024));
+
+        let explicit: Settings =
+            serde_json::from_str(r#"{"keep_session_bytes":1073741824}"#).unwrap();
+        assert_eq!(explicit.keep_session_bytes, Some(1024 * 1024 * 1024));
 
         let unlimited: Settings =
             serde_json::from_str(r#"{"keep_sessions":null,"keep_session_bytes":null}"#).unwrap();
