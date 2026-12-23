@@ -87,6 +87,7 @@ export type PluralBase =
   | 'session.profileSeedValue'
   | 'settings.sessionRetentionEstimate'
   | 'settings.sessionRetentionConfirmBody'
+  | 'updateNotes.moreVersions'
 
 /**
  * why: The variant a count selects: CLDR says English has one and other, Chinese only other.

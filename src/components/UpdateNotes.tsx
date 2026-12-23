@@ -1,7 +1,7 @@
-import { ExternalLink, Sparkles } from 'lucide-react'
+import { ChevronRight, ExternalLink, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Language } from '../api'
-import type { Translator } from '../i18n'
+import { pluralKey, type Translator } from '../i18n'
 import { notesForLanguage, type NoteCategory, type VersionNotes } from '../lib/changelog'
 import { MOTION } from '../lib/motion'
 import { usePresence } from '../lib/presence'
@@ -22,6 +22,10 @@ export type UpdateNotesProps = {
 
 const categories: NoteCategory[] = ['added', 'improved', 'fixed']
 
+/** contract: The dialog is a glance; versions beyond the newest three wait behind
+ *  one counted expand button, the way cc-switch folds its older releases. */
+const VISIBLE_VERSIONS = 3
+
 /**
  * contract: The one-shot notes shown after an upgrade the user has not seen yet.
  * Dismissing reports once and starts the exit; the shell keeps this mounted until
@@ -38,6 +42,7 @@ export function UpdateNotes({
   onGone,
 }: UpdateNotesProps) {
   const [active, setActive] = useState(true)
+  const [showAllVersions, setShowAllVersions] = useState(false)
   const { mounted, closing, finish } = usePresence(active, MOTION.dialog)
   const dialog = useRef<HTMLDialogElement>(null)
   const doneButton = useRef<HTMLButtonElement>(null)
@@ -86,6 +91,9 @@ export function UpdateNotes({
 
   if (slice.length === 0 || !mounted) return null
 
+  const olderVersions = Math.max(0, slice.length - VISIBLE_VERSIONS)
+  const visibleVersions = showAllVersions ? slice : slice.slice(0, VISIBLE_VERSIONS)
+
   return (
     <dialog
       className={closing ? 'app-dialog update-notes is-closing' : 'app-dialog update-notes'}
@@ -112,7 +120,7 @@ export function UpdateNotes({
           {t('updateNotes.since', { version: `v${lastSeenVersion}` })}
         </p>
         <div className="update-notes-body">
-          {slice.map((entry) => {
+          {visibleVersions.map((entry) => {
             const notes = notesForLanguage(entry, language)
             return (
               <section className="update-notes-version" key={entry.version}>
@@ -143,6 +151,18 @@ export function UpdateNotes({
               </section>
             )
           })}
+          {!showAllVersions && olderVersions > 0 ? (
+            <button
+              type="button"
+              className="update-notes-more"
+              onClick={() => setShowAllVersions(true)}
+            >
+              <ChevronRight size={14} aria-hidden="true" />
+              {t(pluralKey(language, 'updateNotes.moreVersions', olderVersions), {
+                count: olderVersions,
+              })}
+            </button>
+          ) : null}
         </div>
         <div className="form-actions">
           <button

@@ -1628,6 +1628,22 @@ details[open] .disclosure {
 .update-notes-detail:hover {
   text-decoration: underline;
 }
+.update-notes-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px 6px 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.update-notes-more:hover {
+  color: var(--text);
+}
 .update-notes-list {
   list-style: none;
   margin: 8px 0 0;

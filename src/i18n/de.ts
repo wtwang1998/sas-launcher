@@ -628,6 +628,10 @@ export const messages: Partial<Record<MessageKey, string>> = {
 
   'updateNotes.done': 'Verstanden',
 
+  'updateNotes.moreVersions.one': 'Noch {count} ältere Version anzeigen',
+
+  'updateNotes.moreVersions.other': 'Noch {count} ältere Versionen anzeigen',
+
   'settings.sessionsGroup': 'Sitzungsaufzeichnungen',
 
   'settings.sessionRetention': 'Aufbewahrungsgrenzen',

@@ -75,13 +75,13 @@
 
 `scripts/release-notes.mjs` 的 `checkReleaseNotes(text, { version })` 返回问题清单，测试在 `scripts/release-notes.test.mjs`：双语模式一条通过样本 + 十三条各破坏一条规则的样本，八语模式一条通过样本 + 六条各破坏一条规则的样本。`npm run test`（也就 `npm run check`）会跑它，并顺带校验 `tauri.conf.json` 当前版本对应的那份说明——文件存在就必须通过，不存在就跳过，所以开发中的版本不会挡构建；当前版本低于 `STRUCTURE_SINCE` 时整项跳过（历史形状不回溯）。
 
-它抓得住：版本号与安装包名对不上、任一语种节次乱序/空节/未知节、缺该语未签名提示、缺任一语种块、任一语种节集合与中文不一致、compare 链接错版本、出现提交列表、超长。另有同步守卫 `scripts/changelog-sync.test.mjs`：0.8.0 起每个详细版本必须在 `src/lib/changelog.json` 有八语齐全的精简条目，反之亦然。抓不住：文案质量、翻译对错、精简条目是否真的对应详细版原文——这些只能靠发布前读一遍。
+它抓得住：版本号与安装包名对不上、任一语种节次乱序/空节/未知节、缺该语未签名提示、缺任一语种块、任一语种节集合与中文不一致、compare 链接错版本、出现提交列表、超长。另有同步守卫 `scripts/changelog-sync.test.mjs`：0.8.0 起每个详细版本必须在 `src/lib/changelog.json` 有八语齐全的精简条目，反之亦然；同一守卫还逐条校验精简条目的长度预算（中日韩 ≤ 26 个字符、拉丁语系 ≤ 56 个字符），浏览器契约 `scripts/update-notes-layout.test.mjs` 在真实 Chromium 里确认八语每条在默认对话框宽度下单行。抓不住：文案质量、翻译对错、精简条目是否真的对应详细版原文——这些只能靠发布前读一遍。
 
 ## 发布前
 
 - 安装包名里的版本、六处版本字段和标签必须一致；`npm run version:check -- v<version>` 一次校验全部。
 - `npm run test -- scripts/release-notes.test.mjs` 单独跑一遍守卫。
-- 本版精简条目已写入 `src/lib/changelog.json`（八语的 新增 / 优化 / 修复），`npm run test -- scripts/changelog-sync.test.mjs` 通过；0.8.0 起每版必填，缺即发布失败。
+- 本版精简条目已写入 `src/lib/changelog.json`（八语的 新增 / 优化 / 修复），`npm run test -- scripts/changelog-sync.test.mjs` 通过；0.8.0 起每版必填，缺即发布失败；每条压在一行内（字符预算见上），并用 `npm run test -- scripts/update-notes-layout.test.mjs` 确认真实渲染单行。
 - 确认 `scripts/release-notes.mjs` 的 `STRUCTURE_SINCE` 与本次标签的关系正确：首个八语版本必须等于该常量（当前 `0.10.0`），更高版本无须改动。
 - 真机覆盖升级一次：数据目录、快捷方式与自启项不变。
 - 每个页面的主要动作至少点一次——命令不会告诉你一个按钮被别的元素盖住。

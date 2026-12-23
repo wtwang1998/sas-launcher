@@ -7,6 +7,19 @@ const FLOOR = '0.8.0'
 const languages = ['zh-Hans', 'en', 'zh-Hant', 'ja', 'ko', 'de', 'es', 'fr']
 const categories = ['added', 'improved', 'fixed']
 
+/** contract: One line in the 560 px dialog: a full-width glyph fills about two
+ *  Latin cells, and the longest chip leaves the same ~457 px for the text. */
+const lengthBudget = {
+  'zh-Hans': 26,
+  'zh-Hant': 26,
+  ja: 26,
+  ko: 26,
+  en: 56,
+  de: 56,
+  es: 56,
+  fr: 56,
+}
+
 /** contract: The detailed versions at or above the floor, from the notes directory. */
 function detailedVersions() {
   return readdirSync('docs/release-notes')
@@ -43,4 +56,22 @@ it('every_bundled_version_carries_all_languages_with_bullets', () => {
       expect(bullets, `${entry.version} ${language} has no bullet`).toBeGreaterThan(0)
     }
   }
+})
+
+it('every_simplified_bullet_fits_one_line_in_the_dialog', () => {
+  const bundled = JSON.parse(readFileSync('src/lib/changelog.json', 'utf8'))
+  const tooLong = []
+  for (const entry of bundled.versions) {
+    for (const [language, limit] of Object.entries(lengthBudget)) {
+      for (const category of categories) {
+        for (const bullet of entry.notes[language]?.[category] ?? []) {
+          const length = [...bullet].length
+          if (length > limit) {
+            tooLong.push(`${entry.version} ${language} ${category}: ${length} > ${limit} ${bullet}`)
+          }
+        }
+      }
+    }
+  }
+  expect(tooLong).toEqual([])
 })
