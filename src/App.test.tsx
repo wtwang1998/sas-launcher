@@ -1,6 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
+import { parseChangelog } from './lib/changelog'
+import changelogData from './lib/changelog.json'
+import { compareVersions } from './lib/update'
 import { builtIn, makeView, userConfig } from './test/fixtures'
 import { renderApp } from './test/harness'
 
@@ -266,10 +269,24 @@ it('the_current_build_as_seen_version_shows_nothing', async () => {
   expect(document.querySelector('dialog')).toBeNull()
 })
 
+// The next minor after the newest bundled notes has no entry in changelog.json yet, so
+// deriving both versions keeps the no-notes fixture honest without a per-release edit.
+const bundledNotes = parseChangelog(changelogData) ?? []
+const newestReleased =
+  bundledNotes
+    .map((entry) => entry.version)
+    .sort((left, right) => compareVersions(left, right))
+    .at(-1) ?? '0.0.0'
+const [releasedMajor, releasedMinor] = newestReleased.split('.').map(Number)
+const nextUnreleased = `${releasedMajor}.${releasedMinor + 1}.0`
+
 it('a_build_without_notes_yet_neither_shows_nor_marks_seen', async () => {
-  const { backend } = renderApp(makeView({ version: '0.12.0', lastSeenVersion: '0.11.1' }), {
-    release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
-  })
+  const { backend } = renderApp(
+    makeView({ version: nextUnreleased, lastSeenVersion: newestReleased }),
+    {
+      release_manifest: () => Promise.reject({ code: 'updateMetadata' }),
+    },
+  )
 
   await screen.findByRole('heading', { name: '项目' })
   await waitFor(() => expect(releaseCalls(backend)).toHaveLength(1))
