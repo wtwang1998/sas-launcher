@@ -483,4 +483,11 @@ describe('the style contract', () => {
       expect(Number.parseInt(value ?? '0', 10), `.help-button ${side}`).toBeGreaterThanOrEqual(20)
     }
   })
+
+  it('the_active_select_option_draws_its_own_accent_ring', () => {
+    // Hover soft is a 5% accent tint (1.06–1.08:1 on paper), too quiet for the keyboard
+    // cursor; the accent ring clears 3:1 in every palette via the accent-on-paper contract.
+    const active = declarations('.select-menu-option.active')
+    expect(active).toMatch(/(?:box-shadow|outline):[^;]*var\(--accent\)/)
+  })
 })
