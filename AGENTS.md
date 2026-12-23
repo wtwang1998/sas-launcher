@@ -4,7 +4,7 @@ For AI coding agents in this repository; humans read `README.md`.
 
 **This file is always-loaded context: every line added here crowds another constraint out of the model's attention. Write only what code and tests cannot express; anything a test can lock does not belong here.**
 
-Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (strict) + Rust edition 2024. Stored as **CRLF**, except the three paths `.gitattributes` pins to LF because a tool owns them: `package.json` (npm rebuilds it), `src-tauri/Cargo.lock` (cargo writes it), `.husky/**` (sh runs it); every formatter must keep CRLF.
+Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (strict) + Rust edition 2024. Stored as **CRLF**, except the four paths `.gitattributes` pins to LF because a tool owns them: `package.json` and `package-lock.json` (npm rebuilds them), `src-tauri/Cargo.lock` (cargo writes it), and `.husky/**` (sh runs it); every formatter must keep CRLF.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Facts: Windows 10/11 x64, SAS Foundation 9.4, Tauri 2 + React 19 + TypeScript (s
 npm ci                    # first install; use ci, not install — install rewrites the lock
 npm run check             # every gate (format, lint, clippy, types, both test suites), ~40s
 npm run test              # vitest, ~25s         npm run test:rust   # cargo test, ~1s incremental
-npm run version:check -- v0.2.0   # pre-release: tag matches all three version fields
+npm run version:check -- v0.2.0   # pre-release: tag matches all six version fields
 npm run i18n:coverage             # per-language coverage; `-- --update` accepts a drop
 npm run screenshots               # README images; Windows + SAS 9.4 + built debug exe; docs/design/screenshots.md
 ```
@@ -71,13 +71,14 @@ Already locked by tests, so not repeated here: the thin-shell cfg is exactly 3 l
 
 - Three jobs, required by the `main` ruleset (see Workflow), so renaming one blocks merging until the ruleset is updated: `web` (biome / knip / tsc / vitest / vite build), `rust` (cargo fmt / clippy / cargo test / doc links / `Cargo.lock` matches the manifest), `commitlint` (PR title + commit range).
 - Reproduce web: `npm run format:check:web && npm run lint && npm run typecheck && npm run test && npm run build`; rust: `npm run format:check:rust && npm run lint:rust && npm run test:rust && cargo doc --no-deps --manifest-path src-tauri/Cargo.toml`.
-- No `[skip ci]`, no merging past a failing check, and never rename a job or delete a step to go green. Release: push a `v<version>` tag matching `package.json`, `Cargo.toml` and `tauri.conf.json`, or `Release` fails; artifacts are unsigned installers in a draft release, published by hand after review.
+- No `[skip ci]`, no merging past a failing check, and never rename a job or delete a step to go green. Release: push a `v<version>` tag; `npm run version:check -- v<version>` must pass (all six version fields across the manifests and both lockfiles) or `Release` fails; artifacts are unsigned installers in a draft release, published by hand after review.
 
 ## Workflow
 
 - One task runs in its own worktree and branch, created from `origin/main` after a fetch with `git worktree add ../<name> -b <name> origin/main`. The branch name only needs to be short, descriptive and unique (for example `fix-edge-scroll`, or `fix-7-edge-scroll` when an issue exists); an issue number is not required. Every change, test and build happens inside it. Bootstrap once per worktree: run `npm ci`, then write an untracked `.cargo/config.toml` in its root setting `[build]` `target-dir = "<main-checkout>/src-tauri/target"` (the main checkout is the first entry of `git worktree list`), so every cargo command, `npm run tauri dev` included, reuses the main checkout's Rust artifacts with no environment variable to remember. Run builds sequentially: cargo locks the target directory.
 - Never push to `main` directly. Push the branch instead, open a pull request whose title is a conventional commit, fill the PR template with the verification evidence, then stop at the pull request: real-machine acceptance and merging are the maintainer's. Issues are optional: don't create one unless the maintainer asks or one already exists; only when the PR resolves an existing issue add `Closes #<issue>` to the body. Answer review feedback with further commits on the same branch.
 - Squash-merge title and body become the `main` commit: keep body lines within 100 columns and run the exact subject and body through commitlint before merging; this includes a `gh pr merge --body` override.
+- Release prep is one pull request: the release notes, the bundled changelog entry and the version bump land together; unrelated changes found along the way get their own pull request.
 - The only exception is an explicit instruction from the maintainer in the session to push `main` itself.
 - After the maintainer merges, remove the worktree and its branch, then fast-forward the main checkout (`git pull`).
 - Why this flow, the bootstrap details and the ruleset setup: `docs/design/2026-12-16-agent-workflow.md`.
