@@ -473,4 +473,29 @@ describe('the style contract', () => {
     expect(input).toContain('max-width: min(100%, 460px)')
     expect(declarations('.path-control')).toContain('flex-wrap: wrap')
   })
+
+  it('the_field_help_button_reaches_the_desktop_minimum_hit_area', () => {
+    // HIG Accessibility › Mobility: desktop controls default to 28 by 28 pt and never
+    // drop below 20 by 20 pt; the circled question was a 16 px square in six places.
+    for (const side of ['width', 'height']) {
+      const value = declared(side, '.help-button')
+      expect(value, `.help-button ${side}`).toMatch(/^\d+px$/)
+      expect(Number.parseInt(value ?? '0', 10), `.help-button ${side}`).toBeGreaterThanOrEqual(20)
+    }
+  })
+
+  it('the_active_select_option_draws_its_own_accent_ring', () => {
+    // Hover soft is a 5% accent tint (1.06–1.08:1 on paper), too quiet for the keyboard
+    // cursor; the accent ring clears 3:1 in every palette via the accent-on-paper contract.
+    const active = declarations('.select-menu-option.active')
+    expect(active).toMatch(/(?:box-shadow|outline):[^;]*var\(--accent\)/)
+  })
+
+  it('the_storage_bar_separates_adjacent_segments_with_the_paper', () => {
+    // SASUSER blue against the log accent is 1.28:1 and the neutral against the blue is
+    // 1.37:1, so touching fills merge; a 1 px paper stroke reads as a gap at any width.
+    const part = declarations('.storage-bar-part')
+    expect(part).toContain('stroke: var(--paper)')
+    expect(part).toContain('vector-effect: non-scaling-stroke')
+  })
 })
