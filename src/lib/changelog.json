@@ -4,80 +4,68 @@
       "version": "0.8.0",
       "notes": {
         "zh-Hans": {
-          "added": ["上次下好的安装包重启后需先在线核对哈希才能安装，离线不放行。"],
+          "added": ["已下载的安装包需在线核对哈希后再安装"],
           "improved": [
-            "更新日志入口固定在关于页链接卡，检查失败时只留重试按钮。",
-            "构建提交号改为紧挨版本号的小标签。"
+            "更新日志入口固定在关于页，失败只留重试按钮",
+            "构建提交号显示为版本号旁的小标签"
           ],
-          "fixed": ["多行提示图标对齐文字第一行。"]
+          "fixed": ["多行提示的图标对齐文字第一行"]
         },
         "en": {
-          "added": [
-            "A package downloaded earlier must pass an online hash check against its own release manifest before it can install; offline installs are refused."
-          ],
+          "added": ["Downloaded installers verify their hash online first"],
           "improved": [
-            "The release notes link has one permanent home in About → Links; a failed check leaves only the retry button.",
-            "The build commit is now a small tag beside the version number."
+            "Release notes link lives in About; failures offer Retry",
+            "The build commit shows as a small tag beside the version"
           ],
-          "fixed": ["Multi-line notices keep their icon on the first line."]
+          "fixed": ["Multi-line notice icons align with the first line"]
         },
         "zh-Hant": {
-          "added": ["上次下好的安裝包重啟後需先線上核對雜湊才能安裝，離線不放行。"],
+          "added": ["已下載的安裝包需先線上核對雜湊再安裝"],
           "improved": [
-            "更新日誌入口固定在關於頁連結卡，檢查失敗時只留重試按鈕。",
-            "建置提交號改為緊挨版本號的小標籤。"
+            "更新日誌入口固定在關於頁，失敗只留重試按鈕",
+            "建置提交號顯示為版本號旁的小標籤"
           ],
-          "fixed": ["多行提示圖示對齊文字第一行。"]
+          "fixed": ["多行提示的圖示對齊文字第一行"]
         },
         "ja": {
-          "added": [
-            "前回ダウンロードしたインストーラーは、再起動後にオンラインでハッシュ照合してからでないとインストールできず、オフラインでは拒否されます。"
-          ],
+          "added": ["既存のパッケージはオンラインでハッシュ確認"],
           "improved": [
-            "リリースノートへの入口は「About → リンク」の「更新ログ」に固定され、確認に失敗した場合は再試行ボタンのみが残ります。",
-            "ビルドコミットはバージョン番号の横の小さなタグになりました。"
+            "更新ログの入口は About 固定、失敗時は再試行",
+            "ビルドコミットはバージョン横の小さなタグ"
           ],
-          "fixed": ["複数行の通知ではアイコンがテキストの1行目に揃います。"]
+          "fixed": ["複数行の通知アイコンを 1 行目に揃える"]
         },
         "ko": {
-          "added": [
-            "이전에 다운로드한 설치 패키지는 재시작 후 온라인 해시 확인을 통과해야 설치할 수 있으며, 오프라인 설치는 거부됩니다."
-          ],
+          "added": ["내려받은 설치 파일은 온라인 해시 확인 후 설치"],
           "improved": [
-            "릴리스 노트 링크는 정보 → 링크의 업데이트 로그에 고정되고, 확인에 실패하면 재시도 버튼만 남습니다.",
-            "빌드 커밋은 버전 번호 옆 작은 태그가 되었습니다."
+            "업데이트 로그는 정보에 고정, 실패 시 재시도",
+            "빌드 커밋을 버전 옆 작은 태그로 표시"
           ],
-          "fixed": ["여러 줄 알림의 아이콘이 텍스트 첫 줄에 맞춰집니다."]
+          "fixed": ["여러 줄 알림 아이콘을 첫 줄에 맞춤"]
         },
         "de": {
-          "added": [
-            "Ein früher heruntergeladenes Paket prüft nach dem Neustart zuerst online seine Hashsumme gegen sein eigenes Release-Manifest; offline wird die Installation verweigert."
-          ],
+          "added": ["Geladene Pakete prüfen vorab online ihren Hash"],
           "improved": [
-            "Der Link zu den Release Notes hat jetzt ein festes Zuhause in Info → Links; bei fehlgeschlagener Prüfung bleibt nur die Schaltfläche zum Wiederholen.",
-            "Die Build-Commitnummer ist jetzt ein kleines Etikett direkt neben der Version."
+            "Release-Notes-Link in Info; bei Fehlern nur Wiederholen",
+            "Build-Commit als kleines Etikett neben der Version"
           ],
-          "fixed": ["Bei mehrzeiligen Hinweisen sitzt das Symbol auf der ersten Textzeile."]
+          "fixed": ["Symbol mehrzeiliger Hinweise auf der ersten Zeile"]
         },
         "es": {
-          "added": [
-            "Un paquete descargado antes debe superar una comprobación de hash en línea contra su propio manifiesto al reiniciar; sin conexión no se instala."
-          ],
+          "added": ["Los paquetes descargados exigen verificación en línea"],
           "improved": [
-            "El enlace a las notas de la versión tiene ahora su sitio fijo en Acerca de → Enlaces; si la comprobación falla, solo queda el botón de reintento.",
-            "El commit de compilación va ahora como una pequeña etiqueta junto a la versión."
+            "Notas en Acerca de; si falla, solo queda Reintentar",
+            "El commit de build va como etiqueta junto a la versión"
           ],
-          "fixed": ["En los avisos de varias líneas, el icono se alinea con la primera línea."]
+          "fixed": ["Iconos de avisos multilínea en la primera línea"]
         },
         "fr": {
-          "added": [
-            "Un paquet téléchargé lors d'une exécution précédente doit d'abord passer une vérification de hachage en ligne contre son propre manifeste ; hors ligne, l'installation est refusée."
-          ],
+          "added": ["Un paquet téléchargé exige une vérification en ligne"],
           "improved": [
-            "Le lien vers les notes de version a maintenant son domicile fixe dans À propos → Liens ; si la vérification échoue, seul le bouton de nouvel essai reste.",
-            "Le commit de build est maintenant une petite étiquette accolée au numéro de version."
+            "Notes de version dans À propos ; échec = Réessayer",
+            "Commit de build en petite étiquette près de la version"
           ],
-          "fixed": ["Dans les avis multilignes, l'icône s'aligne sur la première ligne de texte."]
+          "fixed": ["Icônes des avis multilignes sur la première ligne"]
         }
       }
     },
@@ -86,186 +74,161 @@
       "notes": {
         "zh-Hans": {
           "added": [
-            "快捷键可现场录制或手打，并可单独开关；组合被占用时会当场提示。",
-            "项目列表可拖拽排序，也可用方向键逐格移动，松手保存。",
-            "运行中的项目可在行上直接切到窗口。",
-            "项目页新增搜索框，支持按名字和拼音音节查找。",
-            "面板搜索框新增放大镜与清除按钮，读屏能播报回车目标。"
+            "快捷键可录制或手打、可开关，冲突当场提示",
+            "项目列表可拖拽或用方向键排序，松手保存",
+            "运行中的项目可在行内直接切到窗口",
+            "项目页与面板新增搜索：支持拼音、放大镜与清除"
           ],
           "improved": [
-            "设置页分为界面、SAS 程序、启动与窗口、快捷键、更新五组。",
-            "快捷键改为一行布局；恢复默认一键完成，五秒内可撤回。",
-            "项目行在窄窗口与大缩放下自动折行，按钮不再溢出。",
-            "拖拽把手变大且常显，不必悬停才出现。",
-            "面板提示与设置状态文字统一到标准字号。",
-            "键帽与搜索框描边达到 3:1 非文字对比底线。",
-            "切换页面时键盘焦点自动移入内容区。"
+            "设置页分为界面、SAS、启动、快捷键、更新五组",
+            "快捷键一行一个，可一键恢复默认并撤回",
+            "项目行在窄窗口与大缩放下自动折行不溢出",
+            "拖拽把手更大且始终可见",
+            "面板提示与设置状态改用标准字号",
+            "键帽与搜索框描边达到 3:1 对比底线",
+            "切换页面后键盘焦点自动进入内容区"
           ],
-          "fixed": [
-            "项目行标题按钮不再吞掉焦点，展开入口只剩标题一处。",
-            "行元数据字号回正到 12px。",
-            "补回一处重命名遗漏的文案。"
-          ]
+          "fixed": ["项目标题不再抢焦点，行信息字号回到 12px", "补回一处重命名遗漏的文案"]
         },
         "en": {
           "added": [
-            "Record shortcuts by pressing them or typing; a separate switch enables them, and a taken chord is reported on the spot.",
-            "Reorder projects by dragging or with the arrow keys; the order saves on release.",
-            "Running projects offer switch to window right on their row.",
-            "The projects page has its own search field matching names and pinyin syllables.",
-            "The panel search field gained a magnifier and clear button, and screen readers announce the Enter target."
+            "Record or type shortcuts; toggle them; conflicts warn",
+            "Reorder projects by drag or arrow keys; order saves",
+            "Running projects switch to their window from the row",
+            "Projects and panel gain search with pinyin and clear"
           ],
           "improved": [
-            "Settings is grouped into interface, SAS program, startup and window, shortcuts, and updates.",
-            "Shortcuts now use one row per shortcut; restoring the default takes one press and can be undone within five seconds.",
-            "Project rows wrap on narrow windows and large scales instead of pushing buttons off-screen.",
-            "The drag handle is larger and always visible.",
-            "Panel hints and settings status text moved to the shared type sizes.",
-            "Keycaps and search fields now draw their edges at the 3:1 non-text contrast floor.",
-            "Keyboard focus follows you into the page content when switching pages."
+            "Settings splits into five groups, including shortcuts",
+            "Shortcuts take one row; restore defaults with undo",
+            "Project rows wrap on narrow windows and large zoom",
+            "The drag handle is larger and always visible",
+            "Panel hints and settings status use standard sizes",
+            "Keycaps and search edges meet the 3:1 contrast floor",
+            "Keyboard focus moves into the page content on switch"
           ],
           "fixed": [
-            "Project row title buttons no longer swallow focus; the title is the only expand entry.",
-            "Row metadata is back on the 12px step.",
-            "Restored one string dropped by a rename."
+            "Project titles no longer steal focus; row text is 12px",
+            "Restored one label lost during a rename"
           ]
         },
         "zh-Hant": {
           "added": [
-            "快捷鍵可現場錄製或手打，並可單獨開關；組合被佔用時會當場提示。",
-            "專案清單可拖拽排序，也可用方向鍵逐格移動，放手儲存。",
-            "執行中的專案可在列上直接切到視窗。",
-            "專案頁新增搜尋框，支援依名稱與拼音音節查找。",
-            "面板搜尋框新增放大鏡與清除按鈕，讀屏能播報 Enter 目標。"
+            "快捷鍵可錄製或手打、可開關，衝突當場提示",
+            "專案清單可拖拽或用方向鍵排序，放手儲存",
+            "執行中的專案可在列內直接切到視窗",
+            "專案頁與面板新增搜尋：支援拼音、放大鏡與清除"
           ],
           "improved": [
-            "設定頁分為介面、SAS 程式、啟動與視窗、快捷鍵、更新五組。",
-            "快捷鍵改為一行佈局；恢復預設一鍵完成，五秒內可撤回。",
-            "專案列在窄視窗與大縮放下自動折行，按鈕不再溢位。",
-            "拖拽把手變大且常顯，不必懸停才出現。",
-            "面板提示與設定狀態文字統一到標準字號。",
-            "鍵帽與搜尋框描邊達到 3:1 非文字對比底線。",
-            "切換頁面時鍵盤焦點自動移入內容區。"
+            "設定頁分為介面、SAS、啟動、快捷鍵、更新五組",
+            "快捷鍵一行一個，可一鍵恢復預設並撤回",
+            "專案列在窄視窗與大縮放下自動折行不溢位",
+            "拖拽把手更大且始終可見",
+            "面板提示與設定狀態改用標準字號",
+            "鍵帽與搜尋框描邊達到 3:1 對比底線",
+            "切換頁面後鍵盤焦點自動進入內容區"
           ],
-          "fixed": [
-            "專案列標題按鈕不再吞掉焦點，展開入口只剩標題一處。",
-            "列資訊字號回正到 12px。",
-            "補回一處重新命名遺漏的文案。"
-          ]
+          "fixed": ["專案標題不再搶焦點，列資訊字號回到 12px", "補回一處重新命名遺漏的文案"]
         },
         "ja": {
           "added": [
-            "ショートカットは押して記録するか入力で指定でき、個別のスイッチで有効化できます。使用中の組み合わせはその場で通知されます。",
-            "プロジェクト一覧はドラッグまたは方向キーで並べ替えでき、離すと保存されます。",
-            "実行中のプロジェクトは行から直接ウィンドウに切り替えられます。",
-            "プロジェクトページに検索ボックスが追加され、名前と拼音の音節で検索できます。",
-            "パネルの検索ボックスに拡大鏡とクリアボタンが追加され、スクリーンリーダーが Enter の移動先を読み上げます。"
+            "ショートカットは記録・入力でき、衝突は即通知",
+            "プロジェクトはドラッグや方向キーで並べ替え",
+            "実行中のプロジェクトは行からウィンドウへ切替",
+            "プロジェクトとパネルに検索を追加、拼音にも対応"
           ],
           "improved": [
-            "設定ページがインターフェース、SAS プログラム、起動とウィンドウ、ショートカット、更新の5グループに分かれました。",
-            "ショートカットは1行レイアウトになりました。デフォルト復元は1回押しで、5秒以内なら取り消せます。",
-            "プロジェクト行は狭いウィンドウや大きなズームで折り返され、ボタンが画面外にはみ出しません。",
-            "ドラッグハンドルが大きくなり、常時表示されます。",
-            "パネルのヒントと設定のステータステキストが標準の文字サイズに統一されました。",
-            "キーキャップと検索ボックスの枠線が3:1の非テキストコントラスト下限に達しました。",
-            "ページを切り替えるとキーボードフォーカスがコンテンツ領域に移ります。"
+            "設定ページを 5 つのグループに整理",
+            "ショートカットは 1 行 1 つ、既定に戻すも可能",
+            "狭いウィンドウや大きなズームで行が折り返す",
+            "ドラッグハンドルを大きく常時表示",
+            "パネルのヒントと設定状態を標準文字サイズに",
+            "キーキャップと検索枠の 3:1 コントラストを確保",
+            "ページ切替時にキーボードフォーカスを内容へ移動"
           ],
           "fixed": [
-            "プロジェクト行のタイトルボタンがフォーカスを奪わなくなりました。展開の入口はタイトルのみです。",
-            "行のメタデータが12pxステップに戻りました。",
-            "リネーム時に欠落していた文言が復元されました。"
+            "タイトルがフォーカスを奪わず、行情報は 12px",
+            "名前変更で抜けた文言を 1 件復元"
           ]
         },
         "ko": {
           "added": [
-            "단축키를 눌러 녹화하거나 입력할 수 있고 별도 스위치로 켜고 끌 수 있습니다. 다른 프로그램이 사용 중인 조합은 즉시 알려줍니다.",
-            "프로젝트 목록을 드래그하거나 방향키로 한 칸씩 정렬할 수 있고, 놓으면 저장됩니다.",
-            "실행 중인 프로젝트는 행에서 바로 창을 전환할 수 있습니다.",
-            "프로젝트 페이지에 검색 상자가 추가되어 이름과 병음 음절로 찾을 수 있습니다.",
-            "패널 검색 상자에 돋보기와 지우기 버튼이 추가되고, 스크린 리더가 Enter 이동 대상을 알려줍니다."
+            "단축키 녹화·입력, 개별 켜기, 충돌 즉시 알림",
+            "프로젝트 목록은 드래그나 방향키로 정렬하고 저장",
+            "실행 중인 프로젝트는 행에서 바로 창 전환",
+            "프로젝트·패널 검색, 병음과 지우기 지원"
           ],
           "improved": [
-            "설정 페이지가 인터페이스, SAS 프로그램, 시작 및 창, 단축키, 업데이트의 다섯 그룹으로 나뉘었습니다.",
-            "단축키는 한 줄에 하나씩 배치됩니다. 기본값 복원은 한 번 누르면 끝나고 5초 안에 되돌릴 수 있습니다.",
-            "프로젝트 행은 좁은 창이나 큰 확대에서 줄바꿈되어 버튼이 화면 밖으로 나가지 않습니다.",
-            "드래그 핸들이 커지고 항상 표시됩니다.",
-            "패널 힌트와 설정 상태 텍스트가 표준 글자 크기로 통일되었습니다.",
-            "키캡과 검색 상자 테두리가 3:1 비대화형 대비 하한에 도달했습니다.",
-            "페이지를 전환하면 키보드 포커스가 콘텐츠 영역으로 이동합니다."
+            "설정 페이지를 다섯 그룹으로 정리",
+            "단축키 한 행에 하나, 기본값 복원·취소 가능",
+            "좁은 창과 큰 확대에서 프로젝트 행 자동 줄바꿈",
+            "드래그 핸들을 크고 항상 보이게",
+            "패널 힌트와 설정 상태를 표준 글자 크기로",
+            "키캡과 검색 테두리 3:1 대비 확보",
+            "페이지 전환 시 키보드 포커스를 내용으로 이동"
           ],
-          "fixed": [
-            "프로젝트 행 제목 버튼이 포커스를 삼키지 않습니다. 펼치는 진입점은 제목뿐입니다.",
-            "행 메타데이터가 12px 단계로 돌아왔습니다.",
-            "이름 바꾸기 과정에서 누락된 문자열 하나가 복원되었습니다."
-          ]
+          "fixed": ["제목이 포커스를 뺏지 않고, 행 정보 12px", "이름 변경 때 빠진 문구 하나 복원"]
         },
         "de": {
           "added": [
-            "Tastenkürzel lassen sich per Tastendruck aufzeichnen oder eintippen und einzeln ein- oder ausschalten; ein belegtes Kürzel wird sofort gemeldet.",
-            "Die Projektliste lässt sich per Ziehen oder Pfeiltasten umsortieren; gespeichert wird beim Loslassen.",
-            "Laufende Projekte bieten direkt in ihrer Zeile die Option an, zum Fenster zu wechseln.",
-            "Die Projektseite hat jetzt eine eigene Suche, die Namen und Pinyin-Silben erkennt.",
-            "Das Suchfeld im Panel hat jetzt eine Lupe und eine Schaltfläche zum Leeren; Screenreader sagen, welche Zeile Enter öffnen würde."
+            "Kürzel aufzeichnen, umschalten; Konflikte sofort melden",
+            "Projekte per Ziehen oder Pfeiltasten umsortieren",
+            "Laufende Projekte per Zeile zum Fenster wechseln",
+            "Suche in Projektseite und Panel, mit Pinyin und Leeren"
           ],
           "improved": [
-            "Die Einstellungsseite ist in fünf Gruppen aufgeteilt: Oberfläche, SAS-Programm, Start und Fenster, Tastenkürzel und Updates.",
-            "Pro Kürzel eine Zeile: Standard wiederherstellen geht mit einem Druck und lässt sich fünf Sekunden lang zurücknehmen.",
-            "Projektzeilen umbrechen in schmalen Fenstern und bei großer Skalierung, statt Buttons aus dem Fenster zu drücken.",
-            "Der Ziehgriff ist größer und immer sichtbar.",
-            "Panel-Hinweise und Einstellungs-Status laufen jetzt in den einheitlichen Schriftgrößen.",
-            "Keycaps und Suchfelder erreichen die 3:1-Kontrastuntergrenze für Nicht-Text.",
-            "Beim Seitenwechsel folgt der Tastaturfokus in den Inhaltsbereich."
+            "Einstellungen in fünf Gruppen aufgeteilt",
+            "Ein Kürzel pro Zeile; Standard wiederherstellen mit Undo",
+            "Projektzeilen umbrechen bei schmalem Fenster und Zoom",
+            "Der Ziehgriff ist größer und immer sichtbar",
+            "Panel-Hinweise und Einstellungsstatus in Standardgröße",
+            "Keycaps und Suchfelder erreichen den 3:1-Kontrast",
+            "Beim Seitenwechsel folgt der Fokus in den Inhalt"
           ],
           "fixed": [
-            "Der Titelbutton einer Projektzeile frisst den Fokus nicht mehr; der Titel ist der einzige Weg in die Karte.",
-            "Zeilen-Metadaten sind zurück auf der 12-px-Stufe.",
-            "Ein beim Umbenennen verlorener String ist wieder da."
+            "Titel stiehlt keinen Fokus; Zeilentext wieder 12px",
+            "Ein beim Umbenennen verlorener Text ist zurück"
           ]
         },
         "es": {
           "added": [
-            "Graba atajos pulsándolos o escribiéndolos, y actívalos con su propio interruptor; si otra aplicación ya usa la combinación, se avisa al instante.",
-            "Reordena la lista de proyectos arrastrando o con las flechas; se guarda al soltar.",
-            "Los proyectos en ejecución ofrecen cambiar a la ventana en su propia fila.",
-            "La página de proyectos tiene su propio campo de búsqueda por nombre y sílabas de pinyin.",
-            "El campo de búsqueda del panel ganó una lupa y un botón para borrar; los lectores de pantalla anuncian qué fila abrirá Intro."
+            "Graba o escribe atajos, actívalos y avisa conflictos",
+            "Reordena proyectos arrastrando o con las flechas",
+            "Proyectos en curso cambian a su ventana desde la fila",
+            "Búsqueda en proyectos y panel con pinyin y borrado"
           ],
           "improved": [
-            "Ajustes se divide en cinco grupos: interfaz, programa SAS, inicio y ventana, atajos y actualizaciones.",
-            "Un atajo por fila: restaurar el predeterminado cuesta una pulsación y puede deshacerse en cinco segundos.",
-            "Las filas de proyecto se pliegan en ventanas estrechas o con mucho zoom, sin empujar los botones fuera.",
-            "El asa de arrastre es más grande y siempre visible.",
-            "Los consejos del panel y los textos de estado usan ahora los tamaños estándar.",
-            "Las teclas y los campos de búsqueda llegan al suelo de contraste 3:1 para elementos no textuales.",
-            "Al cambiar de página, el foco del teclado entra en el contenido."
+            "Ajustes se divide en cinco grupos",
+            "Un atajo por fila; restaurar predeterminado con deshacer",
+            "Las filas se pliegan en ventanas estrechas o con zoom",
+            "El asa de arrastre es más grande y siempre visible",
+            "Consejos y estados usan los tamaños estándar",
+            "Teclas y campos de búsqueda llegan al contraste 3:1",
+            "El foco entra en el contenido al cambiar de página"
           ],
           "fixed": [
-            "El botón de título de una fila ya no se traga el foco; el título es la única entrada a la tarjeta.",
-            "Los metadatos de fila vuelven al paso de 12 px.",
-            "Vuelve un texto perdido en un renombrado."
+            "El título ya no roba el foco; metadatos a 12 px",
+            "Vuelve un texto perdido en un renombrado"
           ]
         },
         "fr": {
           "added": [
-            "Enregistrez les raccourcis en les pressant ou en les tapant, avec un interrupteur dédié ; une combinaison déjà prise est signalée sur-le-champ.",
-            "Réordonnez la liste des projets par glisser ou avec les flèches ; l'ordre est enregistré au relâchement.",
-            "Les projets en cours proposent de basculer vers la fenêtre directement sur leur ligne.",
-            "La page des projets a maintenant sa propre recherche, par nom et par syllabes pinyin.",
-            "Le champ de recherche du panneau a une loupe et un bouton d'effacement ; les lecteurs d'écran annoncent la ligne qu'Entrée ouvrira."
+            "Raccourcis à enregistrer ou taper ; conflits signalés",
+            "Projets réordonnés par glisser ou flèches",
+            "Projet en cours : passer à sa fenêtre depuis la ligne",
+            "Recherche Projets et panneau, pinyin et effacement"
           ],
           "improved": [
-            "La page des réglages est divisée en cinq groupes : interface, programme SAS, démarrage et fenêtre, raccourcis et mises à jour.",
-            "Un raccourci par ligne : restaurer la valeur par défaut prend une pression et peut être annulé pendant cinq secondes.",
-            "Les lignes de projet se replient en fenêtre étroite ou en grand zoom au lieu de pousser les boutons hors-champ.",
-            "La poignée de glissement est plus grande et toujours visible.",
-            "Les astuces du panneau et les textes d'état des réglages passent aux tailles de texte unifiées.",
-            "Les touches et les champs de recherche atteignent le plancher de contraste 3:1 pour le non-texte.",
-            "Le focus clavier suit le changement de page jusque dans le contenu."
+            "Réglages répartis en cinq groupes",
+            "Un raccourci par ligne ; défaut restauré avec annulation",
+            "Les lignes se replient en fenêtre étroite ou grand zoom",
+            "Poignée de glissement plus grande, toujours visible",
+            "Astuces et états passent aux tailles de texte standard",
+            "Touches et champs atteignent le contraste 3:1",
+            "Le focus entre dans le contenu au changement de page"
           ],
           "fixed": [
-            "Le bouton titre d'une ligne de projet ne dévore plus le focus ; le titre est le seul accès à la carte.",
-            "Les métadonnées de ligne reviennent au palier de 12 px.",
-            "Un libellé perdu lors d'un renommage est de retour."
+            "Le titre ne vole plus le focus ; métadonnées à 12 px",
+            "Un libellé perdu au renommage est de retour"
           ]
         }
       }
@@ -274,80 +237,44 @@
       "version": "0.10.0",
       "notes": {
         "zh-Hans": {
-          "added": [
-            "升级后新增更新说明弹框：首次启动新版本时自动显示，只显示一次。",
-            "更新说明按界面语言提供八语条目。"
-          ],
+          "added": ["升级后首启弹出一次更新说明，按界面语言显示"],
           "improved": [],
-          "fixed": ["设置页重置快捷键不再附带 5 秒撤销，重置后立即生效。"]
+          "fixed": ["设置页重置快捷键立即生效，不再可撤销"]
         },
         "en": {
-          "added": [
-            "An update-notes dialog appears on the first launch after upgrading, shown only once.",
-            "The update notes follow the interface language, with entries in all eight interface languages."
-          ],
+          "added": ["An update-notes dialog opens once after upgrading"],
           "improved": [],
-          "fixed": [
-            "Resetting a shortcut in Settings no longer carries a five-second undo; the reset applies immediately."
-          ]
+          "fixed": ["Resetting a shortcut applies at once, with no undo"]
         },
         "zh-Hant": {
-          "added": [
-            "升級後新增更新說明彈框：首次啟動新版本時自動顯示，只顯示一次。",
-            "更新說明依介面語言提供八語條目。"
-          ],
+          "added": ["升級後首啟彈出一次更新說明，依介面語言顯示"],
           "improved": [],
-          "fixed": ["設定頁重置快捷鍵不再附帶 5 秒復原，重置後立即生效。"]
+          "fixed": ["設定頁重置快捷鍵立即生效，不再可復原"]
         },
         "ja": {
-          "added": [
-            "アップグレード後に更新ノートダイアログを追加：新しい版の初回起動時に自動表示され、一度だけ表示されます。",
-            "更新ノートはインターフェース言語ごとに8言語のエントリを提供します。"
-          ],
+          "added": ["アップグレード後の初回起動で更新ノートを一度表示"],
           "improved": [],
-          "fixed": [
-            "設定でショートカットをリセットしても5秒間の元に戻す操作は付かず、リセットは直ちに適用されます。"
-          ]
+          "fixed": ["設定のショートカットリセットは即時適用、取消なし"]
         },
         "ko": {
-          "added": [
-            "업그레이드 후 업데이트 노트 대화상자를 추가했습니다: 새 버전 첫 실행 시 자동으로 표시되며 한 번만 표시됩니다.",
-            "업데이트 노트는 인터페이스 언어별로 여덟 언어 항목을 제공합니다."
-          ],
+          "added": ["업그레이드 후 첫 실행에 업데이트 노트 한 번"],
           "improved": [],
-          "fixed": [
-            "설정에서 단축키를 재설정해도 5초 실행 취소가 따라오지 않으며, 재설정은 즉시 적용됩니다."
-          ]
+          "fixed": ["설정에서 단축키 재설정은 즉시 적용, 취소 없음"]
         },
         "de": {
-          "added": [
-            "Neuer Dialog mit Aktualisierungshinweisen nach dem Upgrade: Er erscheint beim ersten Start der neuen Version automatisch und nur einmal.",
-            "Die Aktualisierungshinweise gibt es in allen acht Oberflächensprachen."
-          ],
+          "added": ["Aktualisierungshinweise einmalig beim ersten Start"],
           "improved": [],
-          "fixed": [
-            "Das Zurücksetzen einer Tastenkombination in den Einstellungen hat keine fünfsekündige Rücknahme mehr; es gilt sofort."
-          ]
+          "fixed": ["Kürzel-Reset gilt sofort, ohne Rücknahme"]
         },
         "es": {
-          "added": [
-            "Nuevo diálogo de notas de actualización tras actualizar: aparece automáticamente en el primer inicio de la versión nueva y solo una vez.",
-            "Las notas de actualización incluyen los ocho idiomas de la interfaz."
-          ],
+          "added": ["Notas de actualización una vez en el primer inicio"],
           "improved": [],
-          "fixed": [
-            "Restablecer un atajo en Ajustes ya no incluye deshacer durante cinco segundos; se aplica al momento."
-          ]
+          "fixed": ["Restablecer un atajo se aplica al momento, sin deshacer"]
         },
         "fr": {
-          "added": [
-            "Nouvelle boîte de dialogue des notes de mise à jour après une mise à niveau : elle s'affiche automatiquement au premier lancement de la nouvelle version, une seule fois.",
-            "Les notes de mise à jour existent dans les huit langues de l'interface."
-          ],
+          "added": ["Notes affichées une seule fois au premier lancement"],
           "improved": [],
-          "fixed": [
-            "La réinitialisation d'un raccourci dans les Réglages n'offre plus d'annulation de cinq secondes ; elle s'applique immédiatement."
-          ]
+          "fixed": ["Réinitialiser un raccourci s'applique sans annulation"]
         }
       }
     },
@@ -358,80 +285,80 @@
           "added": [],
           "improved": [],
           "fixed": [
-            "滚动长页面时侧栏不再被一起顶动，切换页面后主内容回到顶部。",
-            "错误提示恢复危险样式与警示图标，不再显示成成功回执。",
-            "把项目拖到列表上下边缘时会自动滚动，插入线跟随滚动后的位置。",
-            "提示气泡可用 Esc 关闭，且不会连带触发下层的 Esc 行为。"
+            "滚动长页面时侧栏不再移动，切页后回到顶部",
+            "错误提示恢复危险样式与警示图标",
+            "拖动项目到列表边缘会自动滚动",
+            "提示气泡可用 Esc 关闭，不触发下层"
           ]
         },
         "en": {
           "added": [],
           "improved": [],
           "fixed": [
-            "The sidebar no longer moves while a long page scrolls, and switching pages returns the main content to the top.",
-            "Error toasts again use the danger style and warning icon instead of looking like success receipts.",
-            "Dragging a project to the top or bottom edge of the list now scrolls it automatically, with the insertion line following the scrolled position.",
-            "A tooltip can be dismissed with Escape without also triggering Escape on the layer below."
+            "Sidebar stays put on long pages; pages open at the top",
+            "Error toasts use the danger style and warning icon again",
+            "Dragging a project to a list edge auto-scrolls",
+            "Tooltips close on Escape without closing the layer below"
           ]
         },
         "zh-Hant": {
           "added": [],
           "improved": [],
           "fixed": [
-            "捲動長頁面時側欄不再被一起頂動，切換頁面後主要內容回到頂端。",
-            "錯誤提示恢復危險樣式與警示圖示，不再顯示成成功回執。",
-            "將項目拖到清單上下邊緣時會自動捲動，插入線跟隨捲動後的位置。",
-            "提示氣泡可用 Esc 關閉，且不會連帶觸發下層的 Esc 行為。"
+            "捲動長頁面時側欄不再移動，切頁後回到頂端",
+            "錯誤提示恢復危險樣式與警示圖示",
+            "拖曳專案到清單邊緣會自動捲動",
+            "提示氣泡可用 Esc 關閉，不觸發下層"
           ]
         },
         "ja": {
           "added": [],
           "improved": [],
           "fixed": [
-            "長いページをスクロールしてもサイドバーが一緒にずれなくなり、ページを切り替えるとメインの内容が先頭に戻ります。",
-            "エラートーストが成功通知に見えず、危険用の配色と警告アイコンで表示されるようになりました。",
-            "プロジェクトを一覧の上端または下端へドラッグすると自動でスクロールし、挿入線はスクロール後の位置に追従します。",
-            "ツールチップは Esc で閉じられ、下の層の Esc 操作を同時に起こしません。"
+            "長いページでもサイドバーが動かず、切替で先頭へ",
+            "エラートーストを警告色と警告アイコンに戻す",
+            "一覧の端へドラッグすると自動でスクロール",
+            "ツールチップは Esc で閉じ、下の層に伝えない"
           ]
         },
         "ko": {
           "added": [],
           "improved": [],
           "fixed": [
-            "긴 페이지를 스크롤해도 사이드바가 함께 밀리지 않으며, 페이지를 전환하면 기본 내용이 맨 위로 돌아갑니다.",
-            "오류 토스트가 성공 알림처럼 보이지 않고 위험 스타일과 경고 아이콘으로 표시됩니다.",
-            "프로젝트를 목록의 위쪽이나 아래쪽 가장자리로 끌면 자동으로 스크롤되며, 삽입선이 스크롤된 위치를 따라갑니다.",
-            "도움말 풍선은 Esc로 닫을 수 있으며, 아래 계층의 Esc 동작을 함께 실행하지 않습니다."
+            "긴 페이지에도 사이드바 고정, 전환 시 위로",
+            "오류 토스트에 위험 스타일·경고 아이콘 복원",
+            "목록 가장자리로 끌면 자동으로 스크롤",
+            "도움말 풍선은 Esc로 닫고 아래 계층은 그대로"
           ]
         },
         "de": {
           "added": [],
           "improved": [],
           "fixed": [
-            "Die Seitenleiste verschiebt sich beim Scrollen langer Seiten nicht mehr; beim Seitenwechsel steht der Hauptinhalt wieder oben.",
-            "Fehler-Toasts verwenden wieder Warnfarben und Warnsymbol, statt wie ein Erfolgsbeleg auszusehen.",
-            "Wird ein Projekt an den oberen oder unteren Listenrand gezogen, scrollt die Liste automatisch; die Einfügemarke folgt der gescrollten Position.",
-            "Ein Tooltip lässt sich mit Escape schließen, ohne die Escape-Aktion der darunterliegenden Ebene auszulösen."
+            "Seitenleiste fest beim Scrollen; Seitenstart oben",
+            "Fehler-Toasts nutzen wieder Warnfarben und Warnsymbol",
+            "Projekt an den Listenrand ziehen scrollt automatisch",
+            "Tooltip schließt mit Escape, ohne die Ebene darunter"
           ]
         },
         "es": {
           "added": [],
           "improved": [],
           "fixed": [
-            "La barra lateral ya no se desplaza al desplazar una página larga, y al cambiar de página el contenido principal vuelve arriba.",
-            "Los avisos de error vuelven a usar el estilo de peligro y el icono de advertencia en lugar de parecer recibos de éxito.",
-            "Arrastrar un proyecto al borde superior o inferior de la lista la desplaza automáticamente, y la línea de inserción sigue la posición desplazada.",
-            "El globo de ayuda se cierra con Escape sin activar también Escape en la capa inferior."
+            "Barra lateral fija al desplazar; páginas empiezan arriba",
+            "Avisos de error recuperan el estilo y el icono de alerta",
+            "Arrastrar un proyecto al borde desplaza la lista",
+            "El globo cierra con Escape sin activar la capa inferior"
           ]
         },
         "fr": {
           "added": [],
           "improved": [],
           "fixed": [
-            "La barre latérale ne bouge plus lorsqu'on fait défiler une page longue, et changer de page ramène le contenu principal en haut.",
-            "Les notifications d'erreur retrouvent le style de danger et l'icône d'avertissement au lieu de ressembler à un reçu de réussite.",
-            "Glisser un projet vers le bord supérieur ou inférieur de la liste la fait défiler automatiquement, et la ligne d'insertion suit la position défilée.",
-            "Une info-bulle se ferme avec Escape sans déclencher aussi Escape dans la couche inférieure."
+            "Barre latérale fixe ; chaque page repart en haut",
+            "Notifications d'erreur : style et icône d'alerte",
+            "Glisser un projet au bord de la liste fait défiler",
+            "L'info-bulle se ferme avec Échap sans la couche dessous"
           ]
         }
       }
@@ -442,129 +369,121 @@
         "zh-Hans": {
           "added": [],
           "improved": [
-            "快速切换浮层改为从顶边滑入展开、关闭时收起淡出；系统减少动态效果时直接显示或隐藏。",
-            "浮层宽度按列表内容一次确定，输入过滤词时不再忽宽忽窄，过长的项目名以省略号收尾。"
+            "快速切换改为滑入展开、淡出收起，减少动效直显",
+            "浮层宽度一次定好，筛选不变，长名省略"
           ],
           "fixed": [
-            "关闭动画途中再次按热键可重新展开并恢复焦点；连续开关、失焦后重开不再偶发自动关闭。",
-            "跨不同缩放比例的显示器打开浮层时，首帧即为最终尺寸与位置，不再闪现默认大小或跳动。",
-            "项目搜索与快速切换的搜索框在清除按钮出现时不再变高；清空项目搜索后焦点回到输入框。",
-            "会话列表中运行状态不再换行，过长的 SAS 路径可完整显示。",
-            "每个会话行只保留一个退出结果标签，不再重复显示状态。",
-            "启动脚本迁移完成后不再残留失效提示。",
-            "项目拖动把手在未悬停时更清晰，浅色主题下对比度由 2.40:1 提高到 3.55:1。"
+            "关闭途中按热键可重开并回焦，不再自关",
+            "跨缩放显示器打开浮层，首帧即最终位置",
+            "搜索框不再因清除按钮变高，清空后回焦",
+            "状态与长路径不换行，每行只留一个结果标签",
+            "启动脚本迁移完成后不再残留失效提示",
+            "拖动把手更清晰，浅色对比度升至 3.55:1"
           ]
         },
         "en": {
           "added": [],
           "improved": [
-            "Quick switch slides in from the top edge and folds away with a fade when closing; Reduce motion shows and hides it directly.",
-            "The panel measures its width once from the list content, keeps it while filtering, and ends long project names with an ellipsis."
+            "Quick switch slides and fades; reduced motion is instant",
+            "Panel width is measured once; long names end in ellipses"
           ],
           "fixed": [
-            "Pressing the hotkey while the panel closes reopens it with focus; repeated toggles and reopening after focus loss no longer close it on their own.",
-            "Opening the panel on a display with a different scale factor shows the final size and position on its first visible frame.",
-            "The project and quick switch search fields no longer grow taller when the clear button appears; clearing the project search returns focus to the field.",
-            "Session status text no longer wraps, and long SAS paths are shown without clipping.",
-            "Each session row shows one exit outcome chip instead of repeating its state.",
-            "After a startup script migration finishes, no stale warning remains.",
-            "The project reorder grip is clearer at rest, with light-theme contrast up from 2.40:1 to 3.55:1."
+            "Closing hotkey reopens with focus; no self-close",
+            "Cross-monitor scale opens at the final size and position",
+            "Search fields no longer grow; clearing returns focus",
+            "Status and paths fit; each row has one outcome chip",
+            "No stale warning after a startup script migration",
+            "Reorder grip is clearer; light contrast rises to 3.55:1"
           ]
         },
         "zh-Hant": {
           "added": [],
           "improved": [
-            "快速切換浮層改為從頂邊滑入展開、關閉時收起淡出；系統減少動態效果時直接顯示或隱藏。",
-            "浮層寬度依清單內容一次量定，輸入篩選字詞時不再忽寬忽窄，過長的專案名稱以省略號結尾。"
+            "快速切換改為滑入展開、淡出收起，減少動效直顯",
+            "浮層寬度一次量定，篩選不變，長名省略"
           ],
           "fixed": [
-            "關閉動畫途中再次按快速鍵可重新展開並還原焦點；連續開關、失焦後重開不再偶發自動關閉。",
-            "跨不同縮放比例的顯示器開啟浮層時，首幀即為最終尺寸與位置，不再閃現預設大小或跳動。",
-            "專案搜尋與快速切換的搜尋框在清除按鈕出現時不再變高；清空專案搜尋後焦點回到輸入框。",
-            "工作階段清單中執行狀態不再換行，過長的 SAS 路徑可完整顯示。",
-            "每個工作階段列只保留一個結束結果標籤，不再重複顯示狀態。",
-            "啟動指令碼遷移完成後不再殘留失效提示。",
-            "專案拖曳把手在未懸停時更清晰，淺色主題下對比度由 2.40:1 提高到 3.55:1。"
+            "關閉途中按快速鍵可重開並回焦，不再自關",
+            "跨縮放顯示器開啟浮層，首幀即最終位置",
+            "搜尋框不再因清除按鈕變高，清空後回焦",
+            "狀態與長路徑不換行，每列只留一個結果標籤",
+            "啟動指令碼遷移完成後不再殘留失效提示",
+            "拖曳把手更清晰，淺色對比度升至 3.55:1"
           ]
         },
         "ja": {
           "added": [],
           "improved": [
-            "クイック切替パネルは上端からスライドして展開し、閉じるときは収縮してフェードアウトします。視覚効果を減らす設定では直接表示・非表示になります。",
-            "パネル幅は一覧の内容から一度だけ決まり、絞り込み中も変わらず、長いプロジェクト名は省略記号で終わります。"
+            "クイック切替はスライド表示、視覚効果減で即時切替",
+            "パネル幅は一度だけ計測、長い名前は省略"
           ],
           "fixed": [
-            "閉じるアニメーション中にホットキーを押すと再び展開してフォーカスが戻り、連続開閉やフォーカス喪失後の再表示で勝手に閉じなくなりました。",
-            "表示スケールが異なるディスプレイ間でも、最初の表示フレームから最終的なサイズと位置になります。",
-            "検索欄は文字入力でクリアボタンが現れても高さが変わらず、プロジェクト検索をクリアすると入力欄にフォーカスが戻ります。",
-            "セッション一覧の実行中ステータスが折り返さなくなり、長い SAS パスも途切れずに表示されます。",
-            "各セッション行の終了結果チップが 1 つだけになり、状態の重複がなくなりました。",
-            "起動スクリプトの移行後、古い警告が残らなくなりました。",
-            "並べ替えハンドルが通常時も見やすくなり、ライトテーマのコントラストが 2.40:1 から 3.55:1 に上がりました。"
+            "閉じる途中のホットキーで再展開しフォーカス復帰",
+            "異なるスケールでも初表示から最終のサイズと位置",
+            "検索欄はクリアボタンで高さが変わらず、後にフォーカス",
+            "状態と長いパスは折り返さず、結果チップは 1 つ",
+            "起動スクリプト移行後に古い警告を残さない",
+            "ドラッグハンドルが明確に、ライトの対比 3.55:1"
           ]
         },
         "ko": {
           "added": [],
           "improved": [
-            "빠른 전환 패널이 위쪽 가장자리에서 미끄러져 펼쳐지고 닫을 때 접히며 사라집니다. 애니메이션 줄이기 설정에서는 바로 표시하거나 숨깁니다.",
-            "패널 너비는 목록 내용으로 한 번만 정해지고 필터링 중에도 유지되며, 긴 프로젝트 이름은 말줄임표로 끝납니다."
+            "빠른 전환은 슬라이드·페이드, 동작 줄이면 즉시",
+            "패널 너비는 한 번만 측정, 긴 이름은 말줄임"
           ],
           "fixed": [
-            "닫히는 도중 단축키를 다시 누르면 패널이 펼쳐지고 포커스가 돌아오며, 연속 전환이나 포커스 상실 후 재열기에서 저절로 닫히지 않습니다.",
-            "표시 배율이 다른 디스플레이에서도 첫 표시 프레임부터 최종 크기와 위치로 나타납니다.",
-            "검색 필드는 지우기 버튼이 나타나도 높이가 커지지 않으며, 프로젝트 검색을 지우면 입력 필드로 포커스가 돌아옵니다.",
-            "세션 목록의 실행 중 상태가 줄바꿈되지 않고 긴 SAS 경로도 잘리지 않고 표시됩니다.",
-            "각 세션 행에 종료 결과 칩이 하나만 표시되어 상태가 중복되지 않습니다.",
-            "시작 스크립트 마이그레이션이 끝난 뒤 오래된 경고가 남지 않습니다.",
-            "순서 변경 손잡이가 평소에도 더 잘 보이며, 밝은 테마 대비가 2.40:1에서 3.55:1로 높아졌습니다."
+            "닫는 중 단축키로 다시 열고 포커스 복귀",
+            "다른 배율에서도 첫 프레임부터 최종 크기와 위치",
+            "지우기 버튼에도 검색 높이 고정, 포커스 복귀",
+            "상태·긴 경로 한 줄, 결과 칩은 행당 하나",
+            "시작 스크립트 마이그레이션 후 오래된 경고 없음",
+            "순서 변경 손잡이 선명, 밝은 대비 3.55:1"
           ]
         },
         "de": {
           "added": [],
           "improved": [
-            "Das Schnellwechsel-Fenster gleitet von der Oberkante herein und fährt beim Schließen ausblendend zusammen; mit „Bewegung reduzieren“ erscheint und verschwindet es direkt.",
-            "Die Breite wird einmal aus dem Listeninhalt gemessen, bleibt beim Filtern gleich und lange Projektnamen enden mit einer Auslassung."
+            "Schnellwechsel gleitet; ohne Bewegung sofort sichtbar",
+            "Breite einmal gemessen; lange Namen enden mit Ellipse"
           ],
           "fixed": [
-            "Ein erneuter Hotkey-Druck während des Schließens öffnet das Fenster mit Fokus wieder; wiederholtes Umschalten und erneutes Öffnen nach Fokusverlust schließen es nicht mehr von selbst.",
-            "Auf Bildschirmen mit anderer Skalierung hat schon das erste sichtbare Bild die endgültige Größe und Position.",
-            "Die Suchfelder werden nicht mehr höher, sobald die Schaltfläche zum Leeren erscheint; nach dem Leeren der Projektsuche liegt der Fokus wieder im Feld.",
-            "Der Status in der Sitzungsliste bricht nicht mehr um, und lange SAS-Pfade werden nicht abgeschnitten.",
-            "Jede Sitzungszeile zeigt nur ein Ergebnis-Etikett statt ihren Zustand doppelt.",
-            "Nach einer abgeschlossenen Startskript-Migration bleibt kein veralteter Hinweis stehen.",
-            "Der Umsortiergriff ist im Ruhezustand deutlicher, mit Kontrast im hellen Thema von 2,40:1 auf 3,55:1."
+            "Hotkey beim Schließen öffnet fokussiert und bleibt offen",
+            "Andere Skalierung: erster Frame sitzt sofort richtig",
+            "Suchfelder bleiben gleich hoch; Leeren gibt Fokus zurück",
+            "Status und Pfade einzeilig; ein Etikett pro Zeile",
+            "Nach der Startskript-Migration bleibt kein alter Hinweis",
+            "Umsortiergriff klarer; heller Kontrast 3,55:1"
           ]
         },
         "es": {
           "added": [],
           "improved": [
-            "El panel de cambio rápido se desliza desde el borde superior y se recoge con un desvanecido al cerrarse; con Reducir movimiento aparece y desaparece directamente.",
-            "El ancho se mide una vez a partir de la lista, se mantiene al filtrar y los nombres largos terminan en puntos suspensivos."
+            "Cambio rápido desliza; con menos movimiento, directo",
+            "Ancho medido una vez; nombres largos terminan en puntos"
           ],
           "fixed": [
-            "Pulsar el atajo mientras el panel se cierra lo vuelve a desplegar con el foco; abrir y cerrar repetidamente o reabrir tras perder el foco ya no lo cierra solo.",
-            "En pantallas con otra escala, el primer fotograma visible ya tiene el tamaño y la posición finales.",
-            "Los campos de búsqueda no crecen de alto cuando aparece el botón de borrar; al borrar la búsqueda de proyectos el foco vuelve al campo.",
-            "El estado en curso de la lista de sesiones ya no se parte en dos líneas y las rutas de SAS largas se muestran completas.",
-            "Cada fila de sesión muestra una sola etiqueta de resultado final en lugar de repetir su estado.",
-            "Tras completar la migración del script de inicio no queda ningún aviso obsoleto.",
-            "El asa para reordenar se distingue mejor en reposo, con contraste en tema claro de 2,40:1 a 3,55:1."
+            "Atajo al cerrar lo reabre con foco; ya no se cierra solo",
+            "Otra escala: primer fotograma ya en su tamaño y sitio",
+            "Búsqueda no crece con el botón de borrar; el foco vuelve",
+            "Estado y rutas en una línea; una etiqueta por fila",
+            "Tras migrar el script de inicio no quedan avisos",
+            "Asa de reordenar más clara; contraste claro 3,55:1"
           ]
         },
         "fr": {
           "added": [],
           "improved": [
-            "Le panneau de changement rapide glisse depuis le bord supérieur et se replie en fondu à la fermeture ; avec Réduire les animations, il apparaît et disparaît directement.",
-            "La largeur est mesurée une fois d’après la liste, reste stable pendant le filtrage et les noms longs se terminent par une ellipse."
+            "Changement rapide glisse ; sans animation, direct",
+            "Largeur mesurée une fois ; noms longs en ellipse"
           ],
           "fixed": [
-            "Appuyer sur le raccourci pendant la fermeture rouvre le panneau avec le focus ; enchaîner ouvertures et fermetures ou rouvrir après une perte de focus ne le ferme plus tout seul.",
-            "Sur un écran de mise à l’échelle différente, la première image visible a déjà la taille et la position finales.",
-            "Les champs de recherche ne gagnent plus en hauteur quand le bouton d’effacement apparaît ; effacer la recherche des projets remet le focus dans le champ.",
-            "Le statut en cours de la liste des sessions ne passe plus à la ligne et les longs chemins SAS s’affichent sans troncature.",
-            "Chaque ligne de session n’affiche plus qu’une seule étiquette de résultat final au lieu de répéter son état.",
-            "Une fois la migration du script de démarrage terminée, plus aucun avertissement obsolète ne subsiste.",
-            "La poignée de réorganisation se distingue mieux au repos, avec un contraste en thème clair passant de 2,40:1 à 3,55:1."
+            "Raccourci en fermeture : rouvre avec focus, reste ouvert",
+            "Autre échelle : la première image est déjà bien placée",
+            "Les champs ne grandissent plus ; effacer rend le focus",
+            "Statut et chemins d'une ligne ; un résultat par ligne",
+            "Après la migration du script, plus d'avis obsolète",
+            "Poignée plus claire ; contraste clair à 3,55:1"
           ]
         }
       }
@@ -574,107 +493,83 @@
       "notes": {
         "zh-Hans": {
           "added": [
-            "设置页新增「会话记录」分组，可按保留条数与空间上限控制记录保留量；新安装默认保留最近 20 条已退出记录和 256 MB，升级的配置沿用 20 条上限、空间不限。",
-            "新增会话占用空间卡片，按会话日志、SASUSER 目录、清单与启动文件显示占用，并可在确认后清空已结束记录；缩小上限会删除现有记录时先确认。",
-            "设置页、配置弹窗与项目表单的下拉框统一为新的弹出式菜单，支持方向键、Home/End、Enter 与 Esc 操作。"
+            "设置页可设置会话记录的保留条数与空间上限",
+            "新安装默认保留 20 条 / 256 MB",
+            "占用空间卡片分项显示占用，可确认后清空记录",
+            "下拉框统一为弹出式菜单，支持键盘选择"
           ],
-          "improved": [
-            "「?」帮助按钮命中区由 16×16 扩大到 28×28 像素；下拉菜单键盘当前项高亮更明显，占用条相邻分段留有间隔。"
-          ],
-          "fixed": [
-            "会话诊断页把被 SAS 折行的 WARNING 与 ERROR 消息合并为完整一条，复制全文不再截断。"
-          ]
+          "improved": ["帮助按钮更大，菜单当前项高亮，占用条分段更清晰"],
+          "fixed": ["诊断页合并折行的 WARNING/ERROR 消息"]
         },
         "en": {
           "added": [
-            "Settings adds a Session records group that limits how many records and how much space they keep; a new installation keeps the newest 20 exited records and 256 MB, while upgraded profiles keep their 20-record limit with no space limit.",
-            "The storage card splits usage into session logs, SASUSER folders, and manifest and startup files, and clears ended records after confirmation; shrinking a limit that deletes existing records asks first.",
-            "Dropdowns in Settings, the configuration dialog and the project form share a new pop-up menu with arrow keys, Home/End, Enter and Escape."
+            "Settings can cap session records by count and storage",
+            "New installs keep 20 records and 256 MB by default",
+            "Storage card shows usage and clears ended records",
+            "Dropdowns share a pop-up menu with keyboard support"
           ],
-          "improved": [
-            "The \"?\" help buttons have a 28×28 px hit area instead of 16×16 px; the active dropdown option is clearly highlighted, and storage bar segments have a gap between them."
-          ],
-          "fixed": [
-            "Session Diagnostics joins WARNING and ERROR messages wrapped by the SAS log into one complete message, and copying keeps it whole."
-          ]
+          "improved": ["Bigger help buttons, clearer active option, bar gaps"],
+          "fixed": ["Diagnostics joins wrapped WARNING and ERROR messages"]
         },
         "zh-Hant": {
           "added": [
-            "設定頁新增「工作階段記錄」分組，可按保留筆數與空間上限控制記錄保留量；新安裝預設保留最近 20 筆已結束記錄和 256 MB，升級的設定沿用 20 筆上限、空間不限。",
-            "新增工作階段佔用空間卡片，依工作階段日誌、SASUSER 目錄、清單與啟動檔案顯示佔用，並可在確認後清除已結束記錄；縮小上限會刪除現有記錄時先確認。",
-            "設定頁、配置對話框與專案表單的下拉方塊統一為新的彈出式選單，支援方向鍵、Home/End、Enter 與 Esc 操作。"
+            "設定頁可設定工作階段記錄的保留筆數與空間上限",
+            "新安裝預設保留 20 筆 / 256 MB",
+            "佔用空間卡片分項顯示，可確認後清除記錄",
+            "下拉方塊統一為彈出式選單，支援鍵盤選擇"
           ],
-          "improved": [
-            "「?」說明按鈕點擊區由 16×16 擴大到 28×28 像素；下拉選單鍵盤目前項目高亮更明顯，佔用條相鄰分段留有間隔。"
-          ],
-          "fixed": [
-            "工作階段診斷頁把被 SAS 折行的 WARNING 與 ERROR 訊息合併為完整一筆，複製全文不再截斷。"
-          ]
+          "improved": ["說明按鈕更大，選單目前項高亮，佔用條分段更清晰"],
+          "fixed": ["診斷頁合併折行的 WARNING/ERROR 訊息"]
         },
         "ja": {
           "added": [
-            "設定ページに「セッション記録」グループを追加し、保持件数と容量上限で記録の保持量を制御できるようにしました。新規インストールは終了済み 20 件と 256 MB を既定で保持し、アップグレードした設定は 20 件上限を引き継ぎ容量上限はありません。",
-            "セッションの使用容量カードを追加し、ログ、SASUSER フォルダー、マニフェストと起動ファイルの内訳を表示します。確認後に終了済み記録を消去でき、上限を縮小して既存の記録が削除される場合は先に確認します。",
-            "設定ページ、設定ダイアログ、プロジェクトフォームのドロップダウンを新しいポップアップメニューに統一し、方向キー、Home/End、Enter、Esc に対応しました。"
+            "設定でセッション記録の件数と容量上限を設定可能",
+            "新規は 20 件 / 256 MB を既定で保持",
+            "使用容量カードで内訳を表示し、確認後に記録を消去",
+            "ドロップダウンをポップアップメニューに統一、キー対応"
           ],
-          "improved": [
-            "「?」ヘルプボタンのクリック領域を 16×16 から 28×28 ピクセルに拡大し、ドロップダウンのキーボード選択項目の強調と使用容量バーの区切り間隔を見やすくしました。"
-          ],
-          "fixed": [
-            "セッション診断ページで SAS のログ幅で折り返された WARNING と ERROR のメッセージを 1 つにまとめ、全文コピーも途中で切れなくなりました。"
-          ]
+          "improved": ["ヘルプボタン拡大、選択項目の強調、容量バーに区切り"],
+          "fixed": ["診断の折り返し WARNING/ERROR を統合"]
         },
         "ko": {
           "added": [
-            "설정 페이지에 \"세션 기록\" 그룹을 추가해 보존 개수와 공간 한도로 기록 보존량을 조절할 수 있습니다. 새 설치에는 종료된 기록 20개와 256 MB가 기본으로 보존되고, 업그레이드한 설정은 20개 한도를 유지하며 공간 한도는 없습니다.",
-            "세션 사용 공간 카드를 추가해 로그, SASUSER 폴더, 매니페스트 및 시작 파일의 사용량을 보여 줍니다. 확인 후 종료된 기록을 지울 수 있으며, 한도를 줄여 기존 기록이 삭제될 경우 먼저 확인합니다.",
-            "설정 페이지, 설정 대화상자, 프로젝트 양식의 드롭다운을 새 팝업 메뉴로 통일해 방향키, Home/End, Enter, Esc 조작을 지원합니다."
+            "설정에서 세션 기록 개수·공간 한도 설정",
+            "새 설치는 20개 / 256 MB 기본 보존",
+            "사용 공간 카드: 내역 표시·확인 후 삭제",
+            "드롭다운을 팝업 메뉴로 통일, 키보드 선택 지원"
           ],
-          "improved": [
-            "\"?\" 도움말 버튼 클릭 영역을 16×16에서 28×28픽셀로 넓혔고, 드롭다운의 키보드 선택 항목 강조와 사용 공간 막대의 구간 간격을 분명하게 했습니다."
-          ],
-          "fixed": [
-            "세션 진단 페이지가 SAS 로그 폭으로 줄바꿈된 WARNING 및 ERROR 메시지를 하나로 합쳐 표시하고, 전체 복사도 끊기지 않습니다."
-          ]
+          "improved": ["도움말 확대·선택 강조·막대 구간 구분"],
+          "fixed": ["진단에서 줄바꿈 WARNING/ERROR 통합"]
         },
         "de": {
           "added": [
-            "Die Einstellungen haben die Gruppe „Sitzungsaufzeichnungen“: Aufbewahrungsgrenzen nach Anzahl und Speicher begrenzen die Aufzeichnungen; eine Neuinstallation behält standardmäßig die neuesten 20 beendeten Aufzeichnungen und 256 MB, aktualisierte Profile die Grenze von 20 ohne Speichergrenze.",
-            "Die Karte „Belegter Speicher“ zeigt Sitzungsprotokolle, SASUSER-Ordner sowie Manifest- und Startdateien und löscht beendete Aufzeichnungen nach Bestätigung; wird eine Grenze verkleinert und löscht sofort, wird das vorher bestätigt.",
-            "Auswahlfelder in Einstellungen, Konfigurationsdialog und Projektformular nutzen ein gemeinsames Popup-Menü mit Pfeiltasten, Home/Ende, Enter und Escape."
+            "Sitzungsaufzeichnungen nach Anzahl/Speicher begrenzen",
+            "Neuinstallation: 20 Aufzeichnungen und 256 MB",
+            "Speicherkarte zeigt Aufteilung; Löschen nach Bestätigung",
+            "Auswahlfelder: gemeinsames Popup-Menü mit Tastatur"
           ],
-          "improved": [
-            "Die „?“-Hilfeschaltflächen haben eine Klickfläche von 28×28 statt 16×16 px; der aktive Menüeintrag ist klar hervorgehoben und die Speicherbalken-Abschnitte haben Abstände."
-          ],
-          "fixed": [
-            "Die Sitzungsdiagnose fasst an der SAS-Logbreite umbrochene WARNING- und ERROR-Meldungen zu einer vollständigen Meldung zusammen; auch das Kopieren des gesamten Textes bleibt vollständig."
-          ]
+          "improved": ["Größere Hilfe, klare Menüauswahl, getrennte Balken"],
+          "fixed": ["Diagnose fasst umbrochene WARNING/ERROR zusammen"]
         },
         "es": {
           "added": [
-            "Los ajustes añaden el grupo «Registros de sesión», que limita cuántos registros y cuánto espacio se conservan; una instalación nueva conserva por defecto los 20 registros terminados más recientes y 256 MB, y las configuraciones actualizadas mantienen el límite de 20 sin límite de espacio.",
-            "La tarjeta «Espacio usado» reparte el uso entre registros de sesión, carpetas SASUSER y archivos de manifiesto e inicio, y borra los registros terminados tras confirmarlo; si reducir un límite elimina registros existentes, se pide confirmación primero.",
-            "Los desplegables de ajustes, del diálogo de configuración y del formulario de proyecto usan un nuevo menú emergente con flechas, Home/Fin, Enter y Escape."
+            "Ajustes limita registros de sesión por número y espacio",
+            "Instalación nueva: 20 registros y 256 MB por defecto",
+            "Tarjeta de espacio: desglose y borrado con confirmación",
+            "Desplegables con un menú emergente y uso por teclado"
           ],
-          "improved": [
-            "Los botones de ayuda «?» tienen un área de clic de 28×28 px en lugar de 16×16 px; la opción activa del menú se resalta con claridad y los segmentos de la barra de espacio se separan."
-          ],
-          "fixed": [
-            "El diagnóstico de sesiones une los mensajes WARNING y ERROR partidos por SAS en un mensaje completo y la copia total ya no se corta."
-          ]
+          "improved": ["Ayuda más grande, opción activa clara, barra separada"],
+          "fixed": ["Diagnóstico une mensajes WARNING/ERROR partidos por SAS"]
         },
         "fr": {
           "added": [
-            "Les paramètres ajoutent le groupe « Enregistrements de session », qui limite le nombre d'enregistrements et l'espace conservés ; une nouvelle installation conserve par défaut les 20 derniers enregistrements terminés et 256 MB, une configuration mise à jour gardant la limite de 20 sans limite d'espace.",
-            "La carte « Espace utilisé » répartit l'occupation entre journaux de session, dossiers SASUSER et fichiers manifeste et de démarrage, et efface les enregistrements terminés après confirmation ; réduire une limite qui supprime des enregistrements demande d'abord confirmation.",
-            "Les listes déroulantes des paramètres, de la boîte de configuration et du formulaire de projet utilisent un nouveau menu surgissant avec flèches, Home/Fin, Entrée et Échap."
+            "Réglages : limitez les enregistrements (nombre, espace)",
+            "Nouvelle installation : 20 enregistrements et 256 MB",
+            "Carte espace : détail et effacement après confirmation",
+            "Listes déroulantes : menu surgissant et clavier"
           ],
-          "improved": [
-            "Les boutons d'aide « ? » ont une zone de clic de 28×28 px au lieu de 16×16 px ; l'option active du menu est nettement mise en évidence et les segments de la barre d'espace sont séparés."
-          ],
-          "fixed": [
-            "Le diagnostic des sessions réunit en un message complet les messages WARNING et ERROR coupés par SAS, et la copie complète n'est plus tronquée."
-          ]
+          "improved": ["Aide plus grande, option active nette, barre séparée"],
+          "fixed": ["Diagnostic réunit les messages WARNING/ERROR coupés"]
         }
       }
     }
