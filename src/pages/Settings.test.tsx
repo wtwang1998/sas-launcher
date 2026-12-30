@@ -46,6 +46,44 @@ it('the_palette_row_is_one_radio_group_whose_names_are_tooltips', async () => {
   })
 })
 
+it('every_setting_row_leads_with_its_own_decorative_icon', async () => {
+  const user = userEvent.setup()
+  renderApp(makeView({ autostart: true }))
+
+  await user.click(await screen.findByRole('button', { name: '设置' }))
+
+  const expected: [string, string][] = [
+    ['主题', 'lucide-sun-moon'],
+    ['配色', 'lucide-palette'],
+    ['界面缩放', 'lucide-zoom-in'],
+    ['应用语言', 'lucide-languages'],
+    ['SAS 程序路径', 'lucide-terminal'],
+    ['开机时自动启动', 'lucide-power'],
+    ['启动时最小化到托盘', 'lucide-minimize-2'],
+    ['关闭时最小化到托盘', 'lucide-circle-x'],
+    ['保留上限', 'lucide-history'],
+    ['会话占用空间', 'lucide-hard-drive'],
+    ['快捷切换热键', 'lucide-keyboard'],
+    ['启动时检查更新', 'lucide-refresh-cw'],
+  ]
+  const rows = document.querySelectorAll('.setting-row')
+  expect(rows).toHaveLength(expected.length)
+  rows.forEach((row, index) => {
+    const [label, symbol] = expected[index]
+    const cell = row.querySelector('.setting-label')
+    expect(cell?.textContent, label).toContain(label)
+    const icon = cell?.firstElementChild
+    expect(icon?.tagName.toLowerCase(), label).toBe('svg')
+    expect(icon?.getAttribute('class')).toContain(symbol)
+    expect(icon?.getAttribute('width')).toBe('20')
+    expect(icon?.getAttribute('height')).toBe('20')
+    expect(icon?.getAttribute('stroke-width')).toBe('1.7')
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.getAttribute('role')).toBeNull()
+    expect(icon?.querySelector('title')).toBeNull()
+  })
+})
+
 it('the_shell_puts_the_saved_palette_on_the_document', async () => {
   renderApp(makeView({ palette: 'contrast' }))
   await screen.findByRole('button', { name: '设置' })
@@ -523,6 +561,10 @@ it('keeps_one_row_per_shortcut_however_many_there_are', async () => {
     expect(capture).not.toBeNull()
     expect(toggle).not.toBeNull()
     expect(row.querySelector('.setting-label')).not.toBeNull()
+    const icon = row.querySelector('.setting-label > svg')
+    expect(icon).not.toBeNull()
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.getAttribute('class')).toContain('lucide-keyboard')
     // The switch closes the row: the chord group comes first, the state last.
     expect(
       (capture as Element).compareDocumentPosition(toggle as Element) &

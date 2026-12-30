@@ -1,5 +1,5 @@
 /**
- * constraint: The eight accent families, mirroring `Palette` in `src-tauri/src/palette.rs`.
+ * constraint: The eight accent families, mirroring the palette table in `src-tauri/src/palette.rs`.
  *
  * Values here are the contract the stylesheet is held to: every `--accent` and
  * `--on-accent` in a `:root[data-palette="…"]` block must equal the pair below,

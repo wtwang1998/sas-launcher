@@ -139,6 +139,11 @@ function settingsProbe() {
       const rows = [...document.querySelectorAll('.setting-row')].map((row, index) => {
         const control = row.querySelector('.setting-control')
         const boxes = controlsFor(row).map((element) => element.getBoundingClientRect())
+        const label = row.querySelector('.setting-label')
+        const icon = label?.querySelector(':scope > svg')
+        const text = label?.querySelector('.setting-text')
+        const iconBox = icon?.getBoundingClientRect()
+        const textBox = text?.getBoundingClientRect()
         return {
           index,
           label: row.querySelector('.setting-label')?.textContent?.trim().slice(0, 30) ?? '',
@@ -146,6 +151,14 @@ function settingsProbe() {
           rowRight: round(row.getBoundingClientRect().right),
           maxControlRight: boxes.length ? round(Math.max(...boxes.map((box) => box.right))) : null,
           controlCount: boxes.length,
+          iconLeft: iconBox && iconBox.width > 0 ? round(iconBox.left) : null,
+          iconCenterY:
+            iconBox && iconBox.width > 0 ? round((iconBox.top + iconBox.bottom) / 2) : null,
+          iconWidth: iconBox && iconBox.width > 0 ? round(iconBox.width) : null,
+          iconHeight: iconBox && iconBox.width > 0 ? round(iconBox.height) : null,
+          textLeft: textBox ? round(textBox.left) : null,
+          textCenterY: textBox ? round((textBox.top + textBox.bottom) / 2) : null,
+          labelLeft: label ? round(label.getBoundingClientRect().left) : null,
         }
       })
       const selects = [...document.querySelectorAll('.select-menu')].map((wrapper) => {
@@ -228,4 +241,33 @@ it('every_setting_row_control_ends_on_the_row_right_edge', () => {
       `select "${select.label}" does not fill its wrapper: ${JSON.stringify(select)}`,
     ).toBeLessThan(0.5)
   }
+}, 70_000)
+
+it('every_setting_row_icon_is_centered_on_its_label_block_in_one_column', () => {
+  const result = runPage(1280, 900)
+  expect(result.ok, result.error).toBe(true)
+  expect(result.rows.length, JSON.stringify(result)).toBeGreaterThanOrEqual(9)
+  const iconLefts = new Set()
+  for (const row of result.rows) {
+    expect(
+      row.iconLeft,
+      `row ${row.index} (${row.label}) has no leading icon: ${JSON.stringify(row)}`,
+    ).not.toBeNull()
+    expect(
+      Math.abs(row.iconLeft - row.labelLeft),
+      `row ${row.index} (${row.label}) icon leaves the label column: ${JSON.stringify(row)}`,
+    ).toBeLessThan(0.5)
+    expect(row.textLeft, JSON.stringify(row)).toBeGreaterThan(row.iconLeft)
+    expect(row.iconWidth, JSON.stringify(row)).toBe(20)
+    expect(row.iconHeight, JSON.stringify(row)).toBe(20)
+    expect(
+      Math.abs(row.iconCenterY - row.textCenterY),
+      `row ${row.index} (${row.label}) icon is not centered on the label block: ${JSON.stringify(row)}`,
+    ).toBeLessThanOrEqual(1)
+    iconLefts.add(row.iconLeft)
+  }
+  expect(
+    iconLefts.size,
+    `setting row icons do not share one column: ${JSON.stringify(result.rows.map((row) => row.iconLeft))}`,
+  ).toBe(1)
 }, 70_000)

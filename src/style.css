@@ -1178,9 +1178,19 @@ details[open] .disclosure {
 }
 .setting-label {
   display: grid;
-  gap: 5px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
   font-size: 13px;
   font-weight: 650;
+}
+.setting-icon {
+  color: var(--accent);
+}
+.setting-text {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
 }
 .setting-state {
   display: inline-flex;
