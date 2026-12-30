@@ -1,3 +1,17 @@
+import {
+  CircleX,
+  HardDrive,
+  History,
+  Keyboard,
+  Languages,
+  Minimize2,
+  Palette,
+  Power,
+  RefreshCw,
+  SunMoon,
+  Terminal,
+  ZoomIn,
+} from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { PaletteId, Preference, ShortcutId, ThemePreference, View, Zoom } from '../api'
 import { NoticeBanner } from '../components/Notice'
@@ -42,6 +56,10 @@ export type SettingsProps = {
   onClearRecords: () => void
   onShortcut: (id: ShortcutId, accelerator: string | null) => void
   onShortcutEnabled: (id: ShortcutId, enabled: boolean) => void
+}
+
+function RowIcon({ icon: Icon }: { icon: typeof SunMoon }) {
+  return <Icon className="setting-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
 }
 
 export function Settings({
@@ -153,7 +171,10 @@ export function Settings({
       <section className="settings-group panel" aria-labelledby={`${id}-interface`}>
         <h2 id={`${id}-interface`}>{t('settings.interfaceGroup')}</h2>
         <div className="setting-row">
-          <span className="setting-label">{t('settings.theme')}</span>
+          <span className="setting-label">
+            <RowIcon icon={SunMoon} />
+            <span className="setting-text">{t('settings.theme')}</span>
+          </span>
           <div className="setting-control">
             <SelectMenu
               ariaLabel={t('settings.theme')}
@@ -165,7 +186,10 @@ export function Settings({
           </div>
         </div>
         <div className="setting-row">
-          <span className="setting-label">{t('settings.palette')}</span>
+          <span className="setting-label">
+            <RowIcon icon={Palette} />
+            <span className="setting-text">{t('settings.palette')}</span>
+          </span>
           <div className="setting-control">
             <PalettePicker
               value={view.palette}
@@ -176,7 +200,10 @@ export function Settings({
           </div>
         </div>
         <div className="setting-row">
-          <span className="setting-label">{t('settings.zoom')}</span>
+          <span className="setting-label">
+            <RowIcon icon={ZoomIn} />
+            <span className="setting-text">{t('settings.zoom')}</span>
+          </span>
           <div className="setting-control">
             <SelectMenu
               ariaLabel={t('settings.zoom')}
@@ -188,7 +215,10 @@ export function Settings({
           </div>
         </div>
         <div className="setting-row">
-          <span className="setting-label">{t('settings.language')}</span>
+          <span className="setting-label">
+            <RowIcon icon={Languages} />
+            <span className="setting-text">{t('settings.language')}</span>
+          </span>
           <div className="setting-control">
             <SelectMenu
               ariaLabel={t('settings.language')}
@@ -216,7 +246,10 @@ export function Settings({
       <section className="settings-group panel" aria-labelledby={`${id}-sas`}>
         <h2 id={`${id}-sas`}>{t('settings.sasGroup')}</h2>
         <div className="setting-row wide">
-          <span className="setting-label">{t('settings.sasPath')}</span>
+          <span className="setting-label">
+            <RowIcon icon={Terminal} />
+            <span className="setting-text">{t('settings.sasPath')}</span>
+          </span>
           <div className="setting-control path-control">
             <input
               aria-label={t('settings.sasPath')}
@@ -268,8 +301,11 @@ export function Settings({
         <h2 id={`${id}-window`}>{t('settings.windowGroup')}</h2>
         <div className="setting-row">
           <span className="setting-label">
-            <span id={`${id}-startup`}>{t('settings.startup')}</span>
-            <span className="setting-state">{t('settings.startupHint')}</span>
+            <RowIcon icon={Power} />
+            <span className="setting-text">
+              <span id={`${id}-startup`}>{t('settings.startup')}</span>
+              <span className="setting-state">{t('settings.startupHint')}</span>
+            </span>
           </span>
           <div className="setting-control">
             <Switch
@@ -283,11 +319,14 @@ export function Settings({
         {view.autostart && (
           <div className="setting-row">
             <span className="setting-label">
-              <span id={`${id}-start-minimized`}>{t('settings.startMinimized')}</span>
-              <span className="setting-state">
-                {startMinimizedActive(view.autostart, view.startMinimized)
-                  ? t('settings.startMinimizedActive')
-                  : t('settings.startMinimizedShown')}
+              <RowIcon icon={Minimize2} />
+              <span className="setting-text">
+                <span id={`${id}-start-minimized`}>{t('settings.startMinimized')}</span>
+                <span className="setting-state">
+                  {startMinimizedActive(view.autostart, view.startMinimized)
+                    ? t('settings.startMinimizedActive')
+                    : t('settings.startMinimizedShown')}
+                </span>
               </span>
             </span>
             <div className="setting-control">
@@ -302,8 +341,11 @@ export function Settings({
         )}
         <div className="setting-row">
           <span className="setting-label">
-            <span id={`${id}-close-to-tray`}>{t('settings.closeToTray')}</span>
-            <span className="setting-state">{t('settings.closeToTrayHint')}</span>
+            <RowIcon icon={CircleX} />
+            <span className="setting-text">
+              <span id={`${id}-close-to-tray`}>{t('settings.closeToTray')}</span>
+              <span className="setting-state">{t('settings.closeToTrayHint')}</span>
+            </span>
           </span>
           <div className="setting-control">
             <Switch
@@ -325,26 +367,29 @@ export function Settings({
         <h2 id={`${id}-sessions`}>{t('settings.sessionsGroup')}</h2>
         <div className="setting-row session-setting-row">
           <span className="setting-label">
-            <span className="setting-title-row">
-              <span>{t('settings.sessionRetention')}</span>
-              <Tooltip
-                label={t('common.helpHint')}
-                title={t('settings.sessionRetention')}
-                text={retentionHelp}
-              />
+            <RowIcon icon={History} />
+            <span className="setting-text">
+              <span className="setting-title-row">
+                <span>{t('settings.sessionRetention')}</span>
+                <Tooltip
+                  label={t('common.helpHint')}
+                  title={t('settings.sessionRetention')}
+                  text={retentionHelp}
+                />
+              </span>
+              {retention?.kind === 'estimate' ? (
+                <span className="setting-state">
+                  {t(pluralKey(language, 'settings.sessionRetentionEstimate', retention.kept), {
+                    count: retention.kept,
+                    size: formatBytes(retention.bytes),
+                  })}
+                </span>
+              ) : retention?.kind === 'unbounded' ? (
+                <span className="setting-state field-error">
+                  {t('settings.sessionRetentionUnbounded')}
+                </span>
+              ) : null}
             </span>
-            {retention?.kind === 'estimate' ? (
-              <span className="setting-state">
-                {t(pluralKey(language, 'settings.sessionRetentionEstimate', retention.kept), {
-                  count: retention.kept,
-                  size: formatBytes(retention.bytes),
-                })}
-              </span>
-            ) : retention?.kind === 'unbounded' ? (
-              <span className="setting-state field-error">
-                {t('settings.sessionRetentionUnbounded')}
-              </span>
-            ) : null}
           </span>
           <div className="setting-control retention-controls">
             <span className="retention-field">
@@ -377,62 +422,65 @@ export function Settings({
         </div>
         <div className="setting-row session-setting-row">
           <span className="setting-label">
-            <span>{t('settings.sessionStorage')}</span>
-            <span className="setting-state">
-              {storage.bytes <= 0
-                ? t('settings.sessionStorageEmpty')
-                : t('settings.sessionStorageSummary', {
-                    size: formatBytes(storage.bytes),
-                    time: formatStartedAt(storage.earliest ?? 0, language),
-                  })}
-            </span>
-            {storage.bytes > 0 && (
-              <>
-                <svg
-                  className="storage-bar"
-                  viewBox="0 0 100 6"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  {storageParts.map((part, index) => {
-                    if (part.bytes <= 0 || storageTotal <= 0) return null
-                    const before = storageParts
-                      .slice(0, index)
-                      .reduce((sum, item) => sum + item.bytes, 0)
-                    return (
-                      <rect
-                        key={part.key}
-                        x={(before / storageTotal) * 100}
-                        y="0"
-                        width={(part.bytes / storageTotal) * 100}
-                        height="6"
-                        className={`storage-bar-part storage-bar-part-${part.key}`}
-                      />
-                    )
-                  })}
-                </svg>
-                <span className="storage-legend">
-                  {storageParts.map((part) => (
-                    <span key={part.key} className="storage-legend-item">
-                      <span
-                        className={`storage-swatch storage-swatch-${part.key}`}
-                        aria-hidden="true"
-                      />
-                      {t('settings.sessionStoragePart', {
-                        name: part.name,
-                        size: formatBytes(part.bytes),
-                      })}
-                    </span>
-                  ))}
-                </span>
-              </>
-            )}
-            {storage.prunePending && (
-              <span className="setting-state field-error">
-                {t('settings.sessionStoragePrunePending')}
+            <RowIcon icon={HardDrive} />
+            <span className="setting-text">
+              <span>{t('settings.sessionStorage')}</span>
+              <span className="setting-state">
+                {storage.bytes <= 0
+                  ? t('settings.sessionStorageEmpty')
+                  : t('settings.sessionStorageSummary', {
+                      size: formatBytes(storage.bytes),
+                      time: formatStartedAt(storage.earliest ?? 0, language),
+                    })}
               </span>
-            )}
+              {storage.bytes > 0 && (
+                <>
+                  <svg
+                    className="storage-bar"
+                    viewBox="0 0 100 6"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    {storageParts.map((part, index) => {
+                      if (part.bytes <= 0 || storageTotal <= 0) return null
+                      const before = storageParts
+                        .slice(0, index)
+                        .reduce((sum, item) => sum + item.bytes, 0)
+                      return (
+                        <rect
+                          key={part.key}
+                          x={(before / storageTotal) * 100}
+                          y="0"
+                          width={(part.bytes / storageTotal) * 100}
+                          height="6"
+                          className={`storage-bar-part storage-bar-part-${part.key}`}
+                        />
+                      )
+                    })}
+                  </svg>
+                  <span className="storage-legend">
+                    {storageParts.map((part) => (
+                      <span key={part.key} className="storage-legend-item">
+                        <span
+                          className={`storage-swatch storage-swatch-${part.key}`}
+                          aria-hidden="true"
+                        />
+                        {t('settings.sessionStoragePart', {
+                          name: part.name,
+                          size: formatBytes(part.bytes),
+                        })}
+                      </span>
+                    ))}
+                  </span>
+                </>
+              )}
+              {storage.prunePending && (
+                <span className="setting-state field-error">
+                  {t('settings.sessionStoragePrunePending')}
+                </span>
+              )}
+            </span>
           </span>
           <div className="setting-control">
             <button
@@ -457,8 +505,11 @@ export function Settings({
         {view.shortcuts.map((shortcut) => (
           <div className="setting-row shortcut-row" key={shortcut.id}>
             <span className="setting-label">
-              <span id={`${id}-${shortcut.id}`}>{t('settings.hotkey')}</span>
-              <span className="setting-state">{t('settings.hotkeyHint')}</span>
+              <RowIcon icon={Keyboard} />
+              <span className="setting-text">
+                <span id={`${id}-${shortcut.id}`}>{t('settings.hotkey')}</span>
+                <span className="setting-state">{t('settings.hotkeyHint')}</span>
+              </span>
             </span>
             <div className="setting-control shortcut-control">
               {/* The chord stays on the row while the shortcut is off: turning it back on
@@ -488,8 +539,11 @@ export function Settings({
         <h2 id={`${id}-updates`}>{t('settings.updatesGroup')}</h2>
         <div className="setting-row">
           <span className="setting-label">
-            <span id={`${id}-check-updates`}>{t('settings.checkUpdatesOnStart')}</span>
-            <span className="setting-state">{t('settings.checkUpdatesOnStartHint')}</span>
+            <RowIcon icon={RefreshCw} />
+            <span className="setting-text">
+              <span id={`${id}-check-updates`}>{t('settings.checkUpdatesOnStart')}</span>
+              <span className="setting-state">{t('settings.checkUpdatesOnStartHint')}</span>
+            </span>
           </span>
           <div className="setting-control">
             <Switch

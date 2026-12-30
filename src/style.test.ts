@@ -498,4 +498,20 @@ describe('the style contract', () => {
     expect(part).toContain('stroke: var(--paper)')
     expect(part).toContain('vector-effect: non-scaling-stroke')
   })
+
+  it('setting_rows_lead_with_an_accent_icon_column_centered_on_the_label', () => {
+    const label = declarations('.setting-label')
+    expect(label).toContain('grid-template-columns: 16px minmax(0, 1fr)')
+    expect(label).toContain('column-gap: 12px')
+    expect(label).toContain('align-items: center')
+    expect(declarations('.setting-icon')).toContain('color: var(--accent)')
+  })
+
+  it('a_narrow_settings_row_still_stacks_into_one_column', () => {
+    const narrow = breakpoint(760)
+    expect(declaredIn(narrow, '.setting-row.wide')).toContain(
+      'grid-template-columns: minmax(0, 1fr)',
+    )
+    expect(declaredIn(narrow, '.setting-control')).toContain('justify-content: flex-start')
+  })
 })
