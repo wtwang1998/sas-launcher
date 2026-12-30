@@ -1818,7 +1818,10 @@ details[open] .disclosure {
   max-width: 100%;
   min-width: 0;
 }
+/* Grows into a wrapper that sets a min-width or a full width, so the visible button
+   and the alignment edge are the same edge. */
 .select-menu-trigger {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
