@@ -75,6 +75,9 @@ it('every_setting_row_leads_with_its_own_decorative_icon', async () => {
     const icon = cell?.firstElementChild
     expect(icon?.tagName.toLowerCase(), label).toBe('svg')
     expect(icon?.getAttribute('class')).toContain(symbol)
+    expect(icon?.getAttribute('width')).toBe('20')
+    expect(icon?.getAttribute('height')).toBe('20')
+    expect(icon?.getAttribute('stroke-width')).toBe('1.7')
     expect(icon?.getAttribute('aria-hidden')).toBe('true')
     expect(icon?.getAttribute('role')).toBeNull()
     expect(icon?.querySelector('title')).toBeNull()

@@ -59,7 +59,7 @@ export type SettingsProps = {
 }
 
 function RowIcon({ icon: Icon }: { icon: typeof SunMoon }) {
-  return <Icon className="setting-icon" size={16} strokeWidth={1.8} aria-hidden="true" />
+  return <Icon className="setting-icon" size={20} strokeWidth={1.7} aria-hidden="true" />
 }
 
 export function Settings({

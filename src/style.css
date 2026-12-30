@@ -1178,7 +1178,7 @@ details[open] .disclosure {
 }
 .setting-label {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 20px minmax(0, 1fr);
   column-gap: 12px;
   align-items: center;
   font-size: 13px;

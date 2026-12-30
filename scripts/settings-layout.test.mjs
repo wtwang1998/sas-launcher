@@ -154,6 +154,8 @@ function settingsProbe() {
           iconLeft: iconBox && iconBox.width > 0 ? round(iconBox.left) : null,
           iconCenterY:
             iconBox && iconBox.width > 0 ? round((iconBox.top + iconBox.bottom) / 2) : null,
+          iconWidth: iconBox && iconBox.width > 0 ? round(iconBox.width) : null,
+          iconHeight: iconBox && iconBox.width > 0 ? round(iconBox.height) : null,
           textLeft: textBox ? round(textBox.left) : null,
           textCenterY: textBox ? round((textBox.top + textBox.bottom) / 2) : null,
           labelLeft: label ? round(label.getBoundingClientRect().left) : null,
@@ -256,6 +258,8 @@ it('every_setting_row_icon_is_centered_on_its_label_block_in_one_column', () => 
       `row ${row.index} (${row.label}) icon leaves the label column: ${JSON.stringify(row)}`,
     ).toBeLessThan(0.5)
     expect(row.textLeft, JSON.stringify(row)).toBeGreaterThan(row.iconLeft)
+    expect(row.iconWidth, JSON.stringify(row)).toBe(20)
+    expect(row.iconHeight, JSON.stringify(row)).toBe(20)
     expect(
       Math.abs(row.iconCenterY - row.textCenterY),
       `row ${row.index} (${row.label}) icon is not centered on the label block: ${JSON.stringify(row)}`,
