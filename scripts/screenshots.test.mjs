@@ -156,6 +156,14 @@ describe('synthetic screenshot data', () => {
     expect(manifests.find((manifest) => manifest.status === 'running').name).toBe(NAMES.de.p1)
   })
 
+  it('marks the current version as seen so update notes stay out of the shots', () => {
+    const version = JSON.parse(
+      readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'),
+    ).version
+    const plan = buildSeed('en', { root, sasExe })
+    expect(JSON.parse(plan.files['v4/settings.json']).last_seen_version).toBe(version)
+  })
+
   it('writes to disk only inside the given temp root', () => {
     const temp = mkdtempSync(join(tmpdir(), 'sas-launcher-shots-test-'))
     try {

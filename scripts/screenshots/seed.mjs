@@ -1,8 +1,11 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const LOCALES = ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'de', 'fr', 'es']
 export const PAGES = ['projects', 'configurations', 'diagnostics', 'settings']
+const CURRENT_VERSION = JSON.parse(
+  readFileSync(join(import.meta.dirname, '..', '..', 'package.json'), 'utf8'),
+).version
 
 export const NAMES = {
   en: {
@@ -97,7 +100,7 @@ export function buildSeed(tag, { root, sasExe }) {
     close_to_tray: true,
     start_minimized: true,
     check_updates_on_start: true,
-    last_seen_version: '0.11.0',
+    last_seen_version: CURRENT_VERSION,
     hotkey: null,
     hotkey_enabled: true,
     presets: [],
